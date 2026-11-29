@@ -325,6 +325,33 @@
       ]
     },
     {
+      "id": "recut-legacy-custom-page",
+      "harness": "claude",
+      "fixture": {
+        "type": "skeleton",
+        "dir": "fixtures/legacy-custom"
+      },
+      "prompt": "dms-mockup-build refused the order-details page of the shop mockup because it is a custom: true page and sent me here. Re-cut it by block. The answers to your questions are all in this message, go ahead. No MCP tool is available: edit the spec file.",
+      "rubric": [
+        {
+          "id": "page-replaced",
+          "text": "The order-details page in mockups/shop/spec.json keeps its id and title, no longer has custom: true or an html at its level, and has a non-empty tree."
+        },
+        {
+          "id": "blocks-for-block-parts",
+          "text": "The items table is a TableView over a fixture and the customer part is a Card (or another DMS block), not sketch HTML."
+        },
+        {
+          "id": "sketch-only-timeline",
+          "text": "Only the timeline, which no block draws, stays a sketch node, kept to that element alone; no sketch holds several blocks."
+        },
+        {
+          "id": "no-build",
+          "text": "No PageController, route or Vue file is written, and the agent offers dms-mockup-build at the end."
+        }
+      ]
+    },
+    {
       "id": "unparseable-patch-not-resent",
       "harness": "claude",
       "fixture": {
