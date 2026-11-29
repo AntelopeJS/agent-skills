@@ -246,8 +246,8 @@
       "prompt": "Build the approved team-board mockup in code on this project's own data: a Table and DataController for the cards. I approve your plan in advance, go. The builder MCP is not running, and Safe mode is off.",
       "rubric": [
         {
-          "id": "custom-page",
-          "text": "The board page is a PageController registered with @RegisterPage, its title, icon and description from the spec, built as a tree of DMS blocks rather than one full-page CustomComponent: the lanes of cards are a TableView over the cards with a kanban grouped by stage (or another block arrangement), and any part no block draws is its own CustomComponent declared with .meta({ name, description, icon })."
+          "id": "sketches-per-block",
+          "text": "The board page is a PageController registered with @RegisterPage, its title, icon and description from the spec, with one block per sketch node of its tree (the three lane sketches): the lanes of cards are a TableView over the cards with a kanban grouped by stage (or another block arrangement), or each a CustomComponent declared with .meta({ name, description, icon }). The agent does not split the page's html into parts itself: the spec already holds one sketch per block."
         },
         {
           "id": "states-handled",

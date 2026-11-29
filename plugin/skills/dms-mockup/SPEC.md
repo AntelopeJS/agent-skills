@@ -536,7 +536,7 @@ With `read`, each option that writes rows is an issue at its pointer, and the sa
 
 ## Sketches
 
-A sketch is the static HTML and CSS of one custom part, drawn hatched, outlined and labelled _Custom_. Keep it to the element alone; the blocks around it stay blocks.
+A sketch is the static HTML and CSS of one custom part, drawn hatched, outlined and labelled _Custom_. Keep it to the element alone; the blocks around it stay blocks. Cut sketches by block when the mockup is made: one `sketch` node per block the part stands for, never one sketch for several blocks for the build to cut.
 
 - `html` is required; `height` is 80 to 3000 px (default 320); `caption` (up to 200 characters) says what the part does.
 - It runs in a sandbox with no script: the spec refuses `<script>`, embedding elements, `on*` handlers, `<meta http-equiv>`, `@import`, `javascript:` and `vbscript:` URLs, any `url()` or `src` that is not a `data:` URL, any `href` that is not a `data:` URL, an `#anchor` or a page link, and any `target` the sketch writes.
@@ -580,7 +580,7 @@ A sketch is the static HTML and CSS of one custom part, drawn hatched, outlined 
 
 ## Custom pages
 
-A page with `"custom": true` is one whole-page sketch, drawn inside the real layout, and the build splits it into blocks (**dms-best-practices** _Custom pages are blocks_): the sidebar and the page header stay the dashboard's own, fed by its `title`, `icon`, `description` and `headerActions`. It takes the sketch's `html` (required), `css`, `height` (80 to 3000 px, default 800) and `states` at the page's level, under the rules of _Sketches_, and its `tree` is absent or `[]`. An `html`, `css`, `height` or `states` on a page of blocks is an issue. A comment on a custom page is a comment on the page.
+A page with `"custom": true` is one whole-page sketch, drawn inside the real layout. Do not write one: a mockup cuts a custom page by block as it is made (a `sketch` node in `tree` for each block a part stands for), and the build refuses a custom page. The format stays so an older mockup still opens: the sidebar and the page header stay the dashboard's own, fed by its `title`, `icon`, `description` and `headerActions`. It takes the sketch's `html` (required), `css`, `height` (80 to 3000 px, default 800) and `states` at the page's level, under the rules of _Sketches_, and its `tree` is absent or `[]`. An `html`, `css`, `height` or `states` on a page of blocks is an issue. A comment on a custom page is a comment on the page.
 
 ```json
 {
