@@ -2,6 +2,12 @@
 
 Releases of the `antelopejs` plugin for Claude Code and OpenAI Codex. The `@antelopejs/agent-skills` npm package has its own releases, tagged `agent-skills-v<version>`.
 
+## 0.10.0
+
+- `dms-mockup` follows the mockup spec of `@antelopejs/dms` with modules, entities, SaaS mode and the PDF export. Its interview asks which catalog modules the app uses and groups the app's own pages into custom modules, asks whether the app is SaaS (the `saas` module, `fixtures.tenants` and `tenantScoped` entities), and declares the data model in `entities` with fixtures pointing at them. It offers the PDF export (`mockup_export_pdf`).
+- `dms-mockup-build` installs each catalog module, builds each custom module's menu root, and creates the real models from `entities`, tenant tables included, before the pages.
+- The mockup `SPEC.md` describes modules, manifest pages, entities, tenants and the PDF export, and its menu now matches the viewer: the spec's sections draw after the app's own menu and never merge into it.
+
 ## 0.9.11
 
 - `dms-best-practices` no longer describes building a mockup's `custom: true` sketch, which `dms-mockup-build` refuses and sends back for a re-cut by block; its _Custom pages are blocks_ covers a custom page asked for directly. `dms-mockup-build` no longer lists a full-page `CustomComponent` as a verify failure.
