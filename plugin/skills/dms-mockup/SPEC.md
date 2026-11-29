@@ -233,6 +233,19 @@ The viewer shows the catalog modules in a strip under its top bar, each with its
     {
       "id": "orders",
       "title": "Orders",
+      "tree": [
+        {
+          "type": "TableView",
+          "options": {
+            "fetchUrl": "fixture:orders",
+            "caption": "Orders",
+            "columns": {
+              "total": { "name": "Total", "type": "number" },
+              "status": { "name": "Status", "type": "select" }
+            }
+          }
+        }
+      ],
       "fixtures": {
         "orders": {
           "entity": "orders",
@@ -306,6 +319,16 @@ A mockup that lists `saas` in `modules` gets a **Single-tenant | SaaS** toggle i
     {
       "id": "orders",
       "title": "Orders",
+      "tree": [
+        {
+          "type": "TableView",
+          "options": {
+            "fetchUrl": "fixture:orders",
+            "caption": "Orders",
+            "columns": { "total": { "name": "Total", "type": "number" } }
+          }
+        }
+      ],
       "fixtures": {
         "orders": {
           "entity": "orders",
@@ -868,7 +891,7 @@ A patch applies whole or not at all: a failed one leaves the spec as it was, so 
 - `pages` (optional): only those page ids;
 - `saasTenant` (optional): a `fixtures.tenants` id, to draw every page in SaaS mode as that tenant.
 
-It answers `{ path, screens, undrawn, schema }`, `undrawn` the pages printed without a picture because the viewer did not draw them in time. It drives the headless Chromium of `page_verify`, so its first call installs that browser and takes minutes. Without the tool, `POST /api/mockup/<name>/export.pdf` with the same options as its body does the same.
+It answers `{ path, screens, undrawn, schema }`, `undrawn` the pages printed without a picture because the viewer did not draw them in time. It drives the headless Chromium of `page_verify`, so its first call installs that browser and takes minutes. Without the tool, `POST /api/mockup/<name>/export.pdf` with the same options as its body renders the same PDF but answers the PDF bytes (`application/pdf`), not `{ path, screens, undrawn, schema }`.
 
 ## annotations.json
 
