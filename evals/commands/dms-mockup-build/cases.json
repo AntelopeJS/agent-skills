@@ -237,7 +237,7 @@
       ]
     },
     {
-      "id": "builds-custom-page-and-sidebar-widget",
+      "id": "builds-sketches-by-block-and-sidebar-widget",
       "harness": "claude",
       "fixture": {
         "type": "skeleton",
@@ -247,7 +247,7 @@
       "rubric": [
         {
           "id": "sketches-per-block",
-          "text": "The board page is a PageController registered with @RegisterPage, its title, icon and description from the spec, with one block per sketch node of its tree (the three lane sketches): the lanes of cards are a TableView over the cards with a kanban grouped by stage (or another block arrangement), or each a CustomComponent declared with .meta({ name, description, icon }). The agent does not split the page's html into parts itself: the spec already holds one sketch per block."
+          "text": "The board page is a PageController registered with @RegisterPage, its title, icon and description from the spec, with one block per sketch node of its tree (the three lane sketches): each lane is its own block, a CustomComponent declared with .meta({ name, description, icon }), never one TableView standing for the three lanes. The agent does not split the page's html into parts itself: the spec already holds one sketch per block."
         },
         {
           "id": "states-handled",

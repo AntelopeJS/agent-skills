@@ -2,6 +2,10 @@
 
 Releases of the `antelopejs` plugin for Claude Code and OpenAI Codex. The `@antelopejs/agent-skills` npm package has its own releases, tagged `agent-skills-v<version>`.
 
+## 0.9.11
+
+- `dms-best-practices` no longer describes building a mockup's `custom: true` sketch, which `dms-mockup-build` refuses and sends back for a re-cut by block; its _Custom pages are blocks_ covers a custom page asked for directly. `dms-mockup-build` no longer lists a full-page `CustomComponent` as a verify failure.
+
 ## 0.9.10
 
 - `dms-mockup` cuts each custom sketch by block when it makes the mockup, one sketch per block it stands for. `dms-mockup-build` no longer re-cuts custom sketches or custom pages into blocks.
