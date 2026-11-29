@@ -129,12 +129,15 @@ Fallback with no running DMS: `@antelopejs/dms` ships the same files at `node_mo
 ```
 
 - `pages`: 0 to 50 pages. An empty `pages` is valid: it is how a mockup starts. `options` is optional: `theme` (`light` or `dark`), `locale`, `padding` (default `true`).
-- `categories` (optional): the menu's sections, in menu order, at most 50, each `{ id, title, icon? }` with `id` in the page `id` format. A page's `category` names one; a page without one is in the default _Pages_ section, where the dashboards stay. An unknown or repeated id is an issue. The sections follow **dms-page-design** _Group pages into sections_. The viewer draws the app's own menu too: a section whose `title` is an app section's (case and spaces aside) is drawn as that section, the app's pages first, and the default section joins the app's _Pages_.
+- `categories` (optional): the menu's sections, in menu order, at most 50, each `{ id, title, icon? }` with `id` in the page `id` format. A page's `category` names one; a page without one is in the default section, where the dashboards stay. An unknown or repeated id is an issue. The sections follow **dms-page-design** _Group pages into sections_. The viewer's sidebar draws the app's own menu first, inert, then the spec's sections in order, each a label over its pages, the default section under the dashboard's _Pages_ header, then each module of `modules` as a root (_Modules_). A spec section never merges into an app section, even one with the same title. A section with no page is left out, except while the user edits in the viewer.
+- `modules` (optional): the modules of the app, each a root of the sidebar's menu, as _Modules_ says.
+- `entities` (optional): the app's data model, its tables by name, as _Entities_ says.
+- `fixtures` (optional, top level): `{ tenants }`, the workspaces of SaaS mode, as _Tenants_ says. It takes no other key.
 - `sidebar` (optional): the sidebar widgets, as _Sidebar widgets_ says.
 - `data` (optional): the connected database the app reads, `{ connection, access? }`, as _Connection access_ says.
 - `custom`, `html`, `css`, `height` and `states` (optional, per page): a custom page, as _Custom pages_ says.
 - `icon`, `description` and `headerActions` (optional, per page): the page header the DMS draws above the blocks, with `title`. `icon` is an icon name (`i-ph-receipt`), `description` one line under the title, `headerActions` the header's buttons, each `{ label, icon?, color?, variant? }`. A button holds no target: what it does is decided at build. Give every page an icon and a description, as **dms-page-design** _Name every page_ says.
-- `fixtures`: a key (`^[A-Za-z0-9_-]{1,64}$`) to any JSON value, the data the page's blocks read, or to a `$generate` object that the server turns into rows ([Generated fixtures](#generated-fixtures)).
+- `fixtures` (per page): a key (`^[A-Za-z0-9_-]{1,64}$`) to any JSON value, the data the page's blocks read, to a `$generate` object that the server turns into rows ([Generated fixtures](#generated-fixtures)), or to the rows of an entity, `{ entity, rows }` ([Entity fixtures](#entity-fixtures)).
 - `tree`: the page's blocks, top to bottom, in the `DmsBlockPreview` tree format below.
 - `menu`, `parent` and `route` (optional, per page): a sub-page, such as a list's detail page, as _Links and sub-pages_ says.
 - `livePage` and `liveRoutes` (optional, per page): set when the AI converts a live page into a mockup (`mockup_from_page`, with `into` for an existing mockup), which also fills `icon` and `description` from it, `livePage: { ref, version }` and `liveRoutes` a fixture key to the live route it stands for. A converted page's data blocks read samples shaped as each block reads them, and the viewer draws it on live data by default (the _Real data_ switch picks samples). **dms-mockup-build** reads them.
@@ -145,16 +148,179 @@ The envelope is strict: a key this page does not list is an issue.
 
 ## Modules
 
-`modules` lists the DMS modules the app needs by their id in the module store catalog: `ai`, `api`, `automation`, `database`, `lang`, `mailing`, `marketing`, `media` and `saas`.
+`modules` lists the modules of the app. Each is a root of the sidebar's menu, after the spec's sections, with its pages beneath it. An entry is one of:
+
+- **A catalog module**: a string, its id in the module store catalog: `ai`, `api`, `automation`, `database`, `lang`, `mailing`, `marketing`, `media` or `saas`. It brings the pages of its manifest, drawn from fixtures.
+- **A custom module**: `{ id, title, icon?, pages }`, a group of the app's own pages. `id` matches `^[a-z0-9][a-z0-9-]{0,63}$` and is no catalog id, `pages` lists spec page ids in menu order, and `icon` defaults to `i-ph-squares-four`. It takes no other key.
 
 ```json
-{ "version": 1, "modules": ["mailing", "media"], "pages": [] }
+{
+  "version": 1,
+  "modules": [
+    "saas",
+    "database",
+    {
+      "id": "fleet",
+      "title": "Fleet",
+      "icon": "i-ph-truck",
+      "pages": ["vehicles", "drivers"]
+    }
+  ],
+  "pages": [
+    { "id": "vehicles", "title": "Vehicles", "tree": [] },
+    { "id": "drivers", "title": "Drivers", "tree": [] }
+  ]
+}
 ```
 
-- A module id listed twice is an issue (the `modules` array requires unique items).
-- An id the catalog does not list is an issue at `/modules/<index>`, which names the id and lists the known ones.
-- The viewer shows the modules in a strip under its top bar, each with its icon and name.
-- `mockup_read_spec` and `GET /api/mockup/<name>` give each as `{ id, package, icon }`; **dms-mockup-build** installs each `package`.
+A page a module lists sets no `category`: the module lists it, and it leaves the spec's sections.
+
+### Manifest pages
+
+A catalog module brings its manifest's pages, with ids `<module>-<page>`, so they never meet an app page's id:
+
+| Module                          | Sub-section                | Pages                                                                                                 |
+| ------------------------------- | -------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `saas`                          | root                       | `saas-overview`, `saas-customers`                                                                     |
+| `saas`                          | `saas-catalog` (Catalog)   | `saas-plans`, `saas-billing`                                                                          |
+| `saas`                          | `saas-settings` (Settings) | `saas-configuration`                                                                                  |
+| `saas`, tenant side (Workspace) | root                       | `saas-workspace-general`, `saas-workspace-members`, `saas-workspace-billing`, `saas-workspace-export` |
+| `database`                      | root                       | `database-diagram` (a sketch), `database-data`                                                        |
+
+The other catalog modules bring no page yet. A manifest page is `generated`: the viewer draws it and nothing edits or comments on it. Only `saas` has a tenant side, the menu SaaS mode draws in place of its platform side (_Tenants_).
+
+A spec page whose id is a manifest page's id, of either side, overrides it: it takes the manifest page's slot under the module, with its own tree and fixtures, and the viewer edits it as any page. A page named like a manifest page of a module the spec does not list overrides nothing.
+
+### Module issues
+
+| Problem                                                                                                                  | Pointer                                                          |
+| ------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------- |
+| An id the catalog does not list (the message lists the known ones)                                                       | `/modules/<index>`                                               |
+| A module listed twice, catalog or custom                                                                                 | `/modules/<index>`, or `/modules/<index>/id` for a custom module |
+| A custom module whose `id` is a catalog id                                                                               | `/modules/<index>/id`                                            |
+| A custom module's page id no spec page has                                                                               | `/modules/<index>/pages/<index>`                                 |
+| A page two modules list (two custom modules, or a custom module and the catalog module whose manifest page it overrides) | the second listing, `/modules/<index>/pages/<index>`             |
+| A page a module lists that sets `category`                                                                               | `/pages/<index>/category`                                        |
+
+The viewer shows the catalog modules in a strip under its top bar, each with its icon and name; a custom module has no package and is not in the strip. `mockup_read_spec` names the package of each catalog module when it reads the whole spec or `/modules`, and `GET /api/mockup/<name>` gives each module as `{ id, title, icon, package?, categories, pages, tenant? }`, `package` absent on a custom module. **dms-mockup-build** installs each `package`.
+
+## Entities
+
+`entities` is the app's data model: its tables by name (`^[A-Za-z0-9_-]{1,64}$`, as are field names), each `{ fields, tenantScoped? }` and no other key. Declare an entity, then point fixtures at it. The viewer's **Database** button draws them as a diagram (an arrow per `ref`) and lists their rows; its Diagram and Data tabs need the `@antelopejs/dms-database` module installed in the project, and the Entities JSON tab works without it.
+
+```json
+{
+  "version": 1,
+  "entities": {
+    "customers": {
+      "fields": { "name": { "type": "string" }, "email": { "type": "email" } }
+    },
+    "orders": {
+      "tenantScoped": true,
+      "fields": {
+        "id": { "type": "number" },
+        "customerId": { "type": "ref", "to": "customers" },
+        "total": { "type": "price" },
+        "status": {
+          "type": "enum",
+          "values": ["pending", "in_transit", "delivered"]
+        },
+        "placedAt": { "type": "date" }
+      }
+    }
+  },
+  "pages": [
+    {
+      "id": "orders",
+      "title": "Orders",
+      "fixtures": {
+        "orders": {
+          "entity": "orders",
+          "rows": [
+            {
+              "id": 1042,
+              "customerId": "c1",
+              "total": 120.5,
+              "status": "pending",
+              "placedAt": "2026-11-13"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}
+```
+
+`id` is every row's key: left out, it is `{ "type": "string" }`; declare it for another type. `tenantScoped: true` gives each tenant its own rows: the entity gets a `tenantId` string field right after `id` unless it declares one.
+
+A field is `{ type }` with exactly the keys its type takes; a missing or extra key is an issue. `null` is a valid value of every type.
+
+| `type`    | Keys                         | A row value                                       |
+| --------- | ---------------------------- | ------------------------------------------------- |
+| `string`  |                              | a string                                          |
+| `number`  |                              | a finite number                                   |
+| `price`   |                              | a finite number, the amount                       |
+| `boolean` |                              | `true` or `false`                                 |
+| `date`    |                              | a string `Date.parse` reads, such as `2026-11-13` |
+| `email`   |                              | a string shaped like `name@host.tld`              |
+| `url`     |                              | an absolute URL                                   |
+| `enum`    | `values`, one string or more | one of `values`                                   |
+| `ref`     | `to`, an entity name         | the `id` of a row of `to`, a string or a number   |
+
+### Entity fixtures
+
+A page fixture `{ "entity": "<name>", "rows": [...] }`, both keys and no other, holds rows of an entity. Every reader gets `rows`, as if the fixture were the array: a block's `fixture:<key>`, the fixture routes and a sub-page's route. An object with an `entity` field and no `rows` stays a plain record. Several fixtures, on one page or several, can point at one entity: the viewer joins their rows by `id`, the first row of an `id` winning.
+
+Each check is an issue at its pointer, and the spec still draws:
+
+- a `ref`'s `to`, or a fixture's `entity`, that names no entity;
+- a row field the entity does not declare, or a value of the wrong type;
+- a `ref` value that is no `id` of the target's rows, checked once some fixture gives the target rows (ids compare as text, so `7` and `"7"` match).
+
+A `ref` without `to`, an `enum` without `values` or with an empty list, and an entity fixture without `rows` or with another key do not parse.
+
+## Tenants
+
+A mockup that lists `saas` in `modules` gets a **Single-tenant | SaaS** toggle in the viewer. SaaS mode views the app as one tenant: a workspace switcher over the sidebar lists `fixtures.tenants`, each fixture of a tenant-scoped entity shows only the rows whose `tenantId` is the active tenant's, a banner counts the rows hidden, and `saas` draws its tenant side (Workspace: General, Members, Billing, Data export) in place of its platform side. With no tenant listed, SaaS mode draws no switcher and changes no row. `&tenancy=saas&tenant=<id>` opens the viewer there.
+
+`fixtures.tenants` lists the workspaces, each `{ id, name, plan? }`, `id` a non-empty string and the value the rows' `tenantId` holds.
+
+```json
+{
+  "version": 1,
+  "modules": ["saas"],
+  "fixtures": {
+    "tenants": [
+      { "id": "acme", "name": "Acme Logistics", "plan": "Pro" },
+      { "id": "nordic", "name": "Nordic Freight", "plan": "Starter" }
+    ]
+  },
+  "entities": {
+    "orders": {
+      "tenantScoped": true,
+      "fields": { "total": { "type": "price" } }
+    }
+  },
+  "pages": [
+    {
+      "id": "orders",
+      "title": "Orders",
+      "fixtures": {
+        "orders": {
+          "entity": "orders",
+          "rows": [
+            { "id": "o1", "tenantId": "acme", "total": 120 },
+            { "id": "o2", "tenantId": "nordic", "total": 80 }
+          ]
+        }
+      }
+    }
+  ]
+}
+```
+
+A tenant id listed twice is an issue at `/fixtures/tenants/<n>/id`. When `fixtures.tenants` is there, a row of a tenant-scoped entity whose `tenantId` names no tenant is an issue at `/pages/<i>/fixtures/<key>/rows/<n>/tenantId`.
 
 ## Nodes
 
@@ -667,7 +833,7 @@ A block reads the value of its `fixture:<key>` as written, so the value has the 
 | Chart blocks (`ChartArea`, `ChartDonut`, …) on their own, outside a `ChartCard` | `{ series }`: named series, or one `{ x, y }` point per group; a donut or pie reads one series, `x` the slice label                                                                                  | `{ "series": [{ "x": "Paid", "y": 62 }, { "x": "Pending", "y": 25 }, { "x": "Refunded", "y": 13 }] }`                      |
 | `TopListCard`                                                                   | `{ items }`, each `{ id, title, value, description?, valueLabel?, delta?, sparkline?, icon?, avatar?, to? }`                                                                                         | `{ "items": [{ "id": "p1", "title": "Pro plan", "value": 320, "description": "Subscriptions" }] }`                         |
 | `StatGroup`                                                                     | `{ items }`, each `{ eyebrow, value, detail?, detailTone?, icon?, tone?, to? }`                                                                                                                      | `{ "items": [{ "eyebrow": "Open orders", "value": 42, "detail": "+5 today", "icon": "i-ph-receipt" }] }`                   |
-| `TableView`                                                                     | an array of rows keyed by the column fields, each with an `_id` (or `id`); `$generate` fits                                                                                                          | `[{ "_id": "o1", "customer": "Acme", "total": 120, "status": "paid" }]`                                                    |
+| `TableView`                                                                     | an array of rows keyed by the column fields, each with an `_id` (or `id`); `$generate` and an entity fixture fit                                                                                     | `[{ "_id": "o1", "customer": "Acme", "total": 120, "status": "paid" }]`                                                    |
 | `ResourceForm`                                                                  | one record object keyed by the form's field ids                                                                                                                                                      | `{ "customer": "Acme", "total": 120, "status": "paid" }`                                                                   |
 | `ActivityFeed`                                                                  | `{ items, count? }`, each `{ title, date?, time?, meta?, detail?, icon?, tone?, unread?, to? }`                                                                                                      | `{ "items": [{ "title": "Order paid", "date": "2026-01-06T09:30:00Z", "icon": "i-ph-check" }] }`                           |
 | `KeyValueList`                                                                  | `{ items }`, each `{ label, value, type?, detail?, tone?, to?, currency? }`                                                                                                                          | `{ "items": [{ "label": "Plan", "value": "Pro" }] }`                                                                       |
@@ -691,6 +857,18 @@ A patch applies whole or not at all: a failed one leaves the spec as it was, so 
 ## The preview
 
 `/mockup?name=<name>` on the running DMS (`ajs project dev`, dev only) draws the spec and redraws it on every save; `&page=<id>` opens one page and `&width=mobile` the phone width (`desktop` by default). The user clicks an element there to comment on it.
+
+## PDF export
+
+`mockup_export_pdf` prints the mockup to `mockups/<name>/export.pdf`, as the viewer's **Export PDF** button does: a cover with the title, the date, the counts of pages, modules and entities and the contents grouped by module; one sheet per page, the app's own pages first, then each module in the spec's order, each page drawn in the viewer with the dashboard's sidebar and header on its fixtures, with its menu path, mode and blocks; then the data model when asked. It takes:
+
+- `name`: the mockup;
+- `annotations` (required): `true` prints each page's open annotations under it;
+- `includeSchema` (required): `true` ends with the diagram and the entity table, when the spec has `entities`;
+- `pages` (optional): only those page ids;
+- `saasTenant` (optional): a `fixtures.tenants` id, to draw every page in SaaS mode as that tenant.
+
+It answers `{ path, screens, undrawn, schema }`, `undrawn` the pages printed without a picture because the viewer did not draw them in time. It drives the headless Chromium of `page_verify`, so its first call installs that browser and takes minutes. Without the tool, `POST /api/mockup/<name>/export.pdf` with the same options as its body does the same.
 
 ## annotations.json
 
