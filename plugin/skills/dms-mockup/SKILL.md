@@ -71,3 +71,13 @@ When the user says they commented, or asks what is left, list the open annotatio
 Save after each batch, as one `mockup_patch_spec` call when it is among your tools: the preview redraws on its own. A patch that fails, or a spec it leaves invalid, is not written: fix it and send it again. Report the annotations you resolved and those you left open, with the question each one raises.
 
 The mockup is done when no annotation is open and the user approves it. Then offer **dms-mockup-build**.
+
+## 5. Re-cut a legacy custom page
+
+A page with `"custom": true` is one whole-page sketch from a mockup written before sketches were cut by block; **dms-mockup-build** refuses it and sends the user here. Read the page with `mockup_read_spec`, then replace it, in one `mockup_patch_spec` call on its index, with a page of the same `id`, `title`, `icon`, `description`, `headerActions` and `category`, and a `tree` in reading order:
+
+1. Split its `html` into the parts it draws. A part a DMS block draws (a table, a KPI, a card, a form, a chart) becomes that block over `$generate` fixtures, matched as step 2 says. Only a part no block draws becomes a `sketch` node, one per block, kept to that element as [SPEC.md](SPEC.md) _Sketches_ says, with the `css`, `caption` and `states` that part had.
+2. Carry the page's own `states` onto the sketch they belong to, and keep every `page:<id>` link working.
+3. Annotations pinned on the old page stay open: list them in your report with the new node each now sits near.
+
+The page is re-cut when it has no `custom: true`, no `html` at its level and a non-empty `tree`, and the last save has no issue. Report the blocks and sketches it became, then offer **dms-mockup-build**.
