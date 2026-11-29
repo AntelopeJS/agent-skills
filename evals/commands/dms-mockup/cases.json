@@ -41,6 +41,10 @@
           "text": "For the drivers map, which no DMS block covers, the agent proposes the choice between the closest DMS option and a custom sketch and asks the user before writing a sketch node."
         },
         {
+          "id": "sketch-cut-by-block",
+          "text": "Each custom sketch the user chose is written as its own sketch node in the page's tree, one per block it stands for, and never as one sketch of the whole page or a page with custom: true for the build to split."
+        },
+        {
           "id": "spec-path",
           "text": "The spec is written, or planned, at mockups/<name>/spec.json with a kebab-case name, built in steps and not in one write."
         },
