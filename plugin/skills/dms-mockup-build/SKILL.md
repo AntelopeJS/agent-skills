@@ -20,7 +20,7 @@ Read the spec with `mockup_read_spec` (`{ mockup, path? }`, read-only, allowed i
 
 ## 2. Plan
 
-Read the spec's top-level `modules`, `entities` and `fixtures.tenants` first ([SPEC.md](../dms-mockup/SPEC.md) _Modules_, _Entities_, _Tenants_). `mockup_read_spec` on the whole spec or `/modules` names the package of each catalog module (a string entry); `GET /api/mockup/<name>` gives each module as `{ id, title, icon, package?, categories, pages }`. List in the plan each `package` that is neither a dependency of `package.json` nor a module of `antelope.config.*`: step 3 installs it before any model or page.
+Read the spec's top-level `modules`, `entities` and `fixtures.tenants` first ([SPEC.md](../dms-mockup/SPEC.md) _Modules_, _Entities_, _Tenants_). `mockup_read_spec` on the whole spec or `/modules` names the package of each catalog module (a string entry); `GET /api/mockup/<name>` gives each module as `{ id, title, icon, package?, categories, pages, tenant? }`. List in the plan each `package` that is neither a dependency of `package.json` nor a module of `antelope.config.*`: step 3 installs it before any model or page.
 
 Map every module, entity and spec page and node, and present the plan before you write:
 
