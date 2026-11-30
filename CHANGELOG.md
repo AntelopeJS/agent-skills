@@ -2,9 +2,13 @@
 
 Releases of the `antelopejs` plugin for Claude Code and OpenAI Codex. The `@antelopejs/agent-skills` npm package has its own releases, tagged `agent-skills-v<version>`.
 
-## 0.9.13
+## 0.9.14
 
 - `npx -y github:AntelopeJS/agent-skills sync` no longer exits 1 on Windows: the package's `prepare` step is a Node command, where it was a POSIX shell line that `cmd.exe` rejected.
+
+## 0.9.13
+
+- `dms-mockup` and `dms-mockup-build` know the mockup options of DMS 0.25.7: a page's `layout` (`default`, `form-page`, `settings` or `empty`, with its options), `routeParamFilters` on a table of a record page, and `target` and `confirm` on a header button. The build declares the layout and the header buttons in the page class and keeps the table's route filters.
 
 ## 0.9.12
 
