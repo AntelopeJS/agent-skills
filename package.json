@@ -21,7 +21,7 @@
     "size": "antelopejs-check-size",
     "sync": "antelopejs-sync",
     "sync:check": "antelopejs-sync --check",
-    "typecheck": "pnpm --filter @antelopejs/agent-skills typecheck",
+    "typecheck": "pnpm --filter @antelopejs/agent-skills typecheck && tsc --noEmit -p tsconfig.json && tsc --noEmit -p test/tsconfig.json",
     "lint": "oxlint",
     "format": "oxfmt .",
     "format:check": "oxfmt --check .",
@@ -35,13 +35,14 @@
     "@anthropic-ai/sdk": "^0.137.0"
   },
   "devDependencies": {
-    "@antelopejs/tooling-configs": "~0.10.15",
+    "@antelopejs/tooling-configs": "~0.10.18",
     "@types/node": "^24.19.4",
     "knip": "^6.43.0",
     "lefthook": "^2.2.2",
     "oxfmt": "^0.80.0",
     "oxlint": "1.95.0",
-    "oxlint-tsgolint": "^7.0.2005"
+    "oxlint-tsgolint": "^7.0.2005",
+    "typescript": "^7.0.0"
   },
   "packageManager": "pnpm@10.34.9"
 }
