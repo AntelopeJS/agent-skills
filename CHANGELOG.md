@@ -4,7 +4,7 @@ Releases of the `antelopejs` plugin for Claude Code and OpenAI Codex. The `@ante
 
 ## 0.9.13
 
-- `npx -y github:AntelopeJS/agent-skills sync` no longer exits 1 on Windows: the package's `prepare` step is a Node script, where it was a POSIX shell line that `cmd.exe` rejected.
+- `npx -y github:AntelopeJS/agent-skills sync` no longer exits 1 on Windows: the package's `prepare` step is a Node command, where it was a POSIX shell line that `cmd.exe` rejected.
 
 ## 0.9.12
 
