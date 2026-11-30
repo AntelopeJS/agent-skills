@@ -133,7 +133,8 @@ Fallback with no running DMS: `@antelopejs/dms` ships the same files at `node_mo
 - `sidebar` (optional): the sidebar widgets, as _Sidebar widgets_ says.
 - `data` (optional): the connected database the app reads, `{ connection, access? }`, as _Connection access_ says.
 - `custom`, `html`, `css`, `height` and `states` (optional, per page): a custom page, as _Custom pages_ says.
-- `icon`, `description` and `headerActions` (optional, per page): the page header the DMS draws above the blocks, with `title`. `icon` is an icon name (`i-ph-receipt`), `description` one line under the title, `headerActions` the header's buttons, each `{ label, icon?, color?, variant? }`. A button holds no target: what it does is decided at build. Give every page an icon and a description, as **dms-page-design** _Name every page_ says.
+- `icon`, `description` and `headerActions` (optional, per page): the page header the DMS draws above the blocks, with `title`. `icon` is an icon name (`i-ph-receipt`), `description` one line under the title, `headerActions` the header's buttons, each `{ label, icon?, color?, variant?, target?, confirm? }`, as _Header buttons_ says. Give every page an icon and a description, as **dms-page-design** _Name every page_ says.
+- `layout` (optional, per page): the frame the page is drawn and built in, as _Layouts_ says. Without it, the page takes the dashboard frame.
 - `fixtures`: a key (`^[A-Za-z0-9_-]{1,64}$`) to any JSON value, the data the page's blocks read, or to a `$generate` object that the server turns into rows ([Generated fixtures](#generated-fixtures)).
 - `tree`: the page's blocks, top to bottom, in the `DmsBlockPreview` tree format below.
 - `menu`, `parent` and `route` (optional, per page): a sub-page, such as a list's detail page, as _Links and sub-pages_ says.
@@ -167,7 +168,7 @@ Name every child with an `id`: the builder and the roles editor key blocks by na
 
 - **Fixture reference.** Any string option of the form `fixture:<key>`, at any depth, reads that key of the page's `fixtures`. Use it for every `fetchUrl`, so the block draws data with no route.
 - **Page link.** Any string option of the form `page:<id>`, at any depth, links to that spec page, as _Links and sub-pages_ says.
-- **`TableView`** takes the options of `TableView.fromSource`: `fetchUrl: "fixture:<key>"` naming an array of rows, a `caption`, and `columns` keyed by row field, each with its `name` and its `type`, a data type id (`string`, `number`, `date`, `boolean`, `select`, …). Paging, search, sort, tabs, quick filters, views and the board work over the fixture. A table with no `caption`, or a blank one, is an issue and its write is refused, except on a page with `livePage`. A column takes a `display`, and the table its board, tabs and views, as _Tables_ says. A table with tabs, `quickFilters` or `queryParamFilters` needs `capabilities.filter` when you write `capabilities` explicitly (the rule of `assertSourceFilters`, interface-dms `base/table-view/source.ts`); without `capabilities` the mockup compiler sets `filter: true` and validation passes.
+- **`TableView`** takes the options of `TableView.fromSource`: `fetchUrl: "fixture:<key>"` naming an array of rows, a `caption`, and `columns` keyed by row field, each with its `name` and its `type`, a data type id (`string`, `number`, `date`, `boolean`, `select`, …). Paging, search, sort, tabs, quick filters, views and the board work over the fixture. A table with no `caption`, or a blank one, is an issue and its write is refused, except on a page with `livePage`. A column takes a `display`, and the table its board, tabs and views, as _Tables_ says. On a page with a `route`, a table lists the rows that belong to the open row with `routeParamFilters`, as _Tables on a record page_ says. A table with tabs, `quickFilters`, `routeParamFilters` or `queryParamFilters` needs `capabilities.filter` when you write `capabilities` explicitly (the rule of `assertSourceFilters`, interface-dms `base/table-view/source.ts`); without `capabilities` the mockup compiler sets `filter: true` and validation passes.
 - **`ResourceForm`** takes its `mode`, its `fields` and `fetchUrl: "fixture:<key>"` naming the record object, with no `submitUrl`. `mode` is `view` on a detail page, which shows the record read-only, `edit` on an edit page and `new` on a new page. On a table's row pages (`formContainer.pages`), a details page whose form is not in `mode: "view"`, or an edit page whose form is, is an issue.
 - **Sketch.** `{ "type": "sketch", "options": { "html", "css"?, "height"?, "caption"?, "states"? } }`, with no children, as _Sketches_ says.
 
@@ -254,7 +255,7 @@ The Builder's `builder_map_resources` holds the same settings under its own name
 
 A string option `page:<id>`, at any depth of a block's options, links to the spec page of that id; an id no page has is an issue. It goes wherever a block takes a URL or a route:
 
-- a row action's or a toolbar button's `target`: `rowActions.custom[].target` and `customButtons[].target`, `{ "type": "page", "url": "page:<id>" }`;
+- a row action's, a toolbar button's or a header button's `target`: `rowActions.custom[].target`, `customButtons[].target` and the page's `headerActions[].target`, `{ "type": "page", "url": "page:<id>" }`;
 - a tab's `to`, a `NavCardGrid` or `TopListCard` item's `to`, a `StatGroup` cell's `to`, a card head action's `to`;
 - a `Form`'s `backTo` and `redirectOnSuccess`;
 - an `<a href="page:<id>">` in a sketch, as _Sketches_ says.
@@ -346,6 +347,34 @@ A sub-page is a page with a `parent`, the `id` of another page (no loop): a list
 ```
 
 A row action's link passes the row's id, read at the table's `rowIdKey` (`_id` by default). `"rowClick": "single"` with a custom row action marked `isDefault: true` opens it on a click on the row. A link from a page with a route to its own sub-page with a route keeps the row; any other link opens the sample row.
+
+### Tables on a record page
+
+A table on a page with a `route` lists only the rows that belong to the open row with `routeParamFilters`, `{ "<param>": { "field", "mode"? } }`, as a real `TableView` does: the key is the page's route parameter without its colon, `field` the row field that holds the open row's id, `mode` `is` by default. On the `order` page above, the order's lines:
+
+```json
+{
+  "id": "order-lines",
+  "type": "TableView",
+  "options": {
+    "fetchUrl": "fixture:lines",
+    "caption": "Lines",
+    "columns": {
+      "ref": { "name": "Reference", "type": "string" },
+      "qty": { "name": "Quantity", "type": "number" }
+    },
+    "routeParamFilters": { "id": { "field": "orderId" } }
+  }
+}
+```
+
+`fixture:lines` names every line, of the page or of an ancestor, each with its `orderId`; the table, its tabs and its counts show those of the open row, the sample row until a link names one. Each of these is an issue:
+
+- a `routeParamFilters` key on a page with no `route`, or a key other than its route parameter;
+- `routeParamFilters` or `queryParamFilters` on a table whose `capabilities` set `filter: false`;
+- a fixture key written with a query, such as `fixture:lines?orderId={{params.id}}`: a fixture key takes no query.
+
+`queryParamFilters`, `{ "<param>": { "field", "mode"?, "visible"?, "label"? } }`, filters by a parameter of the page's URL query, which in the viewer is the viewer's own query, `?record=` (the row a link names) included. A key the viewer reads itself (`name`, `page`, `width`, `data`, `state`, `fixtures`) is an issue. To follow the open row, use `routeParamFilters`.
 
 ## Table forms
 
@@ -518,6 +547,62 @@ A `ResourceForm` or a `Form` lists its `fields` once, with field groups `{ id, l
   }
 }
 ```
+
+## Header buttons
+
+A page's `headerActions` are the buttons right of its title, each a subset of the real `PageHeaderButton`, so the build copies it as written:
+
+```json
+"headerActions": [
+  { "label": "New order", "icon": "i-ph-plus", "target": { "type": "page", "url": "page:order-new" } },
+  {
+    "label": "Close the day",
+    "color": "warning",
+    "variant": "outline",
+    "target": { "type": "page", "url": "page:closing" },
+    "confirm": {
+      "title": "Close the day?",
+      "description": "Open orders move to tomorrow.",
+      "confirmLabel": "Close it",
+      "cancelLabel": "Keep it open",
+      "impact": [{ "icon": "i-ph-receipt", "label": "Open orders", "count": 4 }]
+    }
+  },
+  { "label": "Export", "icon": "i-ph-download-simple" }
+]
+```
+
+- `color` is a tone (`neutral`, `primary`, `secondary`, `success`, `warning`, `error`, `info`), `variant` one of `solid`, `outline`, `soft`, `ghost` and `link`.
+- `target` is only `{ "type": "page", "url": "page:<id>" }`: the button opens that page of the mockup, and an id no page has is an issue at its `url`. Every other target (an API call, a quick action, a drawer, a modal, an external link) is code: leave `target` out and say what the button does in the conversation, so the build can wire it.
+- `confirm` is the fixed dialog the button asks in first: `title`, and optionally `description`, `params`, `icon`, `color`, `confirmLabel`, `cancelLabel`, `impact` (`{ icon, label, count? }` per dependent the action affects), `blocked`, `confirmText` and `confirmTextCaseInsensitive`. Confirming opens the target, when the button has one. A dialog the server words (`{ from }`), its `fields` and its `component` are code.
+- A button with neither draws and does nothing, as a look-only button.
+
+## Layouts
+
+`layout` names the frame of the real page, so the viewer draws the page in it and the build declares it. It is a name, or `{ "type": <name>, "options": { ... } }` with that layout's options, each a boolean:
+
+| `layout`    | Built with         | Draws                                                                                                              | Options                                 |
+| ----------- | ------------------ | ------------------------------------------------------------------------------------------------------------------ | --------------------------------------- |
+| `default`   | `DefaultLayout()`  | The sidebar, the top bar and the page header, the blocks across the panel.                                         | `fullWidth`, `hideHeader`, `fillHeight` |
+| `form-page` | `FormPageLayout()` | The same frame, the blocks in a readable column.                                                                   | `hideHeader`, `fillHeight`              |
+| `settings`  | `SettingsLayout()` | The same frame, the settings navigation beside the page.                                                           | `hideHeader`, `fillHeight`              |
+| `empty`     | `EmptyLayout()`    | No sidebar, no top bar and no page header: the app logo with the theme toggle above the page, the footer under it. | `hideBrand`, `hideFooter`, `fillHeight` |
+
+`hideHeader` leaves out the page header, its buttons with it. `fullWidth: false` keeps the blocks in a column. `fillHeight` makes the page fill the frame, its last block taking the height left. `hideBrand` leaves out the logo and the theme toggle, `hideFooter` the footer. An option the layout does not take is an issue, and so is `layout` inside the page's `options`. The `empty` layout draws no page header and `EmptyLayout()` takes no `headerActions`, so leave them out of a page in it. A full-screen page, such as a kiosk or a counter terminal:
+
+```json
+{
+  "id": "counter",
+  "title": "Counter",
+  "layout": {
+    "type": "empty",
+    "options": { "hideBrand": true, "hideFooter": true, "fillHeight": true }
+  },
+  "tree": []
+}
+```
+
+The logo, the theme toggle, the footer and the settings navigation do not respond in the viewer. Leave a page in the `empty` layout through the viewer's **Pages** tab, its Overview or a `page:` link. A table's generated form pages take no layout from their table's page. `mockup_from_page` does not read a live page's layout: set `layout` on a converted page by hand when it has one.
 
 ## Connection access
 
