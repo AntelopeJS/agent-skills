@@ -1,6 +1,6 @@
 {
   "name": "agent-skills",
-  "version": "0.9.12",
+  "version": "0.9.13",
   "private": true,
   "description": "AntelopeJS agent tools for Claude Code and OpenAI Codex: the sync of the skills shipped by AntelopeJS packages and the interface contract resolver.",
   "license": "Apache-2.0",
@@ -16,7 +16,7 @@
     "test": "node --test \"test/*.test.mjs\"",
     "evals:baseline": "node scripts/evals.mjs --published --skills plugin/skills --min-recall 0.5 --min-precision 0.5",
     "evals:check": "node scripts/evals.mjs check",
-    "prepare": "if [ -e .git ] && command -v git >/dev/null 2>&1 && command -v lefthook >/dev/null 2>&1 && GIT_DIR=.git GIT_WORK_TREE=. git rev-parse --git-dir >/dev/null 2>&1; then GIT_DIR=.git GIT_WORK_TREE=. lefthook install; fi",
+    "prepare": "node scripts/prepare.mjs",
     "checks": "antelopejs-checks",
     "size": "antelopejs-check-size",
     "sync": "antelopejs-sync",

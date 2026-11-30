@@ -2,6 +2,10 @@
 
 Releases of the `antelopejs` plugin for Claude Code and OpenAI Codex. The `@antelopejs/agent-skills` npm package has its own releases, tagged `agent-skills-v<version>`.
 
+## 0.9.13
+
+- `npx -y github:AntelopeJS/agent-skills sync` no longer exits 1 on Windows: the package's `prepare` step is a Node script, where it was a POSIX shell line that `cmd.exe` rejected.
+
 ## 0.9.12
 
 - `dms-mockup` has a step 5 that re-cuts a legacy `custom: true` page into blocks and one sketch per block, the step `dms-mockup-build` sends the user to. Two wording fixes in `dms-mockup-build` and `dms-best-practices`.
