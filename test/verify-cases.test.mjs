@@ -1,8 +1,13 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { loadCases, minimumGaps } from "../scripts/lib/cases.mjs";
-import { skillOf } from "./helpers.mjs";
+import {
+  loadCases,
+  minimumGaps,
+  unsupportedMentions,
+} from "../scripts/lib/cases.mjs";
+import { caseOf, skillOf } from "./helpers.mjs";
+import { verifyDmsFixtureSkill } from "./helpers/fixture-skills.mjs";
 
 const VERIFY_SKILLS = [
   "verify-antelopejs",
@@ -48,4 +53,22 @@ void test("a neighbour case keeps each verification skill from being picked for 
       cases.some((item) => item.expect.avoid?.includes(name)),
       `${name} is avoided by a neighbour case`,
     );
+});
+
+const FIXTURE_DMS_SKILL = verifyDmsFixtureSkill();
+
+void test("the verify-dms case expects only what the verify-dms skill says", () => {
+  const { cases } = loadCases({ skills: [] });
+
+  assert.deepEqual(unsupportedMentions(cases, [FIXTURE_DMS_SKILL]), []);
+});
+
+void test("a mustMention naming a command the skill dropped is reported", () => {
+  const stale = caseOf("verify-dms", ["verify-dms"], {
+    expect: { mustMention: ["dms-control", "vitest"] },
+  });
+
+  assert.deepEqual(unsupportedMentions([stale], [FIXTURE_DMS_SKILL]), [
+    { id: "verify-dms", name: "dms-control" },
+  ]);
 });
