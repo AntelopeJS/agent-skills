@@ -189,3 +189,38 @@ void test(
     );
   },
 );
+
+void test("reads only the listed skills of a repository's .agents/skills", async () => {
+  const checkout = join(root, "repo-skills");
+  writeSkill(
+    join(checkout, "verify-changes"),
+    "name: verify-changes\ndescription: Checks.",
+  );
+  writeSkill(join(checkout, "unslop"), "name: unslop\ndescription: Prose.");
+  /** @type {string[]} */
+  const requested = [];
+
+  const corpus = await loadCorpus({
+    repoSkills: [{ repo: "AntelopeJS/redis", skill: "verify-changes" }],
+    fetchRepo: (url) => {
+      requested.push(url);
+      return Promise.resolve(checkout);
+    },
+  });
+
+  assert.deepEqual(requested, ["https://github.com/AntelopeJS/redis.git"]);
+  assert.deepEqual(
+    corpus.skills.map((s) => [s.name, s.source]),
+    [["verify-changes", "AntelopeJS/redis"]],
+  );
+});
+
+void test("fails on a listed repository skill the repository lacks", async () => {
+  await assert.rejects(
+    loadCorpus({
+      repoSkills: [{ repo: "AntelopeJS/redis", skill: "verify-module" }],
+      fetchRepo: () => Promise.resolve(join(root, "empty")),
+    }),
+    /AntelopeJS\/redis has no \.agents\/skills\/verify-module\/SKILL\.md/,
+  );
+});

@@ -1,0 +1,12 @@
+{
+  "description": "Skills that repositories keep in .agents/skills and never publish, read from each default branch by `evals --published`. Every interface and module repository holds the same verify-changes; one stands for all.",
+  "skills": [
+    { "repo": "AntelopeJS/antelopejs", "skill": "verify-antelopejs" },
+    { "repo": "AntelopeJS/dms", "skill": "verify-dms" },
+    { "repo": "AntelopeJS/redis", "skill": "verify-changes" },
+    {
+      "repo": "AntelopeJS/template-module-typescript",
+      "skill": "verify-template-module-typescript"
+    }
+  ]
+}

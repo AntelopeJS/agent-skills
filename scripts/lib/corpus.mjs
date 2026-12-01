@@ -4,7 +4,7 @@ import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 import { parseFrontmatter } from "./frontmatter.mjs";
-import { fetchPackage } from "./packages.mjs";
+import { fetchPackage, fetchRepoSkills } from "./packages.mjs";
 import { parseJson } from "../../plugin/scripts/lib/json.mjs";
 import { fieldOf } from "../../plugin/scripts/lib/safe-read.mjs";
 import { isRecord, isText } from "../../plugin/scripts/lib/values.mjs";
@@ -30,7 +30,16 @@ import { isRecord, isText } from "../../plugin/scripts/lib/values.mjs";
  * @property {string} [project]
  * @property {string[]} [dirs]
  * @property {string[]} [packages]
+ * @property {RepoSkill[]} [repoSkills]
  * @property {(spec: string) => Promise<string>} [fetch]
+ * @property {(url: string) => Promise<string>} [fetchRepo]
+ */
+
+/**
+ * A skill a GitHub repository keeps in its `.agents/skills` and never publishes.
+ * @typedef {object} RepoSkill
+ * @property {string} repo `owner/name`
+ * @property {string} skill
  */
 
 /**
@@ -154,9 +163,17 @@ async function sourcesOf({
   project,
   dirs = [],
   packages = [],
+  repoSkills = [],
   fetch = fetchPackage,
+  fetchRepo = fetchRepoSkills,
 }) {
-  const fetched = await Promise.all(packages.map((spec) => fetch(spec)));
+  const repos = [...new Set(repoSkills.map((entry) => entry.repo))];
+  const [fetched, repoDirs] = await Promise.all([
+    Promise.all(packages.map((spec) => fetch(spec))),
+    Promise.all(
+      repos.map((repo) => fetchRepo(`https://github.com/${repo}.git`)),
+    ),
+  ]);
   return [
     ...dirs.flatMap((dir) =>
       skillDirsUnder(resolve(dir)).map((skillDir) => ({
@@ -166,13 +183,20 @@ async function sourcesOf({
     ),
     ...(project ? projectSkillDirs(resolve(project)) : []),
     ...fetched.flatMap(packageSkillDirs),
+    ...repoSkills.map(({ repo, skill }) => {
+      const dir = join(repoDirs[repos.indexOf(repo)], skill);
+      if (!existsSync(join(dir, SKILL_FILE)))
+        throw new Error(`${repo} has no .agents/skills/${skill}/${SKILL_FILE}`);
+      return { dir, source: repo };
+    }),
   ];
 }
 
 /**
- * Loads the corpus from any mix of directories, a project and npm package specs,
- * in that order. The first skill of a given name wins; later ones land in
- * `duplicates`, so explicit directories override what a project installs.
+ * Loads the corpus from any mix of directories, a project, npm package specs
+ * and repository skills, in that order. The first skill of a given name wins;
+ * later ones land in `duplicates`, so explicit directories override what a
+ * project installs.
  * @param {CorpusOptions} options
  * @returns {Promise<{ skills: Skill[], duplicates: Skill[] }>}
  */

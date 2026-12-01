@@ -2,8 +2,10 @@ import { test, beforeEach, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { chmodSync, existsSync } from "node:fs";
 import { delimiter, join } from "node:path";
+import { execFileSync } from "node:child_process";
+import { pathToFileURL } from "node:url";
 
-import { fetchPackage } from "../scripts/lib/packages.mjs";
+import { fetchPackage, fetchRepoSkills } from "../scripts/lib/packages.mjs";
 import { makeTempDir, removeDir, writeFile } from "./helpers.mjs";
 
 /** @type {string} */
@@ -63,4 +65,42 @@ void test("replaces a partial copy left by an interrupted extraction", async () 
   assert.equal(fetched, dir);
   assert.ok(existsSync(join(dir, "package.json")));
   assert.ok(!existsSync(join(dir, "README.md")));
+});
+
+/**
+ * @param {string} repo
+ * @param {string} skill
+ */
+function commitSkill(repo, skill) {
+  writeFile(join(repo, ".agents", "skills", skill, "SKILL.md"), `${skill}\n`);
+  writeFile(join(repo, "README.md"), `${skill}\n`);
+  execFileSync("git", ["-C", repo, "add", "-A"]);
+  execFileSync("git", [
+    "-C",
+    repo,
+    "-c",
+    "user.name=t",
+    "-c",
+    "user.email=t@t",
+    "commit",
+    "-qm",
+    skill,
+  ]);
+}
+
+void test("fetches the repository skills of the current default-branch commit, apart from older ones", async () => {
+  const repo = join(root, "repo");
+  execFileSync("git", ["init", "-q", repo]);
+  const url = pathToFileURL(repo).href;
+  const cache = join(root, "cache");
+  commitSkill(repo, "verify-first");
+  const first = await fetchRepoSkills(url, cache);
+  commitSkill(repo, "verify-second");
+
+  const second = await fetchRepoSkills(url, cache);
+
+  assert.notEqual(second, first);
+  assert.ok(existsSync(join(second, "verify-second", "SKILL.md")));
+  assert.ok(!existsSync(join(first, "verify-second")));
+  assert.ok(!existsSync(join(second, "..", "README.md")));
 });
