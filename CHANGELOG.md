@@ -2,6 +2,14 @@
 
 Releases of the `antelopejs` plugin for Claude Code and OpenAI Codex. The `@antelopejs/agent-skills` npm package has its own releases, tagged `agent-skills-v<version>`.
 
+## 0.11.0
+
+- `dms-mockup` follows round 2 of the mockup spec of `@antelopejs/dms`. Its interview infers or asks whether the app is SaaS and proposes installing `@antelopejs/dms-saas`, since the viewer has no tenancy toggle anymore. It proposes modules from `mockup_module_catalog`. It sorts each page into a page of the app, a settings page (`settings: true`), an extension of an existing page (`extends` with `before`, `after` and `order`), or a page of a module (`module`), and proposes a new owner-only custom module for the pages only the platform owner opens. It fixes every compiler warning until the spec has none.
+- `dms-mockup-build` installs every catalog module of the mockup and reads `page_verify`'s top-level `failures`. It turns a custom module into a `RegisterModule` with owner-only pages, each `extends` page into a `@RegisterPageExtension` class, a custom layout into a Vue layout component and its factory in the project, and gives settings pages `category: settingsCategory`.
+- `dms-best-practices` matches a need to a module through `mockup_module_catalog` instead of a static table.
+- The mockup `SPEC.md` describes custom modules without `pages`, pages of a module, page extensions, settings pages, built-in and custom layouts, SaaS mode without a toggle, and the `warnings` the write tools answer. Every example validates against the spec schema and compiles with no issue and no warning. It documents a header button's `target` and `confirm`, and the PDF export's job routes.
+- `dms-mockup-build` carries a header button's spec `target` and `confirm` to the page's layout factory, verifies an extension page on its target, and no longer cites `page_verify` screenshots, which it does not take.
+
 ## 0.10.1
 
 - The `SPEC.md` examples of entities and tenants give their page a `tree`, so they validate against the mockup spec schema. It says the PDF export route answers the PDF bytes, and `dms-mockup-build` lists `tenant?` in a module's state.
