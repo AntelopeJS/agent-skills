@@ -76,7 +76,7 @@ A custom block is a deviation, and you **propose** it: the user decides, after t
 
 ## Custom pages are blocks
 
-A **custom page** is a page the user designs rather than one a table generates, asked for directly. A mockup's `custom: true` sketch is not built: **dms-mockup-build** asks for a re-cut by block. Build a custom page as a tree of DMS blocks (`TableView`, `KpiCard` / `StatGroup`, `Card`, `ResourceForm`, a `ChartCard`, …), and only the parts no block draws as `CustomComponent`s, each through the path below, with its `.meta()` and a permissioned `.action()` per action it takes. A page whose one block is a full-page `CustomComponent` is never the result.
+A **custom page** is a page the user designs, asked for directly, rather than one a table generates. A mockup's `custom: true` sketch is not built: **dms-mockup-build** asks for a re-cut by block. Build a custom page as a tree of DMS blocks (`TableView`, `KpiCard` / `StatGroup`, `Card`, `ResourceForm`, a `ChartCard`, …), and only the parts no block draws as `CustomComponent`s, each through the path below, with its `.meta()` and a permissioned `.action()` per action it takes. A page whose one block is a full-page `CustomComponent` is never the result.
 
 An order details page, say, becomes a header with a status badge, a `TableView` of the items with a totals row (`footer.summary`), and `Card`s for the customer and the shipping. Only a timeline, when no block draws it, is a `CustomComponent`.
 

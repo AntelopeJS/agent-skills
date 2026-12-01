@@ -146,6 +146,9 @@ export const errorFile = (dir, task) => taskFile(dir, task, "error.txt");
  */
 function buildRequest(manifest, skills, task) {
   const evalCase = manifest.cases.find((item) => item.id === task.caseId);
+  if (!evalCase) {
+    throw new Error(`The manifest has no case ${task.caseId}.`);
+  }
   const request =
     task.mode === "trigger"
       ? triggerRequest(skills, evalCase.prompt)

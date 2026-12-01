@@ -20,6 +20,18 @@ Releases of the `antelopejs` plugin for Claude Code and OpenAI Codex. The `@ante
 - `dms-mockup-build` installs each catalog module, builds each custom module's menu root, and creates the real models from `entities`, tenant tables included, before the pages.
 - The mockup `SPEC.md` describes modules, manifest pages, entities, tenants and the PDF export, and its menu now matches the viewer: the spec's sections draw after the app's own menu and never merge into it.
 
+## 0.9.14
+
+- `npx -y github:AntelopeJS/agent-skills sync` no longer exits 1 on Windows: the package's `prepare` step is a Node command, where it was a POSIX shell line that `cmd.exe` rejected.
+
+## 0.9.13
+
+- `dms-mockup` and `dms-mockup-build` know the mockup options of DMS 0.25.7: a page's `layout` (`default`, `form-page`, `settings` or `empty`, with its options), `routeParamFilters` on a table of a record page, and `target` and `confirm` on a header button. The build declares the layout and the header buttons in the page class and keeps the table's route filters.
+
+## 0.9.12
+
+- `dms-mockup` has a step 5 that re-cuts a legacy `custom: true` page into blocks and one sketch per block, the step `dms-mockup-build` sends the user to. Two wording fixes in `dms-mockup-build` and `dms-best-practices`.
+
 ## 0.9.11
 
 - `dms-best-practices` no longer describes building a mockup's `custom: true` sketch, which `dms-mockup-build` refuses and sends back for a re-cut by block; its _Custom pages are blocks_ covers a custom page asked for directly. `dms-mockup-build` no longer lists a full-page `CustomComponent` as a verify failure.
