@@ -189,3 +189,79 @@ void test(
     );
   },
 );
+
+void test("reads only the listed skills of a repository's .agents/skills", async () => {
+  const checkout = join(root, "repo-skills");
+  writeSkill(
+    join(checkout, "verify-changes"),
+    "name: verify-changes\ndescription: Checks.",
+  );
+  writeSkill(join(checkout, "unslop"), "name: unslop\ndescription: Prose.");
+  /** @type {string[]} */
+  const requested = [];
+
+  const corpus = await loadCorpus({
+    repoSkills: [{ repo: "AntelopeJS/redis", skill: "verify-changes" }],
+    fetchRepo: (url) => {
+      requested.push(url);
+      return Promise.resolve(checkout);
+    },
+  });
+
+  assert.deepEqual(requested, ["https://github.com/AntelopeJS/redis.git"]);
+  assert.deepEqual(
+    corpus.skills.map((s) => [s.name, s.source]),
+    [["verify-changes", "AntelopeJS/redis"]],
+  );
+});
+
+void test("fails on a listed repository skill the repository lacks", async () => {
+  await assert.rejects(
+    loadCorpus({
+      repoSkills: [{ repo: "AntelopeJS/redis", skill: "verify-module" }],
+      fetchRepo: () => Promise.resolve(join(root, "empty")),
+    }),
+    /AntelopeJS\/redis has no \.agents\/skills\/verify-module\/SKILL\.md/,
+  );
+});
+
+void test("fetches a repository once for all its listed skills", async () => {
+  const checkout = join(root, "repo-skills");
+  writeSkill(join(checkout, "verify-a"), "name: verify-a\ndescription: A.");
+  writeSkill(join(checkout, "verify-b"), "name: verify-b\ndescription: B.");
+  /** @type {string[]} */
+  const requested = [];
+
+  const corpus = await loadCorpus({
+    repoSkills: [
+      { repo: "AntelopeJS/dms", skill: "verify-a" },
+      { repo: "AntelopeJS/dms", skill: "verify-b" },
+    ],
+    fetchRepo: (url) => {
+      requested.push(url);
+      return Promise.resolve(checkout);
+    },
+  });
+
+  assert.deepEqual(requested, ["https://github.com/AntelopeJS/dms.git"]);
+  assert.deepEqual(
+    corpus.skills.map((s) => s.name),
+    ["verify-a", "verify-b"],
+  );
+});
+
+void test("fails on a listed repository skill whose frontmatter names another skill", async () => {
+  const checkout = join(root, "repo-skills");
+  writeSkill(
+    join(checkout, "verify-dms"),
+    "name: verify-dashboard\ndescription: Checks.",
+  );
+
+  await assert.rejects(
+    loadCorpus({
+      repoSkills: [{ repo: "AntelopeJS/dms", skill: "verify-dms" }],
+      fetchRepo: () => Promise.resolve(checkout),
+    }),
+    /AntelopeJS\/dms names \.agents\/skills\/verify-dms otherwise/,
+  );
+});

@@ -12,7 +12,7 @@ import { promisify } from "node:util";
 
 import { isRecord, isText } from "../../plugin/scripts/lib/values.mjs";
 
-const NPM_TIMEOUT_MS = 90_000;
+const FETCH_TIMEOUT_MS = 90_000;
 const MAX_BUFFER_BYTES = 16 * 1024 * 1024;
 const execFileAsync = promisify(execFile);
 
@@ -37,7 +37,7 @@ export function packageCacheRoot() {
 async function npmJson(args) {
   const { stdout } = await execFileAsync("npm", [...args, "--json"], {
     encoding: "utf8",
-    timeout: NPM_TIMEOUT_MS,
+    timeout: FETCH_TIMEOUT_MS,
     maxBuffer: MAX_BUFFER_BYTES,
   });
   return JSON.parse(stdout || "null");
@@ -99,6 +99,78 @@ export async function fetchPackage(spec, cacheRoot = packageCacheRoot()) {
       renameSync(join(work, "package"), dir);
     } catch (error) {
       if (!existsSync(join(dir, "package.json"))) throw error;
+    }
+  } finally {
+    rmSync(work, { recursive: true, force: true });
+  }
+  return dir;
+}
+
+/**
+ * @param {string[]} args
+ * @returns {Promise<string>}
+ */
+async function git(args) {
+  const { stdout } = await execFileAsync("git", args, {
+    encoding: "utf8",
+    timeout: FETCH_TIMEOUT_MS,
+    maxBuffer: MAX_BUFFER_BYTES,
+  });
+  return stdout;
+}
+
+/**
+ * Returns the `.agents/skills` directory of the git repository at `url`, as
+ * its default branch holds it, fetched into the cache under that commit. A
+ * repository keeps its contributor skills there and never publishes them.
+ * @param {string} url
+ * @param {string} [cacheRoot]
+ * @returns {Promise<string>}
+ */
+export async function fetchRepoSkills(url, cacheRoot = packageCacheRoot()) {
+  const commit = (await git(["ls-remote", url, "HEAD"])).split(/\s/)[0];
+  if (!/^[0-9a-f]{40}$/.test(commit))
+    throw new Error(`git ls-remote gave no HEAD commit for ${url}`);
+  const dest = join(
+    cacheRoot,
+    "repos",
+    url.replace(/^\w+:\/+/, "").replace(/[^\w.-]+/g, "__"),
+    commit,
+  );
+  const dir = join(dest, "skills");
+  if (existsSync(dir)) return dir;
+  mkdirSync(dest, { recursive: true });
+  const work = mkdtempSync(join(dest, ".fetch-"));
+  try {
+    await git(["init", "-q", work]);
+    await git([
+      "-C",
+      work,
+      "fetch",
+      "-q",
+      "--depth",
+      "1",
+      "--filter=blob:none",
+      url,
+      commit,
+    ]);
+    await git([
+      "-C",
+      work,
+      "checkout",
+      "-q",
+      commit,
+      "--",
+      ".agents/skills",
+    ]).catch((/** @type {unknown} */ error) => {
+      throw new Error(`${url} has no .agents/skills at ${commit}`, {
+        cause: error,
+      });
+    });
+    try {
+      renameSync(join(work, ".agents", "skills"), dir);
+    } catch (error) {
+      if (!existsSync(dir)) throw error;
     }
   } finally {
     rmSync(work, { recursive: true, force: true });
