@@ -2,8 +2,7 @@
   "git": {
     "commitMessage": "chore(release): @antelopejs/agent-skills v${version}",
     "tagName": "agent-skills-v${version}",
-    "requireCommits": true,
-    "commitsPath": ". ../../skills/dms-*"
+    "requireCommits": false
   },
   "github": {
     "release": true,
