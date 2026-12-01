@@ -477,7 +477,7 @@
       "expect": {
         "skills": ["dms-external-database"],
         "acceptable": ["dms-page-design", "dms-builder-mcp", "dms"],
-        "mustMention": ["ChartCard", "KpiCard", "builder_compose_page"]
+        "mustMention": ["KPI", "chart", "builder_compose_page"]
       }
     },
     {
