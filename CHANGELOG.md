@@ -9,6 +9,7 @@ Releases of the `antelopejs` plugin for Claude Code and OpenAI Codex. The `@ante
 - `dms-best-practices` matches a need to a module through `mockup_module_catalog` instead of a static table.
 - The mockup `SPEC.md` describes custom modules without `pages`, pages of a module, page extensions, settings pages, built-in and custom layouts, SaaS mode without a toggle, and the `warnings` the write tools answer. Every example validates against the spec schema and compiles with no issue and no warning. It documents a header button's `target` and `confirm`, and the PDF export's job routes.
 - `dms-mockup-build` carries a header button's spec `target` and `confirm` to the page's layout factory, verifies an extension page on its target, and no longer cites `page_verify` screenshots, which it does not take.
+- `dms-mockup` points at the PDF export's job routes, says the `catalog.json` fallback gives only `id`, `package`, `icon` and `category`, lists the quick-filter and `ResourceForm` `mode` warnings, and says an `extends` page only adds blocks. Its `annotations.json` example is the version 3 file the DMS reads. `dms-mockup-build` says the runtime breaks an `order` tie between extensions by class name.
 
 ## 0.10.1
 
