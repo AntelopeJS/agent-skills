@@ -140,7 +140,7 @@ Fallback with no running DMS: `@antelopejs/dms` ships the same files at `node_mo
 - `layout` (optional, per page): the layout the page is drawn and built in, as _Layouts_ says.
 - `data` (optional): the connected database the app reads, `{ connection, access? }`, as _Connection access_ says.
 - `custom`, `html`, `css`, `height` and `states` (optional, per page): a custom page, as _Custom pages_ says.
-- `icon`, `description` and `headerActions` (optional, per page): the page header the DMS draws above the blocks, with `title`. `icon` is an icon name (`i-ph-receipt`), `description` one line under the title, `headerActions` the header's buttons, each `{ label, icon?, color?, variant? }`. A button holds no target: what it does is decided at build. Give every page an icon and a description, as **dms-page-design** _Name every page_ says.
+- `icon`, `description` and `headerActions` (optional, per page): the page header the DMS draws above the blocks, with `title`. `icon` is an icon name (`i-ph-receipt`), `description` one line under the title, `headerActions` the header's buttons, each `{ label, icon?, color?, variant?, target?, confirm? }`: `target` is `{ "type": "page", "url": "page:<id>" }`, the spec page the button opens, and `confirm` the fixed dialog it asks first (`title`, and optionally `description`, `confirmLabel`, `cancelLabel` and the other `ConfirmDialog` options the schema lists). Any other target is decided at build. Give every page an icon and a description, as **dms-page-design** _Name every page_ says.
 - `fixtures` (per page): a key (`^[A-Za-z0-9_-]{1,64}$`) to any JSON value, the data the page's blocks read, to a `$generate` object that the server turns into rows ([Generated fixtures](#generated-fixtures)), or to the rows of an entity, `{ entity, rows }` ([Entity fixtures](#entity-fixtures)).
 - `tree`: the page's blocks, top to bottom, in the `DmsBlockPreview` tree format below.
 - `menu`, `parent` and `route` (optional, per page): a sub-page, such as a list's detail page, as _Links and sub-pages_ says.
@@ -1013,7 +1013,7 @@ A patch applies whole or not at all: a failed one leaves the spec as it was, so 
 - `pages` (optional): only those page ids;
 - `saasTenant` (optional): a `fixtures.tenants` id, to draw every page in SaaS mode as that tenant. Without it, a SaaS app prints as its first tenant, as the viewer draws it.
 
-It answers `{ path, screens, undrawn, schema }`, `undrawn` the pages printed without a picture because the viewer did not draw them in time. It drives the headless Chromium of `page_verify`, so its first call installs that browser and takes minutes. Without the tool, `POST /api/mockup/<name>/export.pdf` with the same options as its body renders the same PDF but answers the PDF bytes (`application/pdf`), not `{ path, screens, undrawn, schema }`.
+It answers `{ path, screens, undrawn, schema }`, `undrawn` the pages printed without a picture because the viewer did not draw them in time. It drives the headless Chromium of `page_verify`, so its first call installs that browser and takes minutes. Without the tool, the HTTP API runs it as a job: `POST /api/mockup/<name>/export` with the same options but `name` as its body answers `{ ok, id }`; `GET /api/mockup/<name>/export/<id>` answers `{ status: "running", drawn, total }`, then `{ status: "done", screens, undrawn, schema }` once it wrote `export.pdf`, or `{ status: "failed", message }`; `GET /api/mockup/<name>/export/<id>/pdf` downloads the PDF.
 
 ## annotations.json
 
