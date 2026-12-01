@@ -35,7 +35,7 @@
     "@anthropic-ai/sdk": "^1.0.0"
   },
   "devDependencies": {
-    "@antelopejs/tooling-configs": "0.10.19-next.522.gaa77485",
+    "@antelopejs/tooling-configs": "0.10.19",
     "@types/node": "^24.19.4",
     "knip": "^6.43.0",
     "lefthook": "^2.2.2",
