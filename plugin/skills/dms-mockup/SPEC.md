@@ -186,7 +186,7 @@ The envelope is strict: a key this page does not list is an issue.
 
 ### The module catalog
 
-`mockup_module_catalog` (read-only, allowed in Safe mode) answers `{ modules }`, each `{ id, package, category, title?, purpose?, manifest }`: `manifest` is `{ tenancy, widgets, settings }`, the ids of its sidebar widgets and of its settings pages, or `null` for a module the remote catalog lists and this version of `@antelopejs/dms` has no manifest for, which a mockup cannot list yet. It reads the remote catalog when the project configures one, else the catalog `@antelopejs/dms` ships at `data/module-store/catalog.json`. Without the tool, read that file.
+`mockup_module_catalog` (read-only, allowed in Safe mode) answers `{ modules }`, each `{ id, package, category, title?, purpose?, manifest }`: `manifest` is `{ tenancy, widgets, settings }`, the ids of its sidebar widgets and of its settings pages, or `null` for a module the remote catalog lists and this version of `@antelopejs/dms` has no manifest for, which a mockup cannot list yet. It reads the remote catalog when the project configures one, else the catalog `@antelopejs/dms` ships at `data/module-store/catalog.json`. Without the tool, read that file: it gives each module only `{ id, package, icon, category }`, with no `title`, `purpose` or `manifest`.
 
 ### Pages of a module
 
@@ -1056,7 +1056,7 @@ A patch applies whole or not at all: a failed one leaves the spec as it was, so 
 
 ## Validation
 
-`mockup_write_spec` with `{ "mockup": "<name>", "spec": { … } }`, or `mockup_patch_spec` with `{ "mockup": "<name>", "patch": [ RFC 6902 operations ] }`, validates the resulting spec, writes `spec.json` when it holds, and answers `{ ok, errors, warnings }`, each `{ path, message }`. A refused spec answers `ok: false`; a bad name, a failed patch operation or a missing target answers a tool error. Nothing is written in either case. A **warning** never refuses the save: it names what the spec likely does not show as meant, a fixture its block cannot draw (a series in the wrong shape, a list block's bare array, a `delta` on a page with no `PeriodSelector`) or a key a block does not know. Fix each at its path, as an error. Without that tool, `GET /api/mockup/<name>` answers the compiled state: `pages`, a `revision` that grows on each good read, `issues` and `warnings`, each `{ path, message }` with `path` a JSON pointer into `spec.json` (`/pages/0/tree/1/children/0/options/title`). The spec validates when `issues` and `warnings` are both empty; the viewer's issues badge turns green only then. A node with bad options still draws what it can, so a page that looks right can still hold issues: read them. An issue that names a value outside an enum's allowed values lists them: use the closest one, say so in your reply (a badge tone `pink` becomes `warning`), and ask the user only when none is close.
+`mockup_write_spec` with `{ "mockup": "<name>", "spec": { … } }`, or `mockup_patch_spec` with `{ "mockup": "<name>", "patch": [ RFC 6902 operations ] }`, validates the resulting spec, writes `spec.json` when it holds, and answers `{ ok, errors, warnings }`, each `{ path, message }`. A refused spec answers `ok: false`; a bad name, a failed patch operation or a missing target answers a tool error. Nothing is written in either case. A **warning** never refuses the save: it names what the spec likely does not show as meant, a fixture its block cannot draw (a series in the wrong shape, a list block's bare array, a `delta` on a page with no `PeriodSelector`), a `TableView` `quickFilters` field whose column has no values to pick (the toolbar leaves it out), a `ResourceForm` `mode` other than `new`, `edit` or `view` (the mockup draws the form editable), or a key a block does not know. Fix each at its path, as an error. Without that tool, `GET /api/mockup/<name>` answers the compiled state: `pages`, a `revision` that grows on each good read, `issues` and `warnings`, each `{ path, message }` with `path` a JSON pointer into `spec.json` (`/pages/0/tree/1/children/0/options/title`). The spec validates when `issues` and `warnings` are both empty; the viewer's issues badge turns green only then. A node with bad options still draws what it can, so a page that looks right can still hold issues: read them. An issue that names a value outside an enum's allowed values lists them: use the closest one, say so in your reply (a badge tone `pink` becomes `warning`), and ask the user only when none is close.
 
 ## The preview
 
@@ -1078,12 +1078,12 @@ It answers `{ path, screens, undrawn, schema }`, `undrawn` the pages printed wit
 
 ```json
 {
-  "version": 1,
+  "version": 3,
   "annotations": [
     {
       "id": "k3f9",
-      "page": "orders",
-      "path": "/pages/0/tree/1",
+      "anchor": { "page": "orders", "block": "orders-table", "steps": [] },
+      "offset": { "x": 0.5, "y": 0.2 },
       "text": "Add the order date",
       "status": "open",
       "createdAt": "2026-11-11T10:00:00.000Z"
@@ -1092,7 +1092,7 @@ It answers `{ path, screens, undrawn, schema }`, `undrawn` the pages printed wit
 }
 ```
 
-`path` is the JSON pointer of the node in `spec.json`. A resolved annotation has `status: "resolved"` and a `resolvedAt` date. After a spec edit that adds or removes a node before it, an open annotation's pointer can name a neighbour: match it by its text and page too.
+`anchor` names what the note is on: a block, `{ block, steps, page? }`, the node whose `id` is `block`, then down through the child whose `id` is each of `steps`, with `page` when `block` is an id written on a root of that page; or a whole page, `{ page }`. `offset` places the pin as fractions of that box from its top left corner. A resolved annotation has `status: "resolved"` and a `resolvedAt` date. The DMS reads a version 2 file, which has no `offset`, as version 3.
 
 Read and resolve them, by the first way available:
 
