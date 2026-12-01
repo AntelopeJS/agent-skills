@@ -114,3 +114,30 @@ export function minimumGaps(cases, skills) {
     .map((skill) => ({ skill: skill.name, missing: gapsOf(skill.name, cases) }))
     .filter((gap) => gap.missing.length);
 }
+
+/**
+ * A `mustMention` name none of the case's skills contains.
+ * @typedef {object} UnsupportedMention
+ * @property {string} id
+ * @property {string} name
+ */
+
+/**
+ * The `mustMention` names that none of a case's expected skills contains: a
+ * name nothing teaches, such as a removed command, fails every answer. A case
+ * whose expected skills are not in the corpus is left alone.
+ * @param {EvalCase[]} cases
+ * @param {{ name: string, content: string }[]} skills
+ * @returns {UnsupportedMention[]}
+ */
+export function unsupportedMentions(cases, skills) {
+  return cases.flatMap((item) => {
+    const taught = skills.filter((skill) =>
+      item.expect.skills.includes(skill.name),
+    );
+    if (!taught.length) return [];
+    return (item.expect.mustMention ?? [])
+      .filter((name) => !taught.some((skill) => skill.content.includes(name)))
+      .map((name) => ({ id: item.id, name }));
+  });
+}

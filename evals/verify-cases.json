@@ -36,11 +36,11 @@
       "id": "verify-dms",
       "area": "verify",
       "style": "clean",
-      "prompt": "Verify this pull request on the AntelopeJS DMS repository: prove the change to the dashboard works by driving it as an administrator on a clean database, and give me a verdict with evidence.",
+      "prompt": "Verify this pull request on the AntelopeJS DMS repository: I changed a Vue component of the dashboard, so tell me which checks to run before I push and give me a verdict with evidence.",
       "expect": {
         "skills": ["verify-dms"],
         "acceptable": ["dms"],
-        "mustMention": ["dms-control"]
+        "mustMention": ["vitest"]
       }
     },
     {
