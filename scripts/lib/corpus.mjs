@@ -187,6 +187,8 @@ async function sourcesOf({
       const dir = join(repoDirs[repos.indexOf(repo)], skill);
       if (!existsSync(join(dir, SKILL_FILE)))
         throw new Error(`${repo} has no .agents/skills/${skill}/${SKILL_FILE}`);
+      if (readSkill(dir, repo).name !== skill)
+        throw new Error(`${repo} names .agents/skills/${skill} otherwise`);
       return { dir, source: repo };
     }),
   ];

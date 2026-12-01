@@ -224,3 +224,44 @@ void test("fails on a listed repository skill the repository lacks", async () =>
     /AntelopeJS\/redis has no \.agents\/skills\/verify-module\/SKILL\.md/,
   );
 });
+
+void test("fetches a repository once for all its listed skills", async () => {
+  const checkout = join(root, "repo-skills");
+  writeSkill(join(checkout, "verify-a"), "name: verify-a\ndescription: A.");
+  writeSkill(join(checkout, "verify-b"), "name: verify-b\ndescription: B.");
+  /** @type {string[]} */
+  const requested = [];
+
+  const corpus = await loadCorpus({
+    repoSkills: [
+      { repo: "AntelopeJS/dms", skill: "verify-a" },
+      { repo: "AntelopeJS/dms", skill: "verify-b" },
+    ],
+    fetchRepo: (url) => {
+      requested.push(url);
+      return Promise.resolve(checkout);
+    },
+  });
+
+  assert.deepEqual(requested, ["https://github.com/AntelopeJS/dms.git"]);
+  assert.deepEqual(
+    corpus.skills.map((s) => s.name),
+    ["verify-a", "verify-b"],
+  );
+});
+
+void test("fails on a listed repository skill whose frontmatter names another skill", async () => {
+  const checkout = join(root, "repo-skills");
+  writeSkill(
+    join(checkout, "verify-dms"),
+    "name: verify-dashboard\ndescription: Checks.",
+  );
+
+  await assert.rejects(
+    loadCorpus({
+      repoSkills: [{ repo: "AntelopeJS/dms", skill: "verify-dms" }],
+      fetchRepo: () => Promise.resolve(checkout),
+    }),
+    /AntelopeJS\/dms names \.agents\/skills\/verify-dms otherwise/,
+  );
+});

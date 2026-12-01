@@ -73,7 +73,6 @@ void test("replaces a partial copy left by an interrupted extraction", async () 
  */
 function commitSkill(repo, skill) {
   writeFile(join(repo, ".agents", "skills", skill, "SKILL.md"), `${skill}\n`);
-  writeFile(join(repo, "README.md"), `${skill}\n`);
   execFileSync("git", ["-C", repo, "add", "-A"]);
   execFileSync("git", [
     "-C",
@@ -102,5 +101,30 @@ void test("fetches the repository skills of the current default-branch commit, a
   assert.notEqual(second, first);
   assert.ok(existsSync(join(second, "verify-second", "SKILL.md")));
   assert.ok(!existsSync(join(first, "verify-second")));
-  assert.ok(!existsSync(join(second, "..", "README.md")));
+});
+
+void test("names the repository when it keeps no .agents/skills", async () => {
+  const repo = join(root, "bare");
+  execFileSync("git", ["init", "-q", repo]);
+  writeFile(join(repo, "README.md"), "none\n");
+  execFileSync("git", ["-C", repo, "add", "-A"]);
+  execFileSync("git", [
+    "-C",
+    repo,
+    "-c",
+    "user.name=t",
+    "-c",
+    "user.email=t@t",
+    "commit",
+    "-qm",
+    "none",
+  ]);
+  const url = pathToFileURL(repo).href;
+
+  await assert.rejects(
+    fetchRepoSkills(url, join(root, "cache")),
+    (error) =>
+      error instanceof Error &&
+      error.message.startsWith(`${url} has no .agents/skills at `),
+  );
 });

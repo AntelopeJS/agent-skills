@@ -154,7 +154,19 @@ export async function fetchRepoSkills(url, cacheRoot = packageCacheRoot()) {
       url,
       commit,
     ]);
-    await git(["-C", work, "checkout", "-q", commit, "--", ".agents/skills"]);
+    await git([
+      "-C",
+      work,
+      "checkout",
+      "-q",
+      commit,
+      "--",
+      ".agents/skills",
+    ]).catch((/** @type {unknown} */ error) => {
+      throw new Error(`${url} has no .agents/skills at ${commit}`, {
+        cause: error,
+      });
+    });
     try {
       renameSync(join(work, ".agents", "skills"), dir);
     } catch (error) {

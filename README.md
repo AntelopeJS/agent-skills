@@ -243,6 +243,7 @@ agent-skills/
     cases.json             # cross-package routing cases (the skills' own cases live beside them)
     commands/<skill>/      # rubric cases of the plugin's workflow skills
     packages.json          # published packages of the CI corpus (--published)
+    repo-skills.json       # skills repositories keep in .agents/skills, fetched by --published
   test/                    # node:test suites
 ```
 
@@ -315,7 +316,7 @@ A skill only helps when the agent loads it, and a loaded skill only helps when t
 
 A case is a user prompt, the skills an agent should load for it (`expect.skills`), the ones it may load without penalty (`expect.acceptable`), the ones it must not load (`expect.avoid`, for a prompt that belongs to a neighbour), and optionally API names the answer must or must not mention and an expected behaviour (`asks-first`: ask the user before writing code, as `dms-best-practices` requires before leaving DMS blocks). `style` is `clean` (well formed) or `casual` (as typed).
 
-Cases live beside their skill, in `skills/<name>/cases.json` of the package that ships it (`{ "version": 1, "cases": [...] }`); [`evals/cases.json`](evals/cases.json) holds the cases of the plugin's DMS workflow skills, and routing cases no package ships, and [`evals/verify-cases.json`](evals/verify-cases.json) the trigger cases of the verification skills (`verify-antelopejs`, `verify-dms` and the shared `verify-interface`, `verify-module`, `verify-template`), which no package ships: their cases are skipped until `--skills` points at a checkout holding them. The corpus loader collects both, and a skill's own case replaces a central case with the same id. `scripts/lib/dataset.mjs` is the schema; `pnpm test` rejects an invalid file.
+Cases live beside their skill, in `skills/<name>/cases.json` of the package that ships it (`{ "version": 1, "cases": [...] }`); [`evals/cases.json`](evals/cases.json) holds the cases of the plugin's DMS workflow skills, and routing cases no package ships, and [`evals/verify-cases.json`](evals/verify-cases.json) the trigger cases of the verification skills (`verify-antelopejs`, `verify-dms`, `verify-changes`, `verify-template-module-typescript`), which no package ships: repositories keep them in `.agents/skills`, and `--published` fetches the ones [`evals/repo-skills.json`](evals/repo-skills.json) lists. The corpus loader collects both, and a skill's own case replaces a central case with the same id. `scripts/lib/dataset.mjs` is the schema; `pnpm test` rejects an invalid file.
 
 Every skill needs the minimum, enforced by `evals check`: a clean and a casual should-trigger case, one should-not-trigger case (`avoid`) aimed at its nearest neighbour, and one answers case with `mustMention` or a `behaviour`. Write prompts the way users ask, from the package's docs and issues.
 
@@ -325,11 +326,11 @@ The plugin's own workflow skills (`new-module`, `interface`, `dms-mockup`, `dms-
 
 The skills an eval runs against, by name and description, read from their `SKILL.md`:
 
-| Option                                             | Source                                                                                                         |
-| -------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `--project <dir>` (default: the current directory) | what the sync finds there: workspace, `node_modules`, `.antelope/cache`                                        |
-| `--skills <dir>` (repeatable)                      | every `SKILL.md` under the directory, e.g. a checkout under review                                             |
-| `--packages <a,b>` / `--published`                 | the skills shipped by npm packages, fetched as tarballs; `--published` takes the list in `evals/packages.json` |
+| Option                                             | Source                                                                                                                                                                                                                       |
+| -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--project <dir>` (default: the current directory) | what the sync finds there: workspace, `node_modules`, `.antelope/cache`                                                                                                                                                      |
+| `--skills <dir>` (repeatable)                      | every `SKILL.md` under the directory, e.g. a checkout under review                                                                                                                                                           |
+| `--packages <a,b>` / `--published`                 | the skills shipped by npm packages, fetched as tarballs; `--published` takes the list in `evals/packages.json` and adds the `.agents/skills` that `evals/repo-skills.json` lists, read from each repository's default branch |
 
 When two sources ship a skill of the same name, the first wins, in that order. An expected skill missing from the corpus is left out of the score, and a case with none left is reported `skipped`, so the evals keep working while skills move between packages.
 
