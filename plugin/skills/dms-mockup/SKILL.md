@@ -105,7 +105,7 @@ The page is re-cut when it has no `custom: true`, no `html` at its level and a n
 
 ## Sketch variables
 
-A sketch's frame inherits nothing from the dashboard: it receives the public variables below, at the values the dashboard shows in light and dark mode with the project's `design/`. Write every colour, font, radius, shadow and text size of a sketch, its states and its sidebar widgets as one of them, such as `var(--ui-text-muted)` or `var(--dms-accent-fill)`. Never write a hex, `rgb()` or `hsl()` colour, a palette step such as `--ui-color-primary-500`, or a custom property of your own: the viewer warns on each with the public variable to write instead. A series, a segment or a tier takes `--dms-data-1` to `--dms-data-8`. In an older sketch, replace each `--sketch-*` name with the variable it stands for.
+A sketch's frame inherits nothing from the dashboard: it receives the public variables below, at the values the dashboard shows in light and dark mode with the project's `design/`. Write every colour, font, radius, shadow and text size of a sketch, its states and its sidebar widgets as one of them, such as `var(--ui-text-muted)` or `var(--dms-accent-fill)`. Never write a hex, `rgb()` or `hsl()` colour, a palette step such as `--ui-color-primary-500`, or a custom property of your own. The viewer warns on the first two with the public variable to write instead. A series, a segment or a tier takes `--dms-data-1` to `--dms-data-8`. In an older sketch, replace each `--sketch-*` name with the variable it stands for.
 
 <!-- sketch-variables:start -->
 
