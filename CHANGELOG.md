@@ -2,11 +2,42 @@
 
 Releases of the `antelopejs` plugin for Claude Code and OpenAI Codex. The `@antelopejs/agent-skills` npm package has its own releases, tagged `agent-skills-v<version>`.
 
-## 0.10.0
+## 0.12.0
 
 - `dms-builder-mcp` changes a project's design system through `design_get` and `design_update`, which replace `builder_get_theme`, `builder_set_theme` and `builder_create_theme_layer`: a colour by palette name, an exact brand colour as a `brand` palette, logos as `uploads`, fonts and radius as tokens, a `design/` the builder cannot edit, and the move of a frontend layer's theme with `migrateThemeLayer`. `builder_create_frontend_layer` makes the frontend layer for Vue code only. Needs the DMS release that ships these tools.
 - `dms-mockup` applies a brand wish to the design system, and `dms-mockup-build` draws custom components with theme variables only.
 - The answers eval has a `no-colour-literals` behaviour: a hex, a CSS colour function or a DTCG colour object in the code an answer writes fails the run.
+
+## 0.11.2
+
+- `sync-skills --list` reads a skill's per-target status only from its own keys, so a target named like an `Object.prototype` member no longer returns an inherited function.
+
+## 0.11.1
+
+- The mockup `SPEC.md` no longer says the settings navigation does not respond in the viewer: its entries open their pages.
+
+## 0.11.0
+
+- `dms-mockup` follows round 2 of the mockup spec of `@antelopejs/dms`. Its interview infers or asks whether the app is SaaS and proposes installing `@antelopejs/dms-saas`, since the viewer has no tenancy toggle anymore. It proposes modules from `mockup_module_catalog`. It sorts each page into a page of the app, a settings page (`settings: true`), an extension of an existing page (`extends` with `before`, `after` and `order`), or a page of a module (`module`), and proposes a new owner-only custom module for the pages only the platform owner opens. It fixes every compiler warning until the spec has none.
+- `dms-mockup-build` installs every catalog module of the mockup and reads `page_verify`'s top-level `failures`. It turns a custom module into a `RegisterModule` with owner-only pages, each `extends` page into a `@RegisterPageExtension` class, a custom layout into a Vue layout component and its factory in the project, and gives settings pages `category: settingsCategory`.
+- `dms-best-practices` matches a need to a module through `mockup_module_catalog` instead of a static table.
+- The mockup `SPEC.md` describes custom modules without `pages`, pages of a module, page extensions, settings pages, built-in and custom layouts, SaaS mode without a toggle, and the `warnings` the write tools answer. Every example validates against the spec schema and compiles with no issue and no warning. It documents a header button's `target` and `confirm`, and the PDF export's job routes.
+- `dms-mockup-build` carries a header button's spec `target` and `confirm` to the page's layout factory, verifies an extension page on its target, and no longer cites `page_verify` screenshots, which it does not take.
+- `dms-mockup` follows round 3 of the mockup spec. Its interview proposes modules from `mockup_module_catalog` by their npm `description` and whether they are `installed`, and installs the chosen ones through `mockup_install_modules` only after the user says yes. It reads an `extends` target's title, icon, description and blocks from the project, since the viewer draws the real page and the real settings, and never invents them. Every page gets a description, and the agent patches until `mockup_write_spec` or `mockup_patch_spec` answers `done: true` (0 issues, 0 warnings).
+- `dms-mockup-build` copies each spec page's description into its `PageController`, installs the mockup's modules through `mockup_install_modules` with the approval the plan carries, and verifies an extension page against the real target page.
+- `dms-pages` and `dms-builder-mcp` require a description on every page, built from a mockup or not, and `dms-builder-mcp` reads the builder's `page_description_missing` warning. `dms-best-practices` matches a need to a module by its npm `description` and checks every page has one.
+- The mockup `SPEC.md` drops the module manifests and describes what an installed module provides from the DMS registries, `mockup_install_modules`, the real extended page and its two warnings, the real settings navigation, the warnings' `fix` and `done`, and the Database view without `@antelopejs/dms-database`. Every page of its examples has a description, and every example validates with no issue and no warning.
+- `dms-mockup` points at the PDF export's job routes, says the `catalog.json` fallback gives only `id`, `package`, `icon` and `category`, lists the quick-filter and `ResourceForm` `mode` warnings, and says an `extends` page only adds blocks. Its `annotations.json` example is the version 3 file the DMS reads. `dms-mockup-build` says the runtime breaks an `order` tie between extensions by class name.
+
+## 0.10.1
+
+- The `SPEC.md` examples of entities and tenants give their page a `tree`, so they validate against the mockup spec schema. It says the PDF export route answers the PDF bytes, and `dms-mockup-build` lists `tenant?` in a module's state.
+
+## 0.10.0
+
+- `dms-mockup` follows the mockup spec of `@antelopejs/dms` with modules, entities, SaaS mode and the PDF export. Its interview asks which catalog modules the app uses and groups the app's own pages into custom modules, asks whether the app is SaaS (the `saas` module, `fixtures.tenants` and `tenantScoped` entities), and declares the data model in `entities` with fixtures pointing at them. It offers the PDF export (`mockup_export_pdf`).
+- `dms-mockup-build` installs each catalog module, builds each custom module's menu root, and creates the real models from `entities`, tenant tables included, before the pages.
+- The mockup `SPEC.md` describes modules, manifest pages, entities, tenants and the PDF export, and its menu now matches the viewer: the spec's sections draw after the app's own menu and never merge into it.
 
 ## 0.9.15
 
