@@ -2,6 +2,10 @@
 
 Releases of the `antelopejs` plugin for Claude Code and OpenAI Codex. The `@antelopejs/agent-skills` npm package has its own releases, tagged `agent-skills-v<version>`.
 
+## 0.11.1
+
+- The mockup `SPEC.md` no longer says the settings navigation does not respond in the viewer: its entries open their pages.
+
 ## 0.11.0
 
 - `dms-mockup` follows round 2 of the mockup spec of `@antelopejs/dms`. Its interview infers or asks whether the app is SaaS and proposes installing `@antelopejs/dms-saas`, since the viewer has no tenancy toggle anymore. It proposes modules from `mockup_module_catalog`. It sorts each page into a page of the app, a settings page (`settings: true`), an extension of an existing page (`extends` with `before`, `after` and `order`), or a page of a module (`module`), and proposes a new owner-only custom module for the pages only the platform owner opens. It fixes every compiler warning until the spec has none.
