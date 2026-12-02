@@ -23,6 +23,7 @@ Fallback with no running DMS: `@antelopejs/dms` ships the same files at `node_mo
     {
       "id": "orders",
       "title": "Orders",
+      "description": "Track every order and the revenue it brings.",
       "category": "sales",
       "options": { "theme": "light", "locale": "en", "padding": true },
       "fixtures": {
@@ -37,7 +38,6 @@ Fallback with no running DMS: `@antelopejs/dms` ships the same files at `node_mo
         ],
         "revenue": {
           "value": 48210,
-          "delta": 12.4,
           "series": [
             {
               "name": "Revenue",
@@ -129,13 +129,20 @@ Fallback with no running DMS: `@antelopejs/dms` ships the same files at `node_mo
 ```
 
 - `pages`: 0 to 50 pages. An empty `pages` is valid: it is how a mockup starts. `options` is optional: `theme` (`light` or `dark`), `locale`, `padding` (default `true`).
-- `categories` (optional): the menu's sections, in menu order, at most 50, each `{ id, title, icon? }` with `id` in the page `id` format. A page's `category` names one; a page without one is in the default _Pages_ section, where the dashboards stay. An unknown or repeated id is an issue. The sections follow **dms-page-design** _Group pages into sections_. The viewer draws the app's own menu too: a section whose `title` is an app section's (case and spaces aside) is drawn as that section, the app's pages first, and the default section joins the app's _Pages_.
+- `categories` (optional): the menu's sections, in menu order, at most 50, each `{ id, title, icon? }` with `id` in the page `id` format. A page's `category` names one; a page without one is in the default section, where the dashboards stay. An unknown or repeated id is an issue. The sections follow **dms-page-design** _Group pages into sections_. The viewer's sidebar draws the app's own menu first, inert, then the spec's sections in order, each a label over its pages, the default section under the dashboard's _Pages_ header, then a _Settings_ header over the settings pages (_Settings pages_). A spec section never merges into an app section, even one with the same title. A section with no page is left out, except while the user edits in the viewer.
+- `modules` (optional): the modules the app installs, as _Modules_ says.
+- `entities` (optional): the app's data model, its tables by name, as _Entities_ says.
+- `fixtures` (optional, top level): `{ tenants }`, the workspaces of SaaS mode, as _Tenants_ says. It takes no other key.
 - `sidebar` (optional): the sidebar widgets, as _Sidebar widgets_ says.
+- `layouts` (optional): up to 10 custom layouts drawn from sketches, as _Layouts_ says.
+- `module` (optional, per page): the module the page is added to, as _Pages of a module_ says.
+- `extends`, `before`, `after` and `order` (optional, per page): the page changes a page the app or a module already has, as _Extending a page_ says.
+- `settings` (optional, per page): `true` puts the page in the dashboard's Settings, as _Settings pages_ says.
+- `layout` (optional, per page): the layout the page is drawn and built in, as _Layouts_ says.
 - `data` (optional): the connected database the app reads, `{ connection, access? }`, as _Connection access_ says.
 - `custom`, `html`, `css`, `height` and `states` (optional, per page): a custom page, as _Custom pages_ says.
-- `icon`, `description` and `headerActions` (optional, per page): the page header the DMS draws above the blocks, with `title`. `icon` is an icon name (`i-ph-receipt`), `description` one line under the title, `headerActions` the header's buttons, each `{ label, icon?, color?, variant?, target?, confirm? }`, as _Header buttons_ says. Give every page an icon and a description, as **dms-page-design** _Name every page_ says.
-- `layout` (optional, per page): the frame the page is drawn and built in, as _Layouts_ says. Without it, the page takes the dashboard frame.
-- `fixtures`: a key (`^[A-Za-z0-9_-]{1,64}$`) to any JSON value, the data the page's blocks read, or to a `$generate` object that the server turns into rows ([Generated fixtures](#generated-fixtures)).
+- `icon`, `description` and `headerActions` (optional, per page): the page header the DMS draws above the blocks, with `title`. `icon` is an icon name (`i-ph-receipt`), `description` one line under the title, `headerActions` the header's buttons, each `{ label, icon?, color?, variant?, target?, confirm? }`, as _Header buttons_ says. Every page needs a description, one sentence saying what it is for: a page with none, or a blank one, is a warning at `/pages/<i>`, and the build writes the description into the page's `PageController`. Give every page an icon too, as **dms-page-design** _Name every page_ says. A page that `extends` another is exempt: the viewer draws the target's title, icon and description, as _Extending a page_ says.
+- `fixtures` (per page): a key (`^[A-Za-z0-9_-]{1,64}$`) to any JSON value, the data the page's blocks read, to a `$generate` object that the server turns into rows ([Generated fixtures](#generated-fixtures)), or to the rows of an entity, `{ entity, rows }` ([Entity fixtures](#entity-fixtures)).
 - `tree`: the page's blocks, top to bottom, in the `DmsBlockPreview` tree format below.
 - `menu`, `parent` and `route` (optional, per page): a sub-page, such as a list's detail page, as _Links and sub-pages_ says.
 - `livePage` and `liveRoutes` (optional, per page): set when the AI converts a live page into a mockup (`mockup_from_page`, with `into` for an existing mockup), which also fills `icon` and `description` from it, `livePage: { ref, version }` and `liveRoutes` a fixture key to the live route it stands for. A converted page's data blocks read samples shaped as each block reads them, and the viewer draws it on live data by default (the _Real data_ switch picks samples). **dms-mockup-build** reads them.
@@ -146,16 +153,236 @@ The envelope is strict: a key this page does not list is an issue.
 
 ## Modules
 
-`modules` lists the DMS modules the app needs by their id in the module store catalog: `ai`, `api`, `automation`, `database`, `lang`, `mailing`, `marketing`, `media` and `saas`.
+`modules` lists the modules the app installs. A mockup draws only the pages it adds or changes: an installed module's own pages are never drawn. The sidebar's **Modules** button, as on the dashboard, opens a store of them in the viewer, one card per module. An entry is one of:
+
+- **A catalog module**: a string, its id in the module store catalog. `mockup_module_catalog` lists the catalog ids: never write one from memory. The spec never describes it. Once the project runs it, the viewer reads what it registers from the DMS runtime registries, the ones the real menu is built from: its root, its pages, its page extensions, its settings pages, its sidebar widgets, and whether it makes the app multi-tenant (`tenancy`, as `saas` does: _Tenants_). A catalog module the project does not run is a warning at `/modules/<index>` naming the command that adds it, and provides nothing until it is installed (_Installing the modules_).
+- **A custom module**: `{ id, title, icon?, description? }`, a module of the app's own, built as a `RegisterModule`. `id` matches `^[a-z0-9][a-z0-9-]{0,63}$` and is no catalog id, and `icon` defaults to `i-ph-squares-four`. It takes no other key, and no list of pages: each page names its module.
 
 ```json
-{ "version": 1, "modules": ["mailing", "media"], "pages": [] }
+{
+  "version": 1,
+  "modules": [
+    "saas",
+    "mailing",
+    { "id": "fleet", "title": "Fleet", "icon": "i-ph-truck" }
+  ],
+  "pages": [
+    {
+      "id": "vehicles",
+      "title": "Vehicles",
+      "description": "Every vehicle of the fleet and its driver.",
+      "module": "fleet",
+      "tree": []
+    },
+    {
+      "id": "seat-quota",
+      "title": "Members",
+      "extends": "settings.workspace.members",
+      "before": "table",
+      "tree": [
+        {
+          "id": "seats",
+          "type": "KpiCard",
+          "options": { "title": "Seats", "staticValue": 8 }
+        }
+      ]
+    }
+  ]
+}
 ```
 
-- A module id listed twice is an issue (the `modules` array requires unique items).
-- An id the catalog does not list is an issue at `/modules/<index>`, which names the id and lists the known ones.
-- The viewer shows the modules in a strip under its top bar, each with its icon and name.
-- `mockup_read_spec` and `GET /api/mockup/<name>` give each as `{ id, package, icon }`; **dms-mockup-build** installs each `package`.
+### The module catalog
+
+`mockup_module_catalog` (read-only, allowed in Safe mode) answers `{ modules }`, each `{ id, package, category, description?, installed, provides? }`. `description` is the package's npm description, absent when npm cannot say. `installed` says whether the project runs the module. An installed module's `provides` is read from the DMS runtime registries: `root` (its `RegisterModule`: `id`, `title`, `icon?`, `description?`), `pages` (each `{ id, title, icon?, description?, category?, blocks }`, `blocks` the keys of its blocks), `extensions` (each `{ name, target }`), `settings` (each `{ id, title, icon?, kind, category? }`, `kind` `category` or `page`) and `tenancy` when it owns a tenant access gate. A module that is not installed provides nothing yet. Titles stay as registered, an i18n key (`$saas.billing.title`) included. The tool reads the one catalog loader the spec's validation reads: the remote catalog of `store.catalogUrl` when the project configures one and it answers, else the catalog `@antelopejs/dms` ships at `data/module-store/catalog.json`. An id that catalog lacks is an issue. Without the tool, read that file: it gives each module only `{ id, package, icon, category }`.
+
+### Installing the modules
+
+Installing changes the project's `antelope.config.ts` and its dependencies, so it waits for the user's word. `mockup_install_modules` with `{ "mockup": "<name>", "approved": true }` installs each catalog module the spec lists that the project does not run. With `approved` false or absent it refuses and runs nothing: ask the user first, naming the modules and their packages, and pass `true` only after a yes. It answers `{ ok, modules: [{ id, package, outcome, command?, detail? }], next? }`, `outcome` being `installed`, `failed` (with the install's last output as `detail`), `skipped` (a module `antelope.config.ts` already declares but the backend does not run, whose warning says how to enable or start it) or `running`. It runs as the module store's one operation, so it is refused, with nothing installed, while the store is busy: call it again once the store is free. Do what its `next` says: the installed modules register their pages, settings and tenancy when they load, and the mockup reads them then, with no change to the spec. It needs Full access, so Safe mode refuses it: the user installs from the viewer instead. The viewer's module store has the same step: the card of a module the project does not run says **Not installed** and offers **Install**, which asks for a confirmation.
+
+### Pages of a module
+
+A page with `module: "<id>"` is added to that module, a catalog or a custom one, as long as `modules` lists it. It is built as a page declared with `module` under `RegisterModule`: at the module's root, `/modules/<id>`, which only the platform owner reaches. It sets no `category`. A sub-page of such a page, by `parent`, sits in the same module. A page that roles other than the owner open goes in the app's sections instead.
+
+### Extending a page
+
+A page with `extends: "<page id>"` changes a page the app or an installed module already has, and is no page of its own. `<page id>` is the full dotted id of that page: `settings.workspace.members`, `saas.billing`, `orders.list`. Its blocks are the ones a `@RegisterPageExtension("<page id>")` class injects into that page; the mockup holds only them, never a copy of the target's own blocks.
+
+- `before` or `after` (optional, not both): the anchor on the target page the blocks go before or after, as `.before(anchor)` or `.after(anchor)`: a static field name or a dotted path, such as `table` or `content.tasks`. With neither, the blocks are appended after the target's own.
+- `order` (optional number): orders the extensions that land at the same spot, as `.order(n)`, the lower first; a missing `order` is `0`.
+
+The viewer draws the **real** target, live: the page as the project serves it, its real blocks reading their own routes, with the mockup's blocks inserted as the runtime inserts extensions. Around each block the target declares, in its order, come the pages whose `before` names it, the block, then the pages whose `after` names it; a dotted anchor lands among that block's children; the pages with no anchor come after the target's last block. Within one place, the pages go by `order`, then page `id`, then spec order. An anchor names a block the target declares, never one another module's extension injects. A real block has no pointer: nothing edits or comments on it. A comment or an edit on a mockup block reaches the page that holds it.
+
+Several pages may extend one target. The viewer draws the target once, as the first extending page in the spec: its `id` and header buttons are that page's, and its title, icon and description are the target's, as the project registers them. The extending page's own are the fallback when no running module registers the target, so give it the target's: read the target's `title`, `icon` and `description` from the project (`mockup_module_catalog` `provides.pages` or `provides.settings` for a page of a catalog module, `builder_list_pages` or `builder_page_structure` for a page of the app), never invent them. An `extends` page needs no description of its own.
+
+Two warnings say what the viewer could not place, each with its fix:
+
+| Problem                                                                                                                                                                               | Pointer                             |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------- |
+| A `before` or `after` naming no block the target declares (the message lists the ones it does): the viewer draws the blocks at the end, and a dotted one is dropped by the built page | `/pages/<index>/before` or `/after` |
+| An `extends` no running module registers: the viewer draws the page's blocks alone. Install the module that registers it, or name a page the project has                              | `/pages/<index>/extends`            |
+
+A target in a catalog module the mockup lists and the project does not run gets no second warning: the module's own warning says so. The menu lists an extended page by its target: one starting with `settings.` under the _Settings_ header, one starting with the id of a listed module in that module, any other in the app's menu under the first extending page's `category`.
+
+### Module issues
+
+| Problem                                                                   | Pointer                                                          |
+| ------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| An id the catalog does not list (the message lists the known ones)        | `/modules/<index>`                                               |
+| A module listed twice, catalog or custom                                  | `/modules/<index>`, or `/modules/<index>/id` for a custom module |
+| A custom module whose `id` is a catalog id                                | `/modules/<index>/id`                                            |
+| A `module` that no listed module has                                      | `/pages/<index>/module`                                          |
+| A page with `module` and `extends`                                        | `/pages/<index>/extends`                                         |
+| A page with `module` that sets `category`                                 | `/pages/<index>/category`                                        |
+| A `before`, `after` or `order` on a page that extends nothing             | `/pages/<index>/before`, `/after` or `/order`                    |
+| A page that sets `before` and `after`                                     | `/pages/<index>/after`                                           |
+| An `extends` naming a page of the spec: a mockup changes its pages itself | `/pages/<index>/extends`                                         |
+
+A catalog module the project does not run is a warning at `/modules/<index>`, not an issue: its message names the install and its `fix` names `mockup_install_modules` with the user's approval, or the module's removal from `modules`. A module `antelope.config.ts` disables, or declares while the backend does not run it, is a warning that says to enable it or to read the backend log.
+
+`mockup_read_spec` names the package of each catalog module when it reads the whole spec or `/modules`. `GET /api/mockup/<name>` gives each module as one of: `{ kind: "custom", id, title, icon, description? }`; `{ kind: "catalog", installed: false, id, package, icon, title, description?, command }` for a module the project does not run; `{ kind: "catalog", installed: true, id, package, icon, title, description?, tenancy?, root?, pages, extensions, settings }`, read from the DMS registries, for one it runs. **dms-mockup-build** installs each `package` the project lacks, with the user's approval.
+
+## Entities
+
+`entities` is the app's data model: its tables by name (`^[A-Za-z0-9_-]{1,64}$`, as are field names), each `{ fields, tenantScoped? }` and no other key. Declare an entity, then point fixtures at it. **Database** in the viewer's top bar draws them as a diagram (an arrow per `ref`, labelled with the column) and lists their rows, 25 to 100 per page. Over a `data.connection` it draws that database's tables and columns, read through the DMS's database catalog, with no rows. The viewer draws both itself: a mockup needs no `@antelopejs/dms-database`.
+
+```json
+{
+  "version": 1,
+  "entities": {
+    "customers": {
+      "fields": { "name": { "type": "string" }, "email": { "type": "email" } }
+    },
+    "orders": {
+      "tenantScoped": true,
+      "fields": {
+        "id": { "type": "number" },
+        "customerId": { "type": "ref", "to": "customers" },
+        "total": { "type": "price" },
+        "status": {
+          "type": "enum",
+          "values": ["pending", "in_transit", "delivered"]
+        },
+        "placedAt": { "type": "date" }
+      }
+    }
+  },
+  "pages": [
+    {
+      "id": "orders",
+      "title": "Orders",
+      "description": "Every order with its customer and total.",
+      "tree": [
+        {
+          "type": "TableView",
+          "options": {
+            "fetchUrl": "fixture:orders",
+            "caption": "Orders",
+            "columns": {
+              "total": { "name": "Total", "type": "number" },
+              "status": { "name": "Status", "type": "select" }
+            }
+          }
+        }
+      ],
+      "fixtures": {
+        "orders": {
+          "entity": "orders",
+          "rows": [
+            {
+              "id": 1042,
+              "customerId": "c1",
+              "total": 120.5,
+              "status": "pending",
+              "placedAt": "2026-11-13"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}
+```
+
+`id` is every row's key: left out, it is `{ "type": "string" }`; declare it for another type. `tenantScoped: true` gives each tenant its own rows: the entity gets a `tenantId` string field right after `id` unless it declares one.
+
+A field is `{ type }` with exactly the keys its type takes; a missing or extra key is an issue. `null` is a valid value of every type.
+
+| `type`    | Keys                         | A row value                                       |
+| --------- | ---------------------------- | ------------------------------------------------- |
+| `string`  |                              | a string                                          |
+| `number`  |                              | a finite number                                   |
+| `price`   |                              | a finite number, the amount                       |
+| `boolean` |                              | `true` or `false`                                 |
+| `date`    |                              | a string `Date.parse` reads, such as `2026-11-13` |
+| `email`   |                              | a string shaped like `name@host.tld`              |
+| `url`     |                              | an absolute URL                                   |
+| `enum`    | `values`, one string or more | one of `values`                                   |
+| `ref`     | `to`, an entity name         | the `id` of a row of `to`, a string or a number   |
+
+### Entity fixtures
+
+A page fixture `{ "entity": "<name>", "rows": [...] }`, both keys and no other, holds rows of an entity. Every reader gets `rows`, as if the fixture were the array: a block's `fixture:<key>`, the fixture routes and a sub-page's route. An object with an `entity` field and no `rows` stays a plain record. Several fixtures, on one page or several, can point at one entity: the viewer joins their rows by `id`, the first row of an `id` winning.
+
+Each check is an issue at its pointer, and the spec still draws:
+
+- a `ref`'s `to`, or a fixture's `entity`, that names no entity;
+- a row field the entity does not declare, or a value of the wrong type;
+- a `ref` value that is no `id` of the target's rows, checked once some fixture gives the target rows (ids compare as text, so `7` and `"7"` match).
+
+A `ref` without `to`, an `enum` without `values` or with an empty list, and an entity fixture without `rows` or with another key do not parse.
+
+## Tenants
+
+A mockup whose `modules` list an installed module with `tenancy` (`saas`; `mockup_module_catalog` answers it in the module's `provides`) is in SaaS mode: there is no toggle, and the app is SaaS because it installs that module. A tenancy module the spec lists and the project does not run provides no tenancy yet: install it (_Installing the modules_). SaaS mode views the app as one tenant: a workspace switcher over the sidebar, in the look of the module's own, lists `fixtures.tenants`, the first one active until the user picks another, each fixture of a tenant-scoped entity shows only the rows whose `tenantId` is the active tenant's, and a banner counts the rows hidden. With no tenant listed, SaaS mode draws no switcher and changes no row. `&tenant=<id>` opens the viewer on that tenant. Removing the module from `modules` leaves SaaS mode.
+
+`fixtures.tenants` lists the workspaces, each `{ id, name, plan? }`, `id` a non-empty string and the value the rows' `tenantId` holds.
+
+```json
+{
+  "version": 1,
+  "modules": ["saas"],
+  "fixtures": {
+    "tenants": [
+      { "id": "acme", "name": "Acme Logistics", "plan": "Pro" },
+      { "id": "nordic", "name": "Nordic Freight", "plan": "Starter" }
+    ]
+  },
+  "entities": {
+    "orders": {
+      "tenantScoped": true,
+      "fields": { "total": { "type": "price" } }
+    }
+  },
+  "pages": [
+    {
+      "id": "orders",
+      "title": "Orders",
+      "description": "The orders of the active workspace.",
+      "tree": [
+        {
+          "type": "TableView",
+          "options": {
+            "fetchUrl": "fixture:orders",
+            "caption": "Orders",
+            "columns": { "total": { "name": "Total", "type": "number" } }
+          }
+        }
+      ],
+      "fixtures": {
+        "orders": {
+          "entity": "orders",
+          "rows": [
+            { "id": "o1", "tenantId": "acme", "total": 120 },
+            { "id": "o2", "tenantId": "nordic", "total": 80 }
+          ]
+        }
+      }
+    }
+  ]
+}
+```
+
+A tenant id listed twice is an issue at `/fixtures/tenants/<n>/id`. When `fixtures.tenants` is there, a row of a tenant-scoped entity whose `tenantId` names no tenant is an issue at `/pages/<i>/fixtures/<key>/rows/<n>/tenantId`.
 
 ## Nodes
 
@@ -269,6 +496,7 @@ A sub-page is a page with a `parent`, the `id` of another page (no loop): a list
     {
       "id": "orders",
       "title": "Orders",
+      "description": "Every order, with a link to its details.",
       "fixtures": {
         "orders": {
           "$generate": {
@@ -316,6 +544,7 @@ A sub-page is a page with a `parent`, the `id` of another page (no loop): a list
     {
       "id": "order",
       "title": "Order",
+      "description": "One order with its customer and total.",
       "menu": false,
       "parent": "orders",
       "route": ":id",
@@ -338,6 +567,7 @@ A sub-page is a page with a `parent`, the `id` of another page (no loop): a list
     {
       "id": "report",
       "title": "Order report",
+      "description": "A printable summary of one order.",
       "menu": false,
       "parent": "orders",
       "tree": []
@@ -390,6 +620,7 @@ A mockup table is read-only: an action is on only when `rowActions` writes it, `
     {
       "id": "orders",
       "title": "Orders",
+      "description": "Every order, with its add, edit and details forms.",
       "fixtures": {
         "orders": [{ "_id": "o1", "customer": "Acme", "total": 120 }]
       },
@@ -420,6 +651,7 @@ A mockup table is read-only: an action is on only when `rowActions` writes it, `
     {
       "id": "order-new",
       "title": "New order",
+      "description": "Create an order.",
       "menu": false,
       "parent": "orders",
       "tree": []
@@ -427,6 +659,7 @@ A mockup table is read-only: an action is on only when `rowActions` writes it, `
     {
       "id": "order-edit",
       "title": "Edit order",
+      "description": "Change an order's customer or total.",
       "menu": false,
       "parent": "orders",
       "route": ":id",
@@ -435,6 +668,7 @@ A mockup table is read-only: an action is on only when `rowActions` writes it, `
     {
       "id": "order",
       "title": "Order",
+      "description": "One order, read-only.",
       "menu": false,
       "parent": "orders",
       "route": ":id",
@@ -577,33 +811,6 @@ A page's `headerActions` are the buttons right of its title, each a subset of th
 - `confirm` is the fixed dialog the button asks in first: `title`, and optionally `description`, `params`, `icon`, `color`, `confirmLabel`, `cancelLabel`, `impact` (`{ icon, label, count? }` per dependent the action affects), `blocked`, `confirmText` and `confirmTextCaseInsensitive`. Confirming opens the target, when the button has one. A dialog the server words (`{ from }`), its `fields` and its `component` are code.
 - A button with neither draws and does nothing, as a look-only button.
 
-## Layouts
-
-`layout` names the frame of the real page, so the viewer draws the page in it and the build declares it. It is a name, or `{ "type": <name>, "options": { ... } }` with that layout's options, each a boolean:
-
-| `layout`    | Built with         | Draws                                                                                                              | Options                                 |
-| ----------- | ------------------ | ------------------------------------------------------------------------------------------------------------------ | --------------------------------------- |
-| `default`   | `DefaultLayout()`  | The sidebar, the top bar and the page header, the blocks across the panel.                                         | `fullWidth`, `hideHeader`, `fillHeight` |
-| `form-page` | `FormPageLayout()` | The same frame, the blocks in a readable column.                                                                   | `hideHeader`, `fillHeight`              |
-| `settings`  | `SettingsLayout()` | The same frame, the settings navigation beside the page.                                                           | `hideHeader`, `fillHeight`              |
-| `empty`     | `EmptyLayout()`    | No sidebar, no top bar and no page header: the app logo with the theme toggle above the page, the footer under it. | `hideBrand`, `hideFooter`, `fillHeight` |
-
-`hideHeader` leaves out the page header, its buttons with it. `fullWidth: false` keeps the blocks in a column. `fillHeight` makes the page fill the frame, its last block taking the height left. `hideBrand` leaves out the logo and the theme toggle, `hideFooter` the footer. An option the layout does not take is an issue, and so is `layout` inside the page's `options`. The `empty` layout draws no page header and `EmptyLayout()` takes no `headerActions`, so leave them out of a page in it. A full-screen page, such as a kiosk or a counter terminal:
-
-```json
-{
-  "id": "counter",
-  "title": "Counter",
-  "layout": {
-    "type": "empty",
-    "options": { "hideBrand": true, "hideFooter": true, "fillHeight": true }
-  },
-  "tree": []
-}
-```
-
-The logo, the theme toggle, the footer and the settings navigation do not respond in the viewer. Leave a page in the `empty` layout through the viewer's **Pages** tab, its Overview or a `page:` link. A table's generated form pages take no layout from their table's page. `mockup_from_page` does not read a live page's layout: set `layout` on a converted page by hand when it has one.
-
 ## Connection access
 
 A mockup over a connected database names the connection and its access at the top level, `access` being `read` (the default) or `read-write`, as `builder_mapping` answers it:
@@ -635,6 +842,7 @@ A sketch is the static HTML and CSS of one custom part, drawn hatched, outlined 
     {
       "id": "orders",
       "title": "Orders",
+      "description": "Every order, with the delivery map.",
       "tree": [
         {
           "id": "delivery",
@@ -655,6 +863,7 @@ A sketch is the static HTML and CSS of one custom part, drawn hatched, outlined 
     {
       "id": "order",
       "title": "Order",
+      "description": "One order and its delivery.",
       "menu": false,
       "parent": "orders",
       "tree": []
@@ -674,6 +883,7 @@ A page with `"custom": true` is one whole-page sketch, drawn inside the real lay
     {
       "id": "board",
       "title": "Board",
+      "description": "The cards to work on today.",
       "icon": "i-ph-kanban",
       "custom": true,
       "html": "<div class=\"lanes\"><section><h2>To do</h2><a href=\"page:card\">Fix the invoice</a></section></div>",
@@ -684,6 +894,7 @@ A page with `"custom": true` is one whole-page sketch, drawn inside the real lay
     {
       "id": "card",
       "title": "Card",
+      "description": "One card of the board.",
       "menu": false,
       "parent": "board",
       "tree": []
@@ -691,6 +902,122 @@ A page with `"custom": true` is one whole-page sketch, drawn inside the real lay
   ]
 }
 ```
+
+## Settings pages
+
+A page with `"settings": true` is a page of the dashboard's Settings, not of the app's menu: its full id is `settings.<id>`, its path `/settings/<id>`, and the build puts it under `settingsCategory`. It sets no `category`, `module` or `extends`; each is an issue at `/pages/<i>/settings`. A sub-page of it, by `parent`, sits under the Settings too. Settings the app adds go here; a block added to a settings page a module or the DMS already has is an `extends` page on that page's id (`settings.workspace.members`), never a settings page of its own.
+
+```json
+{
+  "version": 1,
+  "pages": [
+    {
+      "id": "notifications",
+      "title": "Notifications",
+      "icon": "i-ph-bell",
+      "description": "Choose which alerts the team gets.",
+      "settings": true,
+      "fixtures": { "prefs": { "email": true, "digest": "daily" } },
+      "tree": [
+        {
+          "id": "prefs-form",
+          "type": "ResourceForm",
+          "options": {
+            "mode": "edit",
+            "fetchUrl": "fixture:prefs",
+            "fields": [
+              { "id": "email", "label": "Email alerts", "type": "boolean" },
+              { "id": "digest", "label": "Digest", "type": "string" }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
+```
+
+A settings page that names no `layout` is drawn in the `settings` layout, beside the **real** settings navigation: the settings root and categories the DMS runtime registers, such as Account and Workspace, with the pages modules file there (dms-saas's Billing under Workspace), then the pages filed directly under the root with the spec's settings pages. A page that extends a real settings page takes that entry's place and is drawn in the layout the real page is served in. A real settings page the mockup does not change, and the Settings overview, draw as the dashboard serves them; they are no page of the spec, so nothing on them is edited or commented. The user menu's **Settings** entry opens the Settings overview. A `layout` the page names wins, as a real settings page that opts out of `SettingsLayout` does.
+
+Before adding a settings page, read the real settings the project has (`mockup_module_catalog` `provides.settings`, `builder_list_pages`): a setting that belongs on a page there is an `extends` page on it, with the target's title, icon and description, never a new settings page beside it.
+
+## Layouts
+
+A page's `layout` is the layout the real page is built in, and the viewer draws the page in it. Without one, the page takes the dashboard frame (`default`), and a settings page the `settings` layout. It is one of:
+
+| `layout`    | Factory of `@antelopejs/interface-dms/base/layouts` | Draws                                                                                            | `options`                               |
+| ----------- | --------------------------------------------------- | ------------------------------------------------------------------------------------------------ | --------------------------------------- |
+| `default`   | `DefaultLayout()`                                   | The sidebar, the top bar and the page header, the blocks across the panel                        | `fullWidth`, `hideHeader`, `fillHeight` |
+| `form-page` | `FormPageLayout()`                                  | The same frame, the blocks in a readable column                                                  | `hideHeader`, `fillHeight`              |
+| `settings`  | `SettingsLayout()`                                  | The same frame, the settings navigation beside the page                                          | `hideHeader`, `fillHeight`              |
+| `empty`     | `EmptyLayout()`                                     | No sidebar, top bar or page header: the app logo and theme toggle above the page, a footer below | `hideBrand`, `hideFooter`, `fillHeight` |
+
+Write a name (`"layout": "form-page"`), or `{ "type": "<name>", "options": { ... } }` with the factory's boolean options. `hideHeader` leaves out the page header, its buttons with it. `fullWidth: false` keeps the blocks in a column. `fillHeight` makes the page fill the frame, its last block taking the height left. `hideBrand` leaves out the logo and the theme toggle, `hideFooter` the footer. An option the layout does not take is an issue, and so is `layout` inside the page's `options`. The page's `headerActions` stand for the factory's `headerActions`. The `empty` layout draws no page header and `EmptyLayout()` takes no `headerActions`, so leave them out of a page in it.
+
+The logo, the theme toggle and the footer do not respond in the viewer. The settings navigation does: its entries open their pages, and the user menu's **Settings** entry opens the Settings overview. Leave a page in the `empty` layout through the viewer's **Pages** tab, its Overview or a `page:` link. A table's generated form pages take no layout from their table's page. `mockup_from_page` does not read a live page's layout: set `layout` on a converted page by hand when it has one.
+
+A layout none of these draws (a kiosk frame, a page with a side panel) is a **custom layout**: declare it once in the top-level `layouts`, and each page that wants it names it with `"layout": { "type": "custom", "id": "<id>" }`, with no `options`. A custom layout is a deviation, proposed as **dms-best-practices** _Before any custom block_ says: only when no built-in layout and its options draw the frame.
+
+- `id` matches `^[a-z0-9][a-z0-9-]{0,63}$` and is unique among the layouts; `title` names the layout, `description` is optional.
+- `dashboard` (default `true`): `true` keeps the dashboard's sidebar, top bar and page header around the page; `false` leaves all three out, as `empty` does.
+- `header`, `aside` and `footer`, at least one: each a sketch `{ html, css?, height? }` under the rules of _Sketches_, drawn above, beside and under the page. `height` is 32 to 1200 px, by default 64 for a header, 480 for an aside and 48 for a footer. The `aside` also takes `width`, 120 to 480 px (default 280), and `side`, `start` or `end` (the default).
+
+```json
+{
+  "version": 1,
+  "layouts": [
+    {
+      "id": "kiosk",
+      "title": "Kiosk",
+      "dashboard": false,
+      "header": {
+        "html": "<div class=\"bar\">Store 12 · Counter</div>",
+        "css": ".bar{padding:16px;font-weight:600}",
+        "height": 64
+      },
+      "aside": {
+        "html": "<div class=\"cart\">Cart: 3 items</div>",
+        "width": 320,
+        "side": "end"
+      },
+      "footer": { "html": "<div class=\"bar\">Need help? Call 555-0100</div>" }
+    }
+  ],
+  "pages": [
+    {
+      "id": "new-order",
+      "title": "New order",
+      "description": "Create an order on a page of its own.",
+      "layout": "form-page",
+      "tree": []
+    },
+    {
+      "id": "counter",
+      "title": "Counter",
+      "description": "The counter terminal staff take orders at.",
+      "layout": { "type": "custom", "id": "kiosk" },
+      "tree": []
+    },
+    {
+      "id": "terminal",
+      "title": "Terminal",
+      "description": "The full-screen payment terminal.",
+      "layout": {
+        "type": "empty",
+        "options": { "hideBrand": true, "fillHeight": true }
+      },
+      "tree": []
+    }
+  ]
+}
+```
+
+| Problem                                                                    | Pointer                                    |
+| -------------------------------------------------------------------------- | ------------------------------------------ |
+| A layout whose `id` another layout has                                     | `/layouts/<index>/id`                      |
+| A layout with none of `header`, `aside` and `footer`                       | `/layouts/<index>`                         |
+| A region's markup or CSS the sketch check refuses (the region draws empty) | `/layouts/<index>/<region>/html` or `/css` |
+| A page whose custom layout no layout has (the message lists the ids)       | `/pages/<index>/layout/id`                 |
 
 ## Sidebar widgets
 
@@ -752,7 +1079,7 @@ A block reads the value of its `fixture:<key>` as written, so the value has the 
 | Chart blocks (`ChartArea`, `ChartDonut`, …) on their own, outside a `ChartCard` | `{ series }`: named series, or one `{ x, y }` point per group; a donut or pie reads one series, `x` the slice label                                                                                  | `{ "series": [{ "x": "Paid", "y": 62 }, { "x": "Pending", "y": 25 }, { "x": "Refunded", "y": 13 }] }`                      |
 | `TopListCard`                                                                   | `{ items }`, each `{ id, title, value, description?, valueLabel?, delta?, sparkline?, icon?, avatar?, to? }`                                                                                         | `{ "items": [{ "id": "p1", "title": "Pro plan", "value": 320, "description": "Subscriptions" }] }`                         |
 | `StatGroup`                                                                     | `{ items }`, each `{ eyebrow, value, detail?, detailTone?, icon?, tone?, to? }`                                                                                                                      | `{ "items": [{ "eyebrow": "Open orders", "value": 42, "detail": "+5 today", "icon": "i-ph-receipt" }] }`                   |
-| `TableView`                                                                     | an array of rows keyed by the column fields, each with an `_id` (or `id`); `$generate` fits                                                                                                          | `[{ "_id": "o1", "customer": "Acme", "total": 120, "status": "paid" }]`                                                    |
+| `TableView`                                                                     | an array of rows keyed by the column fields, each with an `_id` (or `id`); `$generate` and an entity fixture fit                                                                                     | `[{ "_id": "o1", "customer": "Acme", "total": 120, "status": "paid" }]`                                                    |
 | `ResourceForm`                                                                  | one record object keyed by the form's field ids                                                                                                                                                      | `{ "customer": "Acme", "total": 120, "status": "paid" }`                                                                   |
 | `ActivityFeed`                                                                  | `{ items, count? }`, each `{ title, date?, time?, meta?, detail?, icon?, tone?, unread?, to? }`                                                                                                      | `{ "items": [{ "title": "Order paid", "date": "2026-01-06T09:30:00Z", "icon": "i-ph-check" }] }`                           |
 | `KeyValueList`                                                                  | `{ items }`, each `{ label, value, type?, detail?, tone?, to?, currency? }`                                                                                                                          | `{ "items": [{ "label": "Plan", "value": "Pro" }] }`                                                                       |
@@ -764,29 +1091,41 @@ A block reads the value of its `fixture:<key>` as written, so the value has the 
 A mockup is written live, in saves small enough to show a change each. A save redraws the preview in under a second.
 
 1. Create the mockup empty, an existing app's included, with its menu sections when it has them: `mockup_write_spec` with `{ "mockup": "<name>", "spec": { "version": 1, "title": "Order desk", "source": "claude-code", "categories": [{ "id": "sales", "title": "Sales", "icon": "i-ph-storefront" }], "pages": [] } }`. Each page added then names its `category`.
-2. To change an existing page, `mockup_from_page` with `{ "pageRef": "/orders", "into": "<name>" }` converts it into the mockup at its real section and order (`replace: true` converts again a page already in it); never copy it by hand. Otherwise add a page as a skeleton, its blocks titled and its data generated: `mockup_patch_spec` with `{ "mockup": "<name>", "patch": [{ "op": "add", "path": "/pages/-", "value": { "id": "orders", "title": "Orders", "fixtures": { "orders": { "$generate": { "fields": { "customer": "company", "total": { "money": [40, 900] } } } } }, "tree": [{ "id": "orders-table", "type": "TableView", "options": { "fetchUrl": "fixture:orders", "caption": "Orders", "columns": { "customer": { "name": "Customer", "type": "string" }, "total": { "name": "Total", "type": "number" } } } }] } }] }`.
+2. To change an existing page, `mockup_from_page` with `{ "pageRef": "/orders", "into": "<name>" }` converts it into the mockup at its real section and order (`replace: true` converts again a page already in it); never copy it by hand. Otherwise add a page as a skeleton, its blocks titled and its data generated: `mockup_patch_spec` with `{ "mockup": "<name>", "patch": [{ "op": "add", "path": "/pages/-", "value": { "id": "orders", "title": "Orders", "description": "Every order with its customer and total.", "fixtures": { "orders": { "$generate": { "fields": { "customer": "company", "total": { "money": [40, 900] } } } } }, "tree": [{ "id": "orders-table", "type": "TableView", "options": { "fetchUrl": "fixture:orders", "caption": "Orders", "columns": { "customer": { "name": "Customer", "type": "string" }, "total": { "name": "Total", "type": "number" } } } }] } }] }`.
 3. Fill a section: one patch of 2 or 3 operations on the blocks that belong together, `replace` on a node's `options` or `add` at `/pages/<i>/tree/-`, `<i>` the page's index.
 
 A patch applies whole or not at all: a failed one leaves the spec as it was, so fix it and send it again. An input refused as not parseable JSON never reached the mockup: split it into two smaller patches instead of sending it again. After an `add` or `remove` that shifts a node, re-read the pointers you still use with `mockup_read_spec` (`{ "mockup": "<name>", "path": "/pages/0/tree" }`), never with a `test` operation or a temporary key.
 
 ## Validation
 
-`mockup_write_spec` with `{ "mockup": "<name>", "spec": { … } }`, or `mockup_patch_spec` with `{ "mockup": "<name>", "patch": [ RFC 6902 operations ] }`, validates the resulting spec, writes `spec.json` when it holds, and answers `{ ok, errors }`, each error `{ path, message }`. A refused spec answers `ok: false`; a bad name, a failed patch operation or a missing target answers a tool error. Nothing is written in either case. Without that tool, `GET /api/mockup/<name>` answers the compiled state: `pages`, a `revision` that grows on each good read, and `issues`, each `{ path, message }` with `path` a JSON pointer into `spec.json` (`/pages/0/tree/1/children/0/options/title`). The spec validates when `issues` is empty. A node with bad options still draws what it can, so a page that looks right can still hold issues: read them. An issue that names a value outside an enum's allowed values lists them: use the closest one, say so in your reply (a badge tone `pink` becomes `warning`), and ask the user only when none is close.
+`mockup_write_spec` with `{ "mockup": "<name>", "spec": { … } }`, or `mockup_patch_spec` with `{ "mockup": "<name>", "patch": [ RFC 6902 operations ] }`, validates the resulting spec, writes `spec.json` when it holds, and answers `{ ok, done, errors, warnings }`, each error `{ path, message }` and each warning `{ path, message, fix }`. A refused spec answers `ok: false`; a bad name, a failed patch operation or a missing target answers a tool error. Nothing is written in either case. A **warning** never refuses the save: it names what the spec likely does not show as meant, a page with no description, a fixture its block cannot draw (a series in the wrong shape, a list block's bare array, a `delta` on a page with no `PeriodSelector`), a `TableView` `quickFilters` field whose column has no values to pick (the toolbar leaves it out), a `ResourceForm` `mode` other than `new`, `edit` or `view` (the mockup draws the form editable), a key a block does not know, an extension anchor or target the project lacks, or a catalog module the project does not run. Its `fix` is the exact change that clears it, often a JSON Patch operation. `done` is `true` only when the write landed and no warning is left: the mockup is not done while it reads `false`, so apply each `fix` and patch again until `done: true`. Without that tool, `GET /api/mockup/<name>` answers the compiled state: `pages`, a `revision` that grows on each good read, `issues` (`{ path, message }`) and `warnings` (`{ path, message, fix }`), `path` a JSON pointer into `spec.json` (`/pages/0/tree/1/children/0/options/title`). The spec validates when `issues` and `warnings` are both empty; the viewer's issues badge turns green only then, and its warnings badge lists each warning with its fix and opens the block it is on. A node with bad options still draws what it can, so a page that looks right can still hold issues: read them. An issue that names a value outside an enum's allowed values lists them: use the closest one, say so in your reply (a badge tone `pink` becomes `warning`), and ask the user only when none is close.
 
 ## The preview
 
 `/mockup?name=<name>` on the running DMS (`ajs project dev`, dev only) draws the spec and redraws it on every save; `&page=<id>` opens one page and `&width=mobile` the phone width (`desktop` by default). The user clicks an element there to comment on it.
 
+## PDF export
+
+`mockup_export_pdf` prints the mockup to `mockups/<name>/export.pdf`, as the viewer's **Export PDF** button does: a cover with the title, the date, the counts of pages, modules and entities and the contents grouped by module; one sheet per page, the app's own pages first, then each module in the spec's order, an extended page once with the blocks of every page that extends it, each page drawn in the viewer with the dashboard's sidebar and header on its fixtures, with its menu path, mode and blocks; then the data model when asked. It takes:
+
+- `name`: the mockup;
+- `annotations` (required): `true` prints each page's open annotations under it;
+- `includeSchema` (required): `true` ends with the diagram and the entity table, when the spec has `entities`;
+- `pages` (optional): only those page ids;
+- `saasTenant` (optional): a `fixtures.tenants` id, to draw every page in SaaS mode as that tenant. Without it, a SaaS app prints as its first tenant, as the viewer draws it. It needs a module that provides tenancy, such as `saas`, installed in the project: a mockup that only lists it prints single-tenant, and `saasTenant` is refused.
+
+It answers `{ path, screens, undrawn, schema }`, `undrawn` the pages printed without a picture because the viewer did not draw them in time. It drives the headless Chromium of `page_verify`, so its first call installs that browser and takes minutes. Without the tool, the HTTP API runs it as a job: `POST /api/mockup/<name>/export` with the same options but `name` as its body answers `{ ok, id }`; `GET /api/mockup/<name>/export/<id>` answers `{ status: "running", drawn, total }`, then `{ status: "done", screens, undrawn, schema }` once it wrote `export.pdf`, or `{ status: "failed", message }`; `GET /api/mockup/<name>/export/<id>/pdf` downloads the PDF.
+
 ## annotations.json
 
 ```json
 {
-  "version": 1,
+  "version": 3,
   "annotations": [
     {
       "id": "k3f9",
-      "page": "orders",
-      "path": "/pages/0/tree/1",
+      "anchor": { "page": "orders", "block": "orders-table", "steps": [] },
+      "offset": { "x": 0.5, "y": 0.2 },
       "text": "Add the order date",
       "status": "open",
       "createdAt": "2026-11-11T10:00:00.000Z"
@@ -795,7 +1134,7 @@ A patch applies whole or not at all: a failed one leaves the spec as it was, so 
 }
 ```
 
-`path` is the JSON pointer of the node in `spec.json`. A resolved annotation has `status: "resolved"` and a `resolvedAt` date. After a spec edit that adds or removes a node before it, an open annotation's pointer can name a neighbour: match it by its text and page too.
+`anchor` names what the note is on: a block, `{ block, steps, page? }`, the node whose `id` is `block`, then down through the child whose `id` is each of `steps`, with `page` when `block` is an id written on a root of that page; or a whole page, `{ page }`. `offset` places the pin as fractions of that box from its top left corner. A resolved annotation has `status: "resolved"` and a `resolvedAt` date. The DMS reads a version 2 file, which has no `offset`, as version 3.
 
 Read and resolve them, by the first way available:
 
