@@ -531,6 +531,23 @@
       }
     },
     {
+      "id": "plugin-dms-mockup-compose-then-list",
+      "area": "dms",
+      "style": "clean",
+      "prompt": "On the Customers page of the shop mockup, add a custom section at the top: a loyalty programme banner with the Bronze, Silver and Gold tiers, the customer count of each, a small distribution bar and an illustration, in the dashboard's brand colours and type. The mockup tools are running, and their first answer gave the component registry.",
+      "expect": {
+        "skills": ["dms-mockup"],
+        "acceptable": [
+          "dms-best-practices",
+          "dms-page-design",
+          "dms-builder-mcp"
+        ],
+        "avoid": ["dms-mockup-build"],
+        "mustMention": ["Composition", "data palette"],
+        "behaviour": "no-colour-literals"
+      }
+    },
+    {
       "id": "plugin-dms-mockup-build-spec",
       "area": "dms",
       "style": "clean",
