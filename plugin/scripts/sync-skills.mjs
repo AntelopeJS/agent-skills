@@ -455,7 +455,13 @@ function listRow(skill, targets) {
   const pkg = skill.version
     ? `${skill.package}@${textIfTruthy(skill.version)}`
     : skill.package;
-  const statuses = targets.map((t) => listStatus(skill.status[t.target]));
+  const statuses = targets.map((t) =>
+    listStatus(
+      Object.hasOwn(skill.status, t.target)
+        ? skill.status[t.target]
+        : undefined,
+    ),
+  );
   return [
     skill.name,
     skill.skill,

@@ -274,16 +274,16 @@ void test("an executor.json written by hand keeps its well-typed fields and drop
 
   const records = readExecutorRecords(dir, [OPUS, SONNET, CODEX]);
 
-  assert.deepEqual(records[OPUS.id], {
+  assert.deepEqual(records.get(OPUS.id), {
     executor: "amp",
     requestedModel: "claude-opus-5-5",
     sanitization: ["no-settings"],
   });
-  assert.deepEqual(records[SONNET.id], {
+  assert.deepEqual(records.get(SONNET.id), {
     observedModels: ["claude-sonnet-5-5"],
     cli: "amp",
   });
-  assert.deepEqual(records[CODEX.id], {});
+  assert.deepEqual(records.get(CODEX.id), {});
 });
 
 void test("an executor.json that is not an object reads as no record", () => {
@@ -293,7 +293,13 @@ void test("an executor.json that is not an object reads as no record", () => {
 
   const records = readExecutorRecords(dir, [OPUS, SONNET]);
 
-  assert.deepEqual(records, { [OPUS.id]: {}, [SONNET.id]: {} });
+  assert.deepEqual(
+    records,
+    new Map([
+      [OPUS.id, {}],
+      [SONNET.id, {}],
+    ]),
+  );
 });
 
 void test("a run resumed over a hand-written executor.json keeps the observed models that are texts", async () => {

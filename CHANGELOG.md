@@ -2,6 +2,10 @@
 
 Releases of the `antelopejs` plugin for Claude Code and OpenAI Codex. The `@antelopejs/agent-skills` npm package has its own releases, tagged `agent-skills-v<version>`.
 
+## 0.9.15
+
+- `sync-skills --list` reads a skill's per-target status only from its own keys, so a target named like an `Object.prototype` member no longer returns an inherited function.
+
 ## 0.9.14
 
 - `npx -y github:AntelopeJS/agent-skills sync` no longer exits 1 on Windows: the package's `prepare` step is a Node command, where it was a POSIX shell line that `cmd.exe` rejected.
