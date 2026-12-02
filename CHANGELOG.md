@@ -6,7 +6,7 @@ Releases of the `antelopejs` plugin for Claude Code and OpenAI Codex. The `@ante
 
 - `dms-builder-mcp` changes a project's design system through `design_get` and `design_update`, which replace `builder_get_theme`, `builder_set_theme` and `builder_create_theme_layer`: a colour by palette name, an exact brand colour as a `brand` palette, logos as `uploads`, fonts and radius as tokens, a `design/` the builder cannot edit, and the move of a frontend layer's theme with `migrateThemeLayer`. `builder_create_frontend_layer` makes the frontend layer for Vue code only. Needs the DMS release that ships these tools.
 - `dms-mockup` applies a brand wish to the design system, and `dms-mockup-build` draws custom components with theme variables only.
-- The answers eval has a `no-colour-literals` behaviour: a hex, a CSS colour function or a DTCG colour object in the answer fails the run.
+- The answers eval has a `no-colour-literals` behaviour: a hex, a CSS colour function or a DTCG colour object in the code an answer writes fails the run.
 
 ## 0.9.15
 
