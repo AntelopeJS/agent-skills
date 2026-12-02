@@ -1,6 +1,25 @@
 # Changelog
 
 
+## v0.9.8
+
+[compare changes](https://github.com/AntelopeJS/agent-skills/compare/agent-skills-v0.9.7...agent-skills-v0.9.8)
+
+### 🩹 Fixes
+
+- **deps:** Update non-major dependencies ([#130](https://github.com/AntelopeJS/agent-skills/pull/130))
+- **release:** Stop counting commits with a multi-path commitsPath ([#157](https://github.com/AntelopeJS/agent-skills/pull/157))
+
+### 🏡 Chore
+
+- **deps:** Update dependency release-it to v21 ([#131](https://github.com/AntelopeJS/agent-skills/pull/131))
+- **deps:** Update dependency typescript to v7 ([#132](https://github.com/AntelopeJS/agent-skills/pull/132))
+- **deps:** Update dependency @types/node to ^24.19.4 ([#142](https://github.com/AntelopeJS/agent-skills/pull/142))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
 ## v0.9.7
 
 [compare changes](https://github.com/AntelopeJS/agent-skills/compare/agent-skills-v0.8.2...agent-skills-v0.9.7)

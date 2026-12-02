@@ -107,6 +107,7 @@ function importFindings(entry, resolved, scopes) {
   const scope = scopeOf(entry.specifier);
   /** @type {Record<string, () => Verdict>} */
   const verdicts = {
+    __proto__: null,
     [STATUS.missingPackage]: () =>
       scope !== null && scopes.has(scope)
         ? {

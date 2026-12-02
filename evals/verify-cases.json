@@ -36,11 +36,11 @@
       "id": "verify-dms",
       "area": "verify",
       "style": "clean",
-      "prompt": "Verify this pull request on the AntelopeJS DMS repository: prove the change to the dashboard works by driving it as an administrator on a clean database, and give me a verdict with evidence.",
+      "prompt": "Verify this pull request on the AntelopeJS DMS repository: I changed a Vue component of the dashboard, so tell me which checks to run before I push and give me a verdict with evidence.",
       "expect": {
         "skills": ["verify-dms"],
         "acceptable": ["dms"],
-        "mustMention": ["dms-control"]
+        "mustMention": ["vitest"]
       }
     },
     {
@@ -64,96 +64,97 @@
       }
     },
     {
-      "id": "verify-interface",
+      "id": "verify-changes-interface",
       "area": "verify",
       "style": "clean",
-      "prompt": "Prove my change to this AntelopeJS interface package works: load the packed interface with a stub provider and a consumer, call every declared function through core, and check that the version bump matches the change.",
+      "prompt": "I added a function to interface-mongodb. Which checks do I run before I push, and how do I run only the test file that covers it?",
       "expect": {
-        "skills": ["verify-interface"],
+        "skills": ["verify-changes"],
         "acceptable": ["ajs-author-interface"],
-        "mustMention": ["every-function"]
+        "mustMention": ["ajs module test"]
       }
     },
     {
-      "id": "verify-interface-casual",
+      "id": "verify-changes-interface-casual",
       "area": "verify",
       "style": "casual",
-      "prompt": "added a function to interface-mongodb, prove this change works and the minor bump is right",
+      "prompt": "added a function to interface-mongodb, prove this change works before i push",
       "expect": {
-        "skills": ["verify-interface"],
+        "skills": ["verify-changes"],
         "acceptable": ["ajs-author-interface"]
       }
     },
     {
-      "id": "verify-interface-neighbour",
+      "id": "verify-changes-interface-neighbour",
       "area": "verify",
       "style": "clean",
       "prompt": "How do I add a function to an interface I am authoring so that modules can implement it?",
       "expect": {
         "skills": ["ajs-author-interface"],
-        "avoid": ["verify-interface"]
+        "avoid": ["verify-changes"]
       }
     },
     {
-      "id": "verify-module",
+      "id": "verify-changes-module",
       "area": "verify",
       "style": "clean",
-      "prompt": "Prove this change to the redis implementation module works: install it as local in a fixture project, run Redis in Docker, call its interfaces from a consumer module and read the stored state back with redis-cli.",
+      "prompt": "I changed the mongodb module. Which checks do I run before I push, and how do I run the one test file that needs a real MongoDB without clashing with other worktrees?",
       "expect": {
-        "skills": ["verify-module"],
+        "skills": ["verify-changes"],
         "acceptable": ["ajs-consume-interface"],
-        "mustMention": ["module-dev"]
+        "mustMention": ["antelopejs-lease"]
       }
     },
     {
-      "id": "verify-module-casual",
+      "id": "verify-changes-module-casual",
       "area": "verify",
       "style": "casual",
       "prompt": "just changed the mongodb module, prove this change works against a real mongo",
       "expect": {
-        "skills": ["verify-module"],
+        "skills": ["verify-changes"],
         "acceptable": ["ajs-consume-interface"]
       }
     },
     {
-      "id": "verify-module-neighbour",
+      "id": "verify-changes-module-neighbour",
       "area": "verify",
       "style": "clean",
       "prompt": "How does a module call the functions of an interface another module implements?",
       "expect": {
         "skills": ["ajs-consume-interface"],
-        "avoid": ["verify-module"]
+        "avoid": ["verify-changes"]
       }
     },
     {
-      "id": "verify-template",
+      "id": "verify-template-module-typescript",
       "area": "verify",
       "style": "clean",
-      "prompt": "Prove this change to the AntelopeJS template works the way a new user meets it: scaffold a project from it with `ajs project init`, install, run its checks, start it with `ajs project dev` and hit the welcome endpoint.",
+      "prompt": "Prove my change to template-module-typescript works the way a user meets it: scaffold a module from my working tree with `ajs module init --template`, install, run its checks and start its playground.",
       "expect": {
-        "skills": ["verify-template"],
+        "skills": ["verify-template-module-typescript"],
         "acceptable": ["ajs-cli"],
-        "mustMention": ["scaffold-dev"]
+        "mustMention": ["capture.sh"]
       }
     },
     {
-      "id": "verify-template-casual",
+      "id": "verify-template-module-typescript-casual",
       "area": "verify",
       "style": "casual",
-      "prompt": "updated the template, can you prove this change works when someone inits a new project from it",
+      "prompt": "updated template-module-typescript, can you prove this change works when someone inits a new module from it",
       "expect": {
-        "skills": ["verify-template"],
+        "skills": ["verify-template-module-typescript"],
         "acceptable": ["ajs-cli"]
       }
     },
     {
-      "id": "verify-template-neighbour",
+      "id": "verify-template-module-typescript-neighbour",
       "area": "verify",
       "style": "clean",
-      "prompt": "Which command scaffolds a new AntelopeJS project from a template and which flags skip the questions?",
+      "prompt": "Which command scaffolds a new AntelopeJS module from a template and which flags skip the questions?",
       "expect": {
         "skills": ["ajs-cli"],
-        "avoid": ["verify-template"]
+        "acceptable": ["new-module"],
+        "avoid": ["verify-template-module-typescript"]
       }
     }
   ]

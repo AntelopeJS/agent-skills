@@ -2,6 +2,10 @@
 
 Releases of the `antelopejs` plugin for Claude Code and OpenAI Codex. The `@antelopejs/agent-skills` npm package has its own releases, tagged `agent-skills-v<version>`.
 
+## 0.11.2
+
+- `sync-skills --list` reads a skill's per-target status only from its own keys, so a target named like an `Object.prototype` member no longer returns an inherited function.
+
 ## 0.11.1
 
 - The mockup `SPEC.md` no longer says the settings navigation does not respond in the viewer: its entries open their pages.
@@ -28,6 +32,10 @@ Releases of the `antelopejs` plugin for Claude Code and OpenAI Codex. The `@ante
 - `dms-mockup` follows the mockup spec of `@antelopejs/dms` with modules, entities, SaaS mode and the PDF export. Its interview asks which catalog modules the app uses and groups the app's own pages into custom modules, asks whether the app is SaaS (the `saas` module, `fixtures.tenants` and `tenantScoped` entities), and declares the data model in `entities` with fixtures pointing at them. It offers the PDF export (`mockup_export_pdf`).
 - `dms-mockup-build` installs each catalog module, builds each custom module's menu root, and creates the real models from `entities`, tenant tables included, before the pages.
 - The mockup `SPEC.md` describes modules, manifest pages, entities, tenants and the PDF export, and its menu now matches the viewer: the spec's sections draw after the app's own menu and never merge into it.
+
+## 0.9.15
+
+- `sync-skills --list` reads a skill's per-target status only from its own keys, so a target named like an `Object.prototype` member no longer returns an inherited function.
 
 ## 0.9.14
 

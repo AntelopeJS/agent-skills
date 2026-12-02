@@ -2,7 +2,7 @@ import { readdirSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { loadCases, minimumGaps } from "./cases.mjs";
+import { loadCases, minimumGaps, unsupportedMentions } from "./cases.mjs";
 import { CENTRAL_FILES, loadDataset } from "./dataset.mjs";
 import { execRun, readExecutorRecords } from "./executors.mjs";
 import { computeLift, formatLift } from "./lift.mjs";
@@ -252,6 +252,8 @@ export async function check(values) {
       });
       for (const gap of minimumGaps(cases, skills))
         problems.push(`${gap.skill} lacks ${gap.missing.join("; ")}`);
+      for (const { id, name } of unsupportedMentions(cases, skills))
+        problems.push(`case ${id} expects "${name}", which no skill contains`);
     } catch (error) {
       problems.push(error instanceof Error ? error.message : String(error));
     }

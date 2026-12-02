@@ -8,12 +8,17 @@ import { readJsonFile } from "../../plugin/scripts/lib/json.mjs";
 import { modelFromEnv } from "./model.mjs";
 import { openaiModelFromEnv } from "./openai.mjs";
 import { fieldOf } from "../../plugin/scripts/lib/safe-read.mjs";
-import { isText } from "../../plugin/scripts/lib/values.mjs";
+import { isRecord, isText } from "../../plugin/scripts/lib/values.mjs";
 
 /** @typedef {import("./cases.mjs").SourcedCase} SourcedCase */
 /** @typedef {import("./corpus.mjs").Skill} Skill */
+/** @typedef {import("./corpus.mjs").RepoSkill} RepoSkill */
 
 const PUBLISHED_FILE = new URL("../../evals/packages.json", import.meta.url);
+const REPO_SKILLS_FILE = new URL(
+  "../../evals/repo-skills.json",
+  import.meta.url,
+);
 export const EXIT = { ok: 0, failed: 1, usage: 2 };
 export const BACKENDS = {
   baseline: "baseline",
@@ -74,6 +79,7 @@ export const OPTIONS = {
  * @property {string | undefined} project
  * @property {string[]} dirs
  * @property {string[]} packages
+ * @property {RepoSkill[]} repoSkills
  */
 
 export const USAGE = `Usage: evals [trigger|answers] [options]
@@ -87,7 +93,8 @@ Corpus (default: the current directory as a project):
   --project <dir>        skills the sync finds in a project (workspace, node_modules, .antelope/cache)
   --skills <dir>         every SKILL.md under <dir> (repeatable; wins over the project's)
   --packages <a,b>       skills shipped by these npm packages (fetched, not installed)
-  --published            the packages listed in evals/packages.json
+  --published            the packages listed in evals/packages.json and the repository
+                         skills listed in evals/repo-skills.json
 
 Cases: evals/cases.json plus the skills/<name>/cases.json of every corpus skill
   --cases <file>         central dataset (default: evals/cases.json)
@@ -201,6 +208,20 @@ export function hasCorpusOption(values) {
 }
 
 /**
+ * @param {unknown} value
+ * @returns {value is RepoSkill}
+ */
+function isRepoSkill(value) {
+  return (
+    isRecord(value) &&
+    isText(value.repo) &&
+    /^[\w.-]+\/[\w.-]+$/.test(value.repo) &&
+    isText(value.skill) &&
+    /^[a-z0-9-]+$/.test(value.skill)
+  );
+}
+
+/**
  * @param {EvalValues} values
  * @param {{ defaultProject?: boolean }} [options]
  * @returns {CorpusSelection}
@@ -213,6 +234,13 @@ export function corpusOptions(values, { defaultProject = true } = {}) {
     throw new TypeError(
       "evals/packages.json must hold a list of package names",
     );
+  const repoSkills = values.published
+    ? fieldOf(readJsonFile(REPO_SKILLS_FILE), "skills")
+    : [];
+  if (!Array.isArray(repoSkills) || !repoSkills.every(isRepoSkill))
+    throw new TypeError(
+      "evals/repo-skills.json must hold a list of { repo, skill }",
+    );
   const packages = [...listOption(values.packages), ...published];
   const dirs = values.skills ?? [];
   const project =
@@ -220,7 +248,7 @@ export function corpusOptions(values, { defaultProject = true } = {}) {
     (defaultProject && !dirs.length && !packages.length
       ? process.cwd()
       : undefined);
-  return { project, dirs, packages };
+  return { project, dirs, packages, repoSkills };
 }
 
 /**

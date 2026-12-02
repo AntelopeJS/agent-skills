@@ -1,6 +1,6 @@
 {
   "name": "agent-skills",
-  "version": "0.11.1",
+  "version": "0.11.2",
   "private": true,
   "description": "AntelopeJS agent tools for Claude Code and OpenAI Codex: the sync of the skills shipped by AntelopeJS packages and the interface contract resolver.",
   "license": "Apache-2.0",
@@ -35,7 +35,7 @@
     "@anthropic-ai/sdk": "^1.0.0"
   },
   "devDependencies": {
-    "@antelopejs/tooling-configs": "0.10.19-next.522.gaa77485",
+    "@antelopejs/tooling-configs": "~0.10.19",
     "@types/node": "^24.19.4",
     "knip": "^6.43.0",
     "lefthook": "^2.2.2",

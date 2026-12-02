@@ -82,17 +82,20 @@ void test("the Eval report states the verdict, the executors and quotes each fai
   const report = formatEvalReport({
     scored,
     bar,
-    records: {
-      [OPUS.id]: {
-        executor: OPUS.executor,
-        requestedModel: OPUS.model,
-        effort: OPUS.effort,
-        observedModels: ["claude-opus-5-5"],
-        cli: "2.1.312",
-        sanitization: [],
-        at: "2026-10-28T00:00:00.000Z",
-      },
-    },
+    records: new Map([
+      [
+        OPUS.id,
+        {
+          executor: OPUS.executor,
+          requestedModel: OPUS.model,
+          effort: OPUS.effort,
+          observedModels: ["claude-opus-5-5"],
+          cli: "2.1.312",
+          sanitization: [],
+          at: "2026-10-28T00:00:00.000Z",
+        },
+      ],
+    ]),
   });
 
   assert.match(report, /\*\*Verdict: FAIL\*\* \(1 failure\(s\)\)/);
