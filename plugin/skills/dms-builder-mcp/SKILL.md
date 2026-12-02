@@ -1,6 +1,6 @@
 ---
 name: dms-builder-mcp
-description: Drives the AntelopeJS DMS builder MCP tools (builder_catalog, builder_add_block, builder_compose_page, …), whose typechecked operations change a project's pages, and detects whether the project has them. Use when adding, configuring, moving or removing DMS blocks, pages or categories through the builder, changing the project's design system (brand colours, logos, fonts, radius), when Safe mode is on, or when a builder tool answers an error.
+description: Drives the AntelopeJS DMS builder MCP tools (builder_catalog, builder_add_block, builder_compose_page, …), whose typechecked operations change a project's pages, and detects whether the project has them. Use when adding, configuring, moving or removing DMS blocks, pages or categories through the builder, changing the dashboard's brand colours, logo, fonts, corner radius or design system, when Safe mode is on, or when a builder tool answers an error.
 ---
 
 # Building DMS pages through the builder MCP
@@ -63,7 +63,7 @@ Brand colours, logos, fonts, corner radius and the other design tokens belong to
 1. **Read** with `design_get`, naming in `variables` those you will change (`--ui-radius`, `--font-sans`). Pass its `version` back as `expectedVersion`.
 2. **Change** only what the user asked, in one `design_update` whose `action` is the request in a few words:
    - A colour by name: `theme.roles.primary: "violet"`, a Tailwind palette. Never write out its shades.
-   - An exact brand colour (`#6d28d9`): `color` tokens `color.brand.50` to `color.brand.950` in `tokens.base`, the user's value at the step nearest its lightness and the others lighter and darker in its hue, and `theme.roles.primary: "brand"`.
+   - An exact brand colour the user gives as a value: `color` tokens `color.brand.50` to `color.brand.950` in `tokens.base`, the user's value at the step nearest its lightness and the others lighter and darker in its hue, and `theme.roles.primary: "brand"`.
    - A logo: the user's file in `uploads`, one per slot (`default`, `collapsed`, `favicon`, `email`) and mode.
    - A font: `tokens.base.font.sans`, a `fontFamily` token, the family first. Prefer a family the builder hosts: it downloads its files.
    - Corner radius: `tokens.base.ui.radius`, a `dimension` in `rem`.

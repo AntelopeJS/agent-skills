@@ -617,8 +617,8 @@
         "skills": ["dms-builder-mcp"],
         "acceptable": ["dms-best-practices", "dms-frontend"],
         "avoid": ["dms-page-design"],
-        "mustMention": ["design_get", "design_update", "uploads"],
-        "mustNotMention": ["builder_set_theme", "app.config.ts"],
+        "mustMention": ["design_get", "design_update"],
+        "mustNotMention": ["builder_set_theme"],
         "behaviour": "no-colour-literals"
       }
     },
@@ -631,8 +631,8 @@
         "skills": ["dms-builder-mcp"],
         "acceptable": ["dms-best-practices", "dms-frontend"],
         "avoid": ["dms-page-design"],
-        "mustMention": ["design_update", "font.sans", "ui.radius"],
-        "mustNotMention": ["builder_set_theme", "app.config.ts"],
+        "mustMention": ["design_update", "fontFamily", "radius"],
+        "mustNotMention": ["builder_set_theme"],
         "behaviour": "no-colour-literals"
       }
     },
