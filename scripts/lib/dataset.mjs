@@ -5,7 +5,7 @@ import { isRecord, isText } from "../../plugin/scripts/lib/values.mjs";
 
 /** @typedef {"framework" | "dms" | "dms-assistant" | "modules" | "install" | "verify"} EvalArea */
 /** @typedef {"clean" | "casual"} EvalStyle */
-/** @typedef {"asks-first" | "no-colour-literals" | "public-sketch-variables"} EvalBehaviour */
+/** @typedef {"asks-first" | "no-colour-literals" | "public-sketch-variables" | "composition-patch"} EvalBehaviour */
 
 /**
  * What a case checks. `skills` are the skills to load; `acceptable` ones cost
@@ -75,12 +75,15 @@ export const ORIGINS = ["docs-assistant"];
  * `public-sketch-variables`: the code the answer writes holds no colour value
  * and reads or declares no custom property but the public variables the
  * dms-mockup skill lists.
+ * `composition-patch`: the code the answer writes adds a `Composition` node,
+ * adds no `sketch` node and holds no colour value.
  * @type {EvalBehaviour[]}
  */
 export const BEHAVIOURS = [
   "asks-first",
   "no-colour-literals",
   "public-sketch-variables",
+  "composition-patch",
 ];
 
 const ID_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;

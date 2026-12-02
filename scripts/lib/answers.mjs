@@ -74,6 +74,7 @@ const COLOUR_LITERAL_RE =
   /(?<![\w&])#(?:[\da-f]{8}|[\da-f]{6}|[\da-f]{3,4})(?![\w-])|\b(?:rgba?|hsla?|hwb|oklab|oklch|lab|lch)\(|"colorSpace"/gi;
 const CUSTOM_PROPERTY_RE = /var\(\s*(--[\w-]+)|(?<![\w-])(--[\w-]+)\s*:/g;
 const SKETCH_VARIABLES = listedVariables();
+const NODE_TYPE_RE = /"type"\s*:\s*"(Composition|sketch)"/g;
 
 /**
  * Answer-quality eval: the model answers each case with the case's expected
@@ -134,12 +135,32 @@ export function unlistedVariables(answer) {
     .filter((name) => !SKETCH_VARIABLES.has(name));
 }
 
+/**
+ * The mockup node types, `Composition` or `sketch`, the code an answer writes
+ * adds.
+ * @param {string} answer
+ * @returns {string[]}
+ */
+export function writtenNodeTypes(answer) {
+  return (answer.match(CODE_BLOCK_RE) ?? []).flatMap((block) =>
+    [...block.matchAll(NODE_TYPE_RE)].map(([, type]) => type),
+  );
+}
+
 /** @type {Record<import("./dataset.mjs").EvalBehaviour, (answer: string) => boolean>} */
 const BEHAVIOUR_CHECKS = {
   "asks-first": asksFirst,
   "no-colour-literals": (answer) => countColourLiterals(answer) === 0,
   "public-sketch-variables": (answer) =>
     countColourLiterals(answer) === 0 && unlistedVariables(answer).length === 0,
+  "composition-patch": (answer) => {
+    const types = writtenNodeTypes(answer);
+    return (
+      types.includes("Composition") &&
+      !types.includes("sketch") &&
+      countColourLiterals(answer) === 0
+    );
+  },
 };
 
 /**

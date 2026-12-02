@@ -159,6 +159,37 @@ void test("public-sketch-variables fails a sketch that writes a colour literal o
   );
 });
 
+void test("composition-patch fails an answer that names a Composition without writing one, writes a sketch node or a colour literal", () => {
+  /** @type {EvalCase} */
+  const composition = {
+    ...CASE,
+    expect: { skills: ["dms-mockup"], behaviour: "composition-patch" },
+  };
+  const patch = (/** @type {string} */ value) =>
+    `${fence}json\n[{ "op": "add", "path": "/pages/1/tree/0", "value": ${value} }]\n${fence}`;
+  const tree = `{ "type": "Composition", "options": { "tree": { "component": "DmsStatusPill", "props": { "tone": "warning" } } } }`;
+  const behaviour = (/** @type {string} */ answer) =>
+    checkAnswer(composition, answer).behaviourOk;
+
+  assert.equal(behaviour(patch(tree)), true);
+  assert.equal(
+    behaviour(
+      `I would add a "type": "Composition" block and list the data palette.`,
+    ),
+    false,
+  );
+  assert.equal(
+    behaviour(
+      `${patch(tree)}\n${patch(`{ "type": "sketch", "options": { "html": "<p>Gold</p>" } }`)}`,
+    ),
+    false,
+  );
+  assert.equal(
+    behaviour(patch(tree.replace(`"tone": "warning"`, `"color": "#d4af37"`))),
+    false,
+  );
+});
+
 void test("a case without expectations passes every check", () => {
   const plain = { ...CASE, expect: { skills: ["dms-pages"] } };
 
