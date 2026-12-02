@@ -402,7 +402,7 @@ Name every child with an `id`: the builder and the roles editor key blocks by na
 
 ## Compositions
 
-A custom part composed from the project's component registry, which the design context of the first `mockup_*` answer of a session lists, generated from the same contract the validator checks. The project's theme applies to it by itself, light and dark, and the build keeps it as the same block.
+A custom part composed from the project's component registry, which the design context of the first `mockup_*` answer of a session lists, generated from the same contract the validator checks. The project's theme applies to it by itself, light and dark.
 
 ```json
 {
