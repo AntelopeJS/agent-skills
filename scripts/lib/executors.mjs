@@ -141,6 +141,7 @@ const EXECUTOR_FILE = "executor.json";
  * @type {Record<string, string[]>}
  */
 export const SANITIZATION = {
+  __proto__: null,
   claude: [
     "empty temporary working directory",
     "--setting-sources '' (no user, project or local settings, CLAUDE.md or plugins)",
@@ -400,7 +401,16 @@ async function runCodex(context, entry, request, scratch) {
  */
 
 /** @type {Record<string, Runner>} */
-const RUNNERS = { claude: runClaude, codex: runCodex };
+const RUNNERS = { __proto__: null, claude: runClaude, codex: runCodex };
+
+/**
+ * @param {ExecutorBins} bins
+ * @param {string} executor
+ * @returns {string | undefined}
+ */
+function binOf(bins, executor) {
+  return Object.hasOwn(bins, executor) ? bins[executor] : undefined;
+}
 
 /**
  * @param {ExecContext} context
@@ -444,7 +454,7 @@ async function attempt(context, entry, request) {
     try {
       return await execute(context, entry, request);
     } catch (error) {
-      if (isMissingCli(error, context.bins[entry.executor])) throw error;
+      if (isMissingCli(error, binOf(context.bins, entry.executor))) throw error;
       last = error;
     }
   }
@@ -566,7 +576,7 @@ function writeExecutorRecord(dir, entry, { bins, observed, at }) {
     observedModels: [
       ...new Set([...(previous.observedModels ?? []), ...observed]),
     ],
-    cli: cliVersion(bins[entry.executor]),
+    cli: cliVersion(binOf(bins, entry.executor)),
     sanitization: SANITIZATION[entry.executor],
     at,
   };
@@ -623,7 +633,7 @@ export async function execRun({ dir, models, options = {} }) {
         rmSync(errorFile(dir, task), { force: true });
         observed.set(entry.id, [...(observed.get(entry.id) ?? []), ...seen]);
       } catch (error) {
-        if (isMissingCli(error, bins[entry.executor])) {
+        if (isMissingCli(error, binOf(bins, entry.executor))) {
           missing.add(entry.executor);
           return;
         }
@@ -659,10 +669,10 @@ export async function execRun({ dir, models, options = {} }) {
 /**
  * @param {string} dir
  * @param {MatrixEntry[]} models
- * @returns {Record<string, StoredExecutorRecord>}
+ * @returns {Map<string, StoredExecutorRecord>}
  */
 export function readExecutorRecords(dir, models) {
-  return Object.fromEntries(
+  return new Map(
     models.map((entry) => [entry.id, readExecutorRecord(dir, entry)]),
   );
 }

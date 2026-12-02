@@ -78,12 +78,12 @@ function modelRow(result) {
 
 /**
  * @param {ScoredRun} scored
- * @param {Record<string, StoredExecutorRecord>} records
+ * @param {Map<string, StoredExecutorRecord>} records
  * @returns {string[][]}
  */
 function executorRows(scored, records) {
   return scored.models.map(({ model }) => {
-    const record = records[model.id] ?? {};
+    const record = records.get(model.id) ?? {};
     const observed = record.observedModels?.length
       ? record.observedModels.join(", ")
       : (model.model ?? "CLI default");
@@ -198,11 +198,16 @@ function section(title, body) {
  * @param {object} report
  * @param {ScoredRun} report.scored
  * @param {PassBar} report.bar
- * @param {Record<string, StoredExecutorRecord>} [report.records]
+ * @param {Map<string, StoredExecutorRecord>} [report.records]
  * @param {ReportNotes} [report.notes]
  * @returns {string}
  */
-export function formatEvalReport({ scored, bar, records = {}, notes = {} }) {
+export function formatEvalReport({
+  scored,
+  bar,
+  records = new Map(),
+  notes = {},
+}) {
   const { manifest } = scored;
   const triggerCount = new Set(
     scored.models.flatMap(({ trigger }) => trigger.map((item) => item.id)),
