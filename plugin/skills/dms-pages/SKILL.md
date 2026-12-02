@@ -26,12 +26,15 @@ import { PageController, RegisterPage } from "@antelopejs/interface-dms/page";
 export class RecipesPage extends PageController("recipes", {
   displayName: "Recipes", // sidebar label (a "$dms_x.y" i18n key in real modules)
   icon: "i-ph-cooking-pot", // any iconify name
+  description: "Every recipe of the cookbook, with its chef and rating.",
   module: "cookbook", // a RegisterModule'd module id; can be combined with a category inside the module
   order: 0,
 }) {}
 ```
 
-`options` is the `MenuOptions` shape: `displayName`, `icon`, `module` and/or `category` (at least one; a module page's explicit category descends from the module's root), `urlSlug` (defaults to the id), `order`, `description`, `hidden`, `type`, plus auth options (`publicAccess`, `authOnly`, `memberAccess`, `permission`, `noComponentPermissions`, `ownerOnly`; see **dms-auth**). `ownerOnly: true` opens the page to the platform owner only, as on a module page: no role can be granted it, and the Roles editor does not list it. `Category(id, options)` returns a `CategoryInfo` for a page's `category`; `RootCategory(id, { displayName, icon, order, type: "label" })` returns one for a sidebar section, a heading of its own beside Pages, Modules and Settings (`pages`, `modules` and `settings` are reserved ids); `RegisterModule({ id, … })` creates a module root that pages join with `module: "<id>"`. Module pages live under `/modules/<moduleId>/<urlSlug>` and are **owner-only by design**: a screen for regular users goes under `pagesCategory` or a normal `Category`.
+Every page declares a `description`: one sentence saying what the page is for, which its menu entry and header show. A page built from a mockup page copies that page's `description` word for word; another page gets one written as **dms-page-design** _Name every page_ says. A page with none is unfinished, sub-pages and settings pages included.
+
+`options` is the `MenuOptions` shape: `displayName`, `icon`, `description` (required by the rule above), `module` and/or `category` (at least one; a module page's explicit category descends from the module's root), `urlSlug` (defaults to the id), `order`, `hidden`, `type`, plus auth options (`publicAccess`, `authOnly`, `memberAccess`, `permission`, `noComponentPermissions`, `ownerOnly`; see **dms-auth**). `ownerOnly: true` opens the page to the platform owner only, as on a module page: no role can be granted it, and the Roles editor does not list it. `Category(id, options)` returns a `CategoryInfo` for a page's `category`; `RootCategory(id, { displayName, icon, order, type: "label" })` returns one for a sidebar section, a heading of its own beside Pages, Modules and Settings (`pages`, `modules` and `settings` are reserved ids); `RegisterModule({ id, … })` creates a module root that pages join with `module: "<id>"`. Module pages live under `/modules/<moduleId>/<urlSlug>` and are **owner-only by design**: a screen for regular users goes under `pagesCategory` or a normal `Category`.
 
 ## Composing blocks
 
@@ -46,6 +49,7 @@ import { HttpMethod } from "@antelopejs/interface-dms/base/types";
 @RegisterPage()
 export class SubmitRecipePage extends PageController("submit-recipe", {
   displayName: "Submit Recipe",
+  description: "Send a recipe to the cookbook.",
   module: "cookbook",
 }) {
   static form = Form({
