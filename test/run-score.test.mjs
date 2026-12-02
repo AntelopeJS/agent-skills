@@ -173,7 +173,7 @@ void test("a colour literal fails a no-colour-literals run, and the run names th
       task,
       task.run === 1
         ? '{"skills":[]} primary: violet'
-        : '{"skills":[]} #7c3aed',
+        : '{"skills":[]}\n```json\n{ "primary": "#7c3aed" }\n```',
     );
 
   const [result] = (await scoreRun(dir, manifest, verifyNone)).models;

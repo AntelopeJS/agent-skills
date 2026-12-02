@@ -70,8 +70,8 @@ export const ORIGINS = ["docs-assistant"];
  * the answer-quality eval (API names to mention or avoid, expected behaviour).
  *
  * `asks-first`: the answer asks the user a question before writing any code.
- * `no-colour-literals`: the answer writes no colour value of its own (a hex,
- * a CSS colour function or a DTCG colour object), only names and tokens.
+ * `no-colour-literals`: the code the answer writes holds no colour value (a
+ * hex, a CSS colour function or a DTCG colour object), only names and tokens.
  * @type {EvalBehaviour[]}
  */
 export const BEHAVIOURS = ["asks-first", "no-colour-literals"];
