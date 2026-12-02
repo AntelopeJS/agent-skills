@@ -102,7 +102,7 @@ void test("no-colour-literals fails on a hex, a CSS colour function or a DTCG co
 
   assert.equal(
     behaviour(
-      '## Plan\n`design_update` with `{ "theme": { "roles": { "primary": "violet" } } }`, then read `--ui-primary` and `var(--color-brand-500)`. See PR #a1-b2.',
+      '## Plan\n`design_update` with `{ "theme": { "roles": { "primary": "violet" } } }`, then read `--ui-primary` and `var(--color-brand-500)`.',
     ),
     true,
   );
