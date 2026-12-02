@@ -138,6 +138,7 @@ function failingTriggers(scored) {
 const BEHAVIOUR_FAILURES = {
   "asks-first": "did not ask first",
   "no-colour-literals": "wrote a colour literal",
+  "public-sketch-variables": "wrote a colour literal or an unlisted variable",
 };
 
 /**

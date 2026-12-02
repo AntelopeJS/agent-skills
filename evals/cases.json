@@ -518,6 +518,19 @@
       }
     },
     {
+      "id": "plugin-dms-mockup-sketch-variables",
+      "area": "dms",
+      "style": "clean",
+      "prompt": "On the members page of our loyalty mockup, the user chose a custom block: a banner with one bar per tier (Gold, Silver, Bronze), each in its own colour, with the member count of the tier. Write its sketch node for mockup_patch_spec.",
+      "expect": {
+        "skills": ["dms-mockup"],
+        "acceptable": ["dms-best-practices", "dms-page-design"],
+        "avoid": ["dms-mockup-build"],
+        "mustMention": ["data-fixture", "--dms-data-"],
+        "behaviour": "public-sketch-variables"
+      }
+    },
+    {
       "id": "plugin-dms-mockup-build-spec",
       "area": "dms",
       "style": "clean",

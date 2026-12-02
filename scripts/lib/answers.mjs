@@ -1,4 +1,5 @@
 import { answerRequest } from "./model.mjs";
+import { listedVariables } from "./sketch-variables.mjs";
 
 /** @typedef {import("./dataset.mjs").EvalCase} EvalCase */
 /** @typedef {import("./model.mjs").ModelBackend} ModelBackend */
@@ -71,6 +72,8 @@ const MIN_OPTIONS = 2;
 const CODE_BLOCK_RE = /^\s*(```|~~~)[^\n]*\n[\s\S]*?^\s*\1/gm;
 const COLOUR_LITERAL_RE =
   /(?<![\w&])#(?:[\da-f]{8}|[\da-f]{6}|[\da-f]{3,4})(?![\w-])|\b(?:rgba?|hsla?|hwb|oklab|oklch|lab|lch)\(|"colorSpace"/gi;
+const CUSTOM_PROPERTY_RE = /var\(\s*(--[\w-]+)|(?<![\w-])(--[\w-]+)\s*:/g;
+const SKETCH_VARIABLES = listedVariables();
 
 /**
  * Answer-quality eval: the model answers each case with the case's expected
@@ -115,10 +118,28 @@ export function countColourLiterals(answer) {
   );
 }
 
+/**
+ * The custom properties the code an answer writes reads or declares that the
+ * dms-mockup skill does not list as public variables.
+ * @param {string} answer
+ * @returns {string[]}
+ */
+export function unlistedVariables(answer) {
+  return (answer.match(CODE_BLOCK_RE) ?? [])
+    .flatMap((block) =>
+      [...block.matchAll(CUSTOM_PROPERTY_RE)].map(
+        ([, read, declared]) => read ?? declared,
+      ),
+    )
+    .filter((name) => !SKETCH_VARIABLES.has(name));
+}
+
 /** @type {Record<import("./dataset.mjs").EvalBehaviour, (answer: string) => boolean>} */
 const BEHAVIOUR_CHECKS = {
   "asks-first": asksFirst,
   "no-colour-literals": (answer) => countColourLiterals(answer) === 0,
+  "public-sketch-variables": (answer) =>
+    countColourLiterals(answer) === 0 && unlistedVariables(answer).length === 0,
 };
 
 /**

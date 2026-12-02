@@ -5,7 +5,7 @@ import { isRecord, isText } from "../../plugin/scripts/lib/values.mjs";
 
 /** @typedef {"framework" | "dms" | "dms-assistant" | "modules" | "install" | "verify"} EvalArea */
 /** @typedef {"clean" | "casual"} EvalStyle */
-/** @typedef {"asks-first" | "no-colour-literals"} EvalBehaviour */
+/** @typedef {"asks-first" | "no-colour-literals" | "public-sketch-variables"} EvalBehaviour */
 
 /**
  * What a case checks. `skills` are the skills to load; `acceptable` ones cost
@@ -72,9 +72,16 @@ export const ORIGINS = ["docs-assistant"];
  * `asks-first`: the answer asks the user a question before writing any code.
  * `no-colour-literals`: the code the answer writes holds no colour value (a
  * hex, a CSS colour function or a DTCG colour object), only names and tokens.
+ * `public-sketch-variables`: the code the answer writes holds no colour value
+ * and reads or declares no custom property but the public variables the
+ * dms-mockup skill lists.
  * @type {EvalBehaviour[]}
  */
-export const BEHAVIOURS = ["asks-first", "no-colour-literals"];
+export const BEHAVIOURS = [
+  "asks-first",
+  "no-colour-literals",
+  "public-sketch-variables",
+];
 
 const ID_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const SKILL_NAME_RE = /^[a-z0-9]+(?:[-:][a-z0-9]+)*$/;
