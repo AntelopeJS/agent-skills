@@ -68,6 +68,8 @@ const OPTION_LINE_RE =
 const CHOICE_CUE_RE =
   /\b(?:which|choose|pick|select|prefer|let me know|tell me|reply)\b/i;
 const MIN_OPTIONS = 2;
+const COLOUR_LITERAL_RE =
+  /(?<![\w&])#(?:[\da-f]{8}|[\da-f]{6}|[\da-f]{3,4})(?![\w-])|\b(?:rgba?|hsla?|hwb|oklab|oklch|lab|lch)\(|"colorSpace"/gi;
 
 /**
  * Answer-quality eval: the model answers each case with the case's expected
@@ -101,8 +103,19 @@ function asksFirst(answer) {
   );
 }
 
+/**
+ * @param {string} answer
+ * @returns {number}
+ */
+export function countColourLiterals(answer) {
+  return answer.match(COLOUR_LITERAL_RE)?.length ?? 0;
+}
+
 /** @type {Record<import("./dataset.mjs").EvalBehaviour, (answer: string) => boolean>} */
-const BEHAVIOUR_CHECKS = { "asks-first": asksFirst };
+const BEHAVIOUR_CHECKS = {
+  "asks-first": asksFirst,
+  "no-colour-literals": (answer) => countColourLiterals(answer) === 0,
+};
 
 /**
  * @param {EvalCase} evalCase

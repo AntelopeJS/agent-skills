@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 
 import {
   checkAnswer,
+  countColourLiterals,
   runAnswerEval,
   summarizeAnswers,
 } from "../scripts/lib/answers.mjs";
@@ -88,6 +89,34 @@ void test("asks-first reads the cue in the line that introduces the options, not
     behaviour("Pick one:\n**1.** TableView\n**2.** CustomComponent\n"),
     true,
   );
+});
+
+void test("no-colour-literals fails on a hex, a CSS colour function or a DTCG colour object, and passes on palette names and tokens", () => {
+  /** @type {EvalCase} */
+  const brand = {
+    ...CASE,
+    expect: { skills: ["dms-builder-mcp"], behaviour: "no-colour-literals" },
+  };
+  const behaviour = (/** @type {string} */ answer) =>
+    checkAnswer(brand, answer).behaviourOk;
+
+  assert.equal(
+    behaviour(
+      '## Plan\n`design_update` with `{ "theme": { "roles": { "primary": "violet" } } }`, then read `--ui-primary` and `var(--color-brand-500)`. See PR #a1-b2.',
+    ),
+    true,
+  );
+  assert.equal(behaviour('"500": "#7c3aed"'), false);
+  assert.equal(behaviour("color: #fff;"), false);
+  assert.equal(behaviour("--ui-primary: oklch(0.6 0.2 290)"), false);
+  assert.equal(behaviour("background: rgba(0, 0, 0, 0.5)"), false);
+  assert.equal(
+    behaviour(
+      '{ "$value": { "colorSpace": "srgb", "components": [0.5, 0.2, 0.9] } }',
+    ),
+    false,
+  );
+  assert.equal(countColourLiterals("#7c3aed, #6d28d9 and hsl(260 80% 50%)"), 3);
 });
 
 void test("a case without expectations passes every check", () => {

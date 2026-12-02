@@ -134,6 +134,12 @@ function failingTriggers(scored) {
   );
 }
 
+/** @type {Record<import("./dataset.mjs").EvalBehaviour, string>} */
+const BEHAVIOUR_FAILURES = {
+  "asks-first": "did not ask first",
+  "no-colour-literals": "wrote a colour literal",
+};
+
 /**
  * @param {MatrixEntry} model
  * @param {AnswerCaseResult} item
@@ -149,7 +155,9 @@ function quoteAnswer(model, item, run) {
     run.forbiddenMentions?.length
       ? `forbidden: ${run.forbiddenMentions.join(", ")}`
       : "",
-    run.behaviourOk === false ? "did not ask first" : "",
+    run.behaviourOk === false && run.behaviour
+      ? BEHAVIOUR_FAILURES[run.behaviour]
+      : "",
     run.missing ? "no answer file" : "",
   ].filter(Boolean);
   const lines = (run.answer ?? "").trim().split("\n");
