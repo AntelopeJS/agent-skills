@@ -4,7 +4,7 @@ Releases of the `antelopejs` plugin for Claude Code and OpenAI Codex. The `@ante
 
 ## 0.15.0
 
-- `dms-mockup` keeps a brand wish made for a mockup in that mockup's design draft while the project's design edits are drafts (`design_get`'s `edits`): `design_get` and `design_update` name the mockup, the mockup's previews show the change, and the running dashboard keeps `design/` until the mockup is built. `dms-mockup-build` applies the draft as the first step of a build, with `design_update`'s `applyDraft`, asking the user a side for each value `design/` changed too. `dms-builder-mcp` describes `edits`, `mockup`, `applyDraft`, `discardDraft` and `keep`. Needs the DMS release that ships design drafts.
+- `dms-mockup` keeps a brand wish made for a mockup in that mockup's design draft while the project's design edits are drafts (`design_get`'s `edits`): `design_get` and `design_update` name the mockup, the mockup's previews show the change, and the running dashboard keeps `design/` until the mockup is built. `dms-mockup-build` applies the draft as the first step of a build, with `design_update`'s `applyDraft`. When `design/` changed a value the draft changed too, it asks the user which of the two to keep. `dms-builder-mcp` describes `edits`, `mockup`, `applyDraft`, `discardDraft` and `keep`. Needs the DMS release that ships design drafts.
 
 ## 0.14.0
 
