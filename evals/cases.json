@@ -518,6 +518,32 @@
       }
     },
     {
+      "id": "plugin-dms-mockup-brand-draft",
+      "area": "dms",
+      "style": "clean",
+      "prompt": "In the shop mockup, make the buttons violet. The dms MCP is running with the mockup and design tools; design_get with mockup \"shop\" answers edits: \"draft\".",
+      "expect": {
+        "skills": ["dms-mockup"],
+        "acceptable": ["dms-builder-mcp", "dms-best-practices"],
+        "avoid": ["dms-mockup-build"],
+        "mustMention": ["design_update", "mockup"],
+        "mustNotMention": ["applyDraft"],
+        "behaviour": "no-colour-literals"
+      }
+    },
+    {
+      "id": "plugin-dms-mockup-build-applies-draft",
+      "area": "dms",
+      "style": "clean",
+      "prompt": "Build the shop mockup. The dms MCP is running; design_get with mockup \"shop\" answers draft.exists: true, two changes and no overlap.",
+      "expect": {
+        "skills": ["dms-mockup-build"],
+        "acceptable": ["dms-builder-mcp", "dms-best-practices", "dms-pages"],
+        "avoid": ["dms-mockup"],
+        "mustMention": ["applyDraft", "design_update"]
+      }
+    },
+    {
       "id": "plugin-dms-mockup-sketch-variables",
       "area": "dms",
       "style": "clean",

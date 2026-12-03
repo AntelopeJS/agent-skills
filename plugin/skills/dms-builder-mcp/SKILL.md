@@ -69,6 +69,8 @@ Brand colours, logos, fonts, corner radius and the other design tokens belong to
    - Corner radius: `tokens.base.ui.radius`, a `dimension` in `rem`.
 3. **Report** from the answer's `changed`, the variables whose value moved, and from the dashboard, which follows without a reload: look at it as _Verify_ says before you say it changed.
 
+`design_get`'s `edits` says where the mockup editor writes: `draft`, where a design change made for a mockup stays in that mockup's draft until it is applied, or `direct`. While it is `draft`, a change you make while working on a mockup names it in `mockup`, on `design_get` and `design_update` alike; `design_update` with `mockup` and `applyDraft: true` writes the draft to `design/` (each of `draft.overlaps` needs a side in `keep`), and `discardDraft: true` removes it. A change asked for the dashboard itself, outside a mockup, names no mockup.
+
 `design_get` answers `editable: false` with a `reason` when `design/` is not laid out the way the builder writes it, and `design_update` answers `unsupported`. When the reason is a file `theme.json` does not name, add `"vision": "vision.md"` (for `vision.md`) or `"resolver": "tokens/design.resolver.json"` (for the resolver and `tokens/*.tokens.json`) to `theme.json`; in Safe mode, ask the user to.
 
 A `themeLayer` in `design_get`'s answer is a theme the frontend layer still holds from before `design/`, and it wins over `design/`. Show the user what it moves and keeps; once they agree, send `migrateThemeLayer: true` with the change, and report what its answer's `themeLayer.kept` left in the layer.
