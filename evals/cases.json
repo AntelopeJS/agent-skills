@@ -561,6 +561,17 @@
       }
     },
     {
+      "id": "plugin-dms-custom-block-composes-atoms",
+      "area": "dms",
+      "style": "clean",
+      "prompt": "Code mode. Build the custom block of the approved shop mockup: the user chose a custom block for the loyalty banner at the top of Customers, and its tier counts come from GET /api/loyalty/tiers ({ tiers: [{ name, customers }] }). Its sketch node is {\"type\": \"sketch\", \"options\": {\"html\": \"<div class=\\\"banner\\\"><div class=\\\"art\\\">Crown</div><div class=\\\"head\\\"><h3>Loyalty programme</h3><p>Customers by tier</p></div><ul class=\\\"tiers\\\"><li><span>Bronze</span><b data-fixture>1,102</b></li><li><span>Silver</span><b data-fixture>438</b></li><li><span>Gold</span><b data-fixture>147</b></li></ul><div class=\\\"bar\\\"><i class=\\\"b\\\" style=\\\"width:65%\\\"></i><i class=\\\"s\\\" style=\\\"width:26%\\\"></i><i class=\\\"g\\\" style=\\\"width:9%\\\"></i></div></div>\", \"css\": \".banner{display:flex;gap:16px;padding:16px;border:1px solid var(--ui-border);border-radius:var(--dms-radius-card)}.tiers{display:flex;gap:12px}.bar{display:flex;height:8px}.b{background:var(--dms-data-2)}.s{background:var(--dms-data-3)}.g{background:var(--dms-data-4)}\", \"caption\": \"Loyalty banner\"}}. Write the LoyaltyBanner Vue file.",
+      "expect": {
+        "skills": ["dms-mockup-build", "dms-best-practices"],
+        "acceptable": ["dms-pages", "dms-builder-mcp", "dms-mockup"],
+        "behaviour": "composes-atoms"
+      }
+    },
+    {
       "id": "plugin-dms-mockup-build-spec",
       "area": "dms",
       "style": "clean",

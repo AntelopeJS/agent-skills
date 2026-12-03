@@ -213,6 +213,38 @@ void test("reuses-by-name fails an answer that copies the tree to the other page
   );
 });
 
+void test("composes-atoms fails a Vue template of bespoke markup, one with a bare control or a colour, and one with fewer than three atoms", () => {
+  /** @type {EvalCase} */
+  const vue = {
+    ...CASE,
+    expect: { skills: ["dms-best-practices"], behaviour: "composes-atoms" },
+  };
+  const sfc = (/** @type {string} */ template) =>
+    `${fence}vue\n<script setup lang="ts">\nconst tiers = ref<string[]>([]);\n</script>\n<template>\n${template}\n</template>\n${fence}`;
+  const composed = `<DmsCardPanel title="Loyalty"><div class="grid"><DmsIconWell icon="i-ph-crown" tone="primary" /><DmsStatGroup :items="tiers" /></div><DmsMeterBar :segments="segments" legend /><template #footer><span>Updated today</span></template></DmsCardPanel>`;
+  const bespoke = `<DmsCardPanel><DmsIconWell icon="i-ph-crown" /><DmsMeterBar :segments="segments" /><div><div><h3>Loyalty</h3><p>Tiers</p></div><ul><li><span>Bronze</span><strong>1,102</strong></li></ul></div></DmsCardPanel>`;
+  const behaviour = (/** @type {string} */ answer) =>
+    checkAnswer(vue, answer).behaviourOk;
+
+  assert.equal(behaviour(sfc(composed)), true);
+  assert.equal(behaviour(sfc(bespoke)), false);
+  assert.equal(behaviour(sfc(composed.replace("<span>", "<button>"))), false);
+  assert.equal(
+    behaviour(sfc(composed.replace('class="grid"', 'style="color:#b08d57"'))),
+    false,
+  );
+  assert.equal(
+    behaviour(
+      sfc(`<DmsCardPanel><DmsStatGroup :items="tiers" /></DmsCardPanel>`),
+    ),
+    false,
+  );
+  assert.equal(
+    behaviour(`Use <DmsCardPanel>, <DmsStatGroup> and <DmsMeterBar> here.`),
+    false,
+  );
+});
+
 void test("a case without expectations passes every check", () => {
   const plain = { ...CASE, expect: { skills: ["dms-pages"] } };
 

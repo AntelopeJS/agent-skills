@@ -142,6 +142,8 @@ const BEHAVIOUR_FAILURES = {
   "composition-patch":
     "wrote no Composition node, a sketch node or a colour literal",
   "reuses-by-name": "placed no component by name, or copied a tree",
+  "composes-atoms":
+    "drew with fewer than three atoms, too much markup of its own, a bare control or a colour literal",
 };
 
 /**
