@@ -5,7 +5,7 @@ import { isRecord, isText } from "../../plugin/scripts/lib/values.mjs";
 
 /** @typedef {"framework" | "dms" | "dms-assistant" | "modules" | "install" | "verify"} EvalArea */
 /** @typedef {"clean" | "casual"} EvalStyle */
-/** @typedef {"asks-first" | "no-colour-literals" | "public-sketch-variables" | "composition-patch"} EvalBehaviour */
+/** @typedef {"asks-first" | "no-colour-literals" | "public-sketch-variables" | "composition-patch" | "reuses-by-name"} EvalBehaviour */
 
 /**
  * What a case checks. `skills` are the skills to load; `acceptable` ones cost
@@ -77,6 +77,8 @@ export const ORIGINS = ["docs-assistant"];
  * dms-mockup skill lists.
  * `composition-patch`: the code the answer writes adds a `Composition` node,
  * adds no `sketch` node and holds no colour value.
+ * `reuses-by-name`: the code the answer writes places a component by its
+ * name (`uses`) and copies no composition tree.
  * @type {EvalBehaviour[]}
  */
 export const BEHAVIOURS = [
@@ -84,6 +86,7 @@ export const BEHAVIOURS = [
   "no-colour-literals",
   "public-sketch-variables",
   "composition-patch",
+  "reuses-by-name",
 ];
 
 const ID_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;

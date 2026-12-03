@@ -141,6 +141,7 @@ const BEHAVIOUR_FAILURES = {
   "public-sketch-variables": "wrote a colour literal or an unlisted variable",
   "composition-patch":
     "wrote no Composition node, a sketch node or a colour literal",
+  "reuses-by-name": "placed no component by name, or copied a tree",
 };
 
 /**

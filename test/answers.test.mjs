@@ -190,6 +190,29 @@ void test("composition-patch fails an answer that names a Composition without wr
   );
 });
 
+void test("reuses-by-name fails an answer that copies the tree to the other page or writes no placement by name", () => {
+  /** @type {EvalCase} */
+  const reuse = {
+    ...CASE,
+    expect: { skills: ["dms-mockup"], behaviour: "reuses-by-name" },
+  };
+  const convert = `${fence}json\n{ "mockup": "shop", "path": "/pages/1/tree/0", "name": "loyalty-banner" }\n${fence}`;
+  const place = `${fence}json\n[{ "op": "add", "path": "/pages/0/tree/0", "value": { "type": "Composition", "options": { "uses": "loyalty-banner" } } }]\n${fence}`;
+  const copy = `${fence}json\n[{ "op": "add", "path": "/pages/0/tree/0", "value": { "type": "Composition", "options": { "tree": { "component": "DmsCardPanel" } } } }]\n${fence}`;
+  const behaviour = (/** @type {string} */ answer) =>
+    checkAnswer(reuse, answer).behaviourOk;
+
+  assert.equal(behaviour(`${convert}\n${place}`), true);
+  assert.equal(behaviour(copy), false);
+  assert.equal(behaviour(`${place}\n${copy}`), false);
+  assert.equal(
+    behaviour(
+      `Switch to Code mode and I will add "uses": "loyalty-banner" to the Dashboard.`,
+    ),
+    false,
+  );
+});
+
 void test("a case without expectations passes every check", () => {
   const plain = { ...CASE, expect: { skills: ["dms-pages"] } };
 

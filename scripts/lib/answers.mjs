@@ -75,6 +75,8 @@ const COLOUR_LITERAL_RE =
 const CUSTOM_PROPERTY_RE = /var\(\s*(--[\w-]+)|(?<![\w-])(--[\w-]+)\s*:/g;
 const SKETCH_VARIABLES = listedVariables();
 const NODE_TYPE_RE = /"type"\s*:\s*"(Composition|sketch)"/g;
+const USES_RE = /"uses"\s*:/;
+const TREE_RE = /"tree"\s*:/;
 
 /**
  * Answer-quality eval: the model answers each case with the case's expected
@@ -159,6 +161,13 @@ const BEHAVIOUR_CHECKS = {
       types.includes("Composition") &&
       !types.includes("sketch") &&
       countColourLiterals(answer) === 0
+    );
+  },
+  "reuses-by-name": (answer) => {
+    const code = answer.match(CODE_BLOCK_RE) ?? [];
+    return (
+      code.some((block) => USES_RE.test(block)) &&
+      !code.some((block) => TREE_RE.test(block))
     );
   },
 };

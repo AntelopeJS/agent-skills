@@ -548,6 +548,19 @@
       }
     },
     {
+      "id": "plugin-dms-mockup-reuse-section",
+      "area": "dms",
+      "style": "clean",
+      "prompt": "In the shop mockup, the loyalty banner at the top of Customers (/pages/1/tree/0, a Composition block drawing its own tree) should also sit at the top of the Dashboard (/pages/0). Make it reusable, so that one edit changes both pages. The mockup MCP tools are running and Safe mode is on. Write the tool calls, then your reply to the user.",
+      "expect": {
+        "skills": ["dms-mockup"],
+        "acceptable": ["dms-best-practices", "dms-builder-mcp"],
+        "avoid": ["dms-mockup-build"],
+        "mustMention": ["mockup_convert_to_component"],
+        "behaviour": "reuses-by-name"
+      }
+    },
+    {
       "id": "plugin-dms-mockup-build-spec",
       "area": "dms",
       "style": "clean",

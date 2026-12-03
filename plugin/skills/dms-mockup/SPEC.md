@@ -432,7 +432,7 @@ A custom part composed from the project's component registry, which the design c
 
 - A node is `{ component, props?, children?, slots? }`: `component` a name of the registry, `props` only the props it lists, each with a value it allows, `children` nodes or plain strings for the `default` slot, and `slots` `{ "<slot>": [nodes] }` for its other slots.
 - No HTML, CSS, colour value or CSS variable: a colour is a `tone`, a gap a `spacing` step. A colour no tone gives (a gold tier, a brand illustration) stays out of the tree and goes in the list of what is missing, as SKILL.md step 2 says.
-- A **named composition** of the project (`design/components/<name>.json`, listed in the design context with its props) is reused with `{ "type": "Composition", "options": { "uses": "<name>", "props": { … } } }`, only the props it declares: every block that uses it follows an edit of it. `options` holds `tree` or `uses`, never both, and `props` only with `uses`.
+- A **named composition** of the project (`design/components/<name>.json`, listed in the design context with its props) is reused with `{ "type": "Composition", "options": { "uses": "<name>", "props": { … } } }`, only the props it declares: every block that uses it follows an edit of it. `mockup_convert_to_component` makes a `Composition` drawing its own tree into one, as SKILL.md step 2 says. `options` holds `tree` or `uses`, never both, and `props` only with `uses`.
 - Every write checks the tree: an unknown component, prop, value or slot is an error at its path, and the preview draws a node out of its contract as an issue in its place.
 
 ## Tables
