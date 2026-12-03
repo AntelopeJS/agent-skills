@@ -101,6 +101,7 @@ A custom block is composed from the component registry the design context lists 
 - **Theme values only.** No hex, `rgb()` or `hsl()` colour, and no text size, radius or shadow of your own: a colour is an atom's `tone`, a gap its `spacing` step, and your own markup reads the public variables (**dms-mockup** _Sketch variables_).
 - **No raw control.** A Nuxt UI or DMS control, never a bare `<button>`, `<input>`, `<select>` or `<textarea>`.
 - **Lint it.** Run the project's lint on the file after writing it: the frontend layer's ESLint config carries the DMS design-system rules. Fix every finding before you call the block built.
+- **Link it to its mockup.** A block built for a mockup `Composition` is linked to it with `mockup_link_component`, as **dms-mockup-build** _`Composition`_ says.
 
 ## Design-fidelity protocol
 

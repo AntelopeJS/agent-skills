@@ -572,6 +572,18 @@
       }
     },
     {
+      "id": "plugin-dms-mockup-build-links-composition",
+      "area": "dms",
+      "style": "clean",
+      "prompt": "Code mode. In the approved shop mockup, the loyalty banner at the top of Customers is a Composition block (/pages/1/tree/0) whose Bronze, Silver and Gold counts must come from GET /api/loyalty/tiers ({ tiers: [{ name, customers }] }), so a Composition cannot build it. Build it as the custom block LoyaltyBanner on the real Customers page and keep the mockup in step with it. Write the Vue file and the tool calls.",
+      "expect": {
+        "skills": ["dms-mockup-build", "dms-best-practices"],
+        "acceptable": ["dms-pages", "dms-builder-mcp", "dms-mockup"],
+        "mustMention": ["mockup_link_component"],
+        "behaviour": "composes-atoms"
+      }
+    },
+    {
       "id": "plugin-dms-mockup-build-spec",
       "area": "dms",
       "style": "clean",
