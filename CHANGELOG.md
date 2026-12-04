@@ -2,6 +2,12 @@
 
 Releases of the `antelopejs` plugin for Claude Code and OpenAI Codex. The `@antelopejs/agent-skills` npm package has its own releases, tagged `agent-skills-v<version>`.
 
+## 0.17.0
+
+- `dms-mockup` triggers on a theming wish for a mockup in progress: rounder corners, a font, a shadow or a palette. `dms-builder-mcp`, which triggers on every theming request, now holds the mockup rule too. A wish made while the user works on a mockup calls `design_get` with `mockup` first, writes the spec first on `not_found`, keeps the change in the mockup's draft while `edits` is `draft`, and lists the wish for the build without `design_update`. `dms-mockup` names the font token (`tokens.base.font.sans`) and the radius token (`tokens.base.ui.radius`) a brand wish changes.
+- The design-values rule of `dms-best-practices`, `dms-pages` and `dms-page-design` matches what the design system holds. A shadow is a token of the elevation scale (`shadow.xs` to `shadow.xl`) or `dms.shadow-card`, `dms.shadow-pop`, `dms.shadow-modal` or `dms.shadow-cmdk`, in the light and dark tokens. A softer one points the token at another step with an alias such as `{shadow.xs}`. Spacing has no token: the space between blocks is the `gap` of a `Grid` or the `spacing` of an `HStack` or `VStack`. A value with neither a token nor a block option is reported to the user, never written as a class or stylesheet value. `dms-builder-mcp` _Design system_ has the same shadow and spacing recipe, and `dms-mockup` says a spacing wish is a block option and a sketch writes its gaps in `rem`.
+- The trigger eval adds two cases, rounder corners and a font on a mockup. The plain font and radius case avoids `dms-mockup`. The code-path design case must mention `shadow-card`, an alias and `gap`, and fails an answer that writes `shadow-sm`.
+
 ## 0.16.0
 
 - `dms-best-practices`, `dms-pages` and `dms-page-design` have one more rule: a colour, font, corner radius, spacing or shadow the user asks for changes in `design/`, through the `design_*` tools or by editing `design/` without the builder MCP, with or without a mockup. It never goes into a class, the frontend layer's `app.config.ts` or a stylesheet. A tone a block option names, such as a badge's `success`, stays a block option. The three skills now trigger on these requests too.

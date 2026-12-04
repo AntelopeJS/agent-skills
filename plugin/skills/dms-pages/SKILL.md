@@ -17,7 +17,13 @@ This skill ships with the `antelopejs` plugin, not with the project's DMS. The p
 
 ## Design values
 
-A colour, font, corner radius, spacing or shadow the user asks for is a token of the project's design system in `design/`, with or without a mockup. Change it with the `design_*` tools as **dms-builder-mcp** _Design system_ says, or in `design/` as `docs/extending-the-dashboard/theming-and-branding` says when the builder MCP does not answer. Never write it as a class on a block, in the frontend layer's `app.config.ts` or in a stylesheet. A tone a block option names (a badge's `success`, a date's `pastTone`) picks a theme colour and stays a block option.
+A colour, font, corner radius or shadow the user asks for is a token of the project's design system in `design/`, with or without a mockup. Change it with the `design_*` tools as **dms-builder-mcp** _Design system_ says, or in `design/` as `docs/extending-the-dashboard/theming-and-branding` says when the builder MCP does not answer.
+
+- **A shadow** is a token of the elevation scale, `shadow.xs` to `shadow.xl`, or `dms.shadow-card` (cards), `dms.shadow-pop` (menus, popovers, toasts), `dms.shadow-modal` (modals and drawers) or `dms.shadow-cmdk` (the command palette). A softer or stronger shadow points the token at another step of the scale, in `design/tokens/light.tokens.json` and `design/tokens/dark.tokens.json` alike: `{ "dms": { "shadow-card": { "$value": "{shadow.xs}" } } }`. Write no shadow value of your own.
+- **Spacing** has no token. The space between blocks is the `gap` of a `Grid` (`Grid({ gap: "1.5rem" })`) or the `spacing` of an `HStack` or `VStack`. Inside a custom block it is an atom's `spacing` step.
+- **No token and no option** holds the value asked for (a card's inner padding, say): tell the user the design system has none.
+
+Never write any of these values as a class, in the frontend layer's `app.config.ts` or in a stylesheet. A tone a block option names (a badge's `success`, a date's `pastTone`) picks a theme colour and stays a block option.
 
 ## Declaring a page
 

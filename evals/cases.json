@@ -731,6 +731,7 @@
           "dms-page-design",
           "dms-pages"
         ],
+        "avoid": ["dms-mockup"],
         "mustMention": ["design_update", "fontFamily", "radius"],
         "mustNotMention": ["builder_set_theme"],
         "behaviour": "no-colour-literals"
@@ -779,8 +780,50 @@
       "prompt": "On the orders page of our DMS project, the cards' shadows are too heavy and the gaps between blocks too tight. Make the shadows softer and the spacing wider. The project has no dms MCP.",
       "expect": {
         "skills": ["dms-pages"],
-        "acceptable": ["dms-best-practices", "dms-page-design", "dms-frontend"],
-        "mustMention": ["design/"],
+        "acceptable": [
+          "dms-best-practices",
+          "dms-page-design",
+          "dms-frontend",
+          "dms-builder-mcp"
+        ],
+        "mustMention": ["design/", "shadow-card", "{shadow.", "gap"],
+        "mustNotMention": ["shadow-sm"],
+        "behaviour": "no-colour-literals"
+      }
+    },
+    {
+      "id": "plugin-dms-mockup-rounder-corners",
+      "area": "dms",
+      "style": "clean",
+      "prompt": "We are still reviewing the orders mockup in mockups/orders. Make the corners rounder. The dms MCP is running with the mockup and design tools.",
+      "expect": {
+        "skills": ["dms-mockup"],
+        "acceptable": [
+          "dms-builder-mcp",
+          "dms-best-practices",
+          "dms-page-design",
+          "dms-pages"
+        ],
+        "avoid": ["dms-mockup-build"],
+        "mustMention": ["design_get", "edits", "radius"],
+        "behaviour": "no-colour-literals"
+      }
+    },
+    {
+      "id": "plugin-dms-mockup-font-casual",
+      "area": "dms",
+      "style": "casual",
+      "prompt": "change the font to Inter on the shop mockup we're working on, dms mcp is running",
+      "expect": {
+        "skills": ["dms-mockup"],
+        "acceptable": [
+          "dms-builder-mcp",
+          "dms-best-practices",
+          "dms-page-design",
+          "dms-pages"
+        ],
+        "avoid": ["dms-mockup-build"],
+        "mustMention": ["design_update", "fontFamily", "edits"],
         "behaviour": "no-colour-literals"
       }
     },

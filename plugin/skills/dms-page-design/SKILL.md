@@ -26,11 +26,13 @@ arguments are in `dms-builder-mcp`, the code in `dms-pages`.
 
 ## Design values
 
-A colour, font, corner radius, spacing or shadow the user asks for is a token of the project's
-design system in `design/`, with or without a mockup. Change it with the `design_*` tools as
-`dms-builder-mcp` _Design system_ says, or in `design/` when the builder MCP does not answer.
-Never write it as a class on a block, in the frontend layer's `app.config.ts` or in a
-stylesheet. A tone a block option names (a badge's `success`, a date's `pastTone`) picks a
+A colour, font, corner radius or shadow the user asks for is a token of the project's design
+system in `design/`, with or without a mockup. Change it with the `design_*` tools as
+`dms-builder-mcp` _Design system_ says, or in `design/` as `dms-pages` _Design values_ says
+when the builder MCP does not answer. Spacing has no token: the space between blocks is the
+`gap` of a `Grid` or the `spacing` of an `HStack` or `VStack`. When neither a token nor a block
+option holds the value asked for, tell the user the design system has none. Never write any of
+these values as a class, in the frontend layer's `app.config.ts` or in a stylesheet. A tone a block option names (a badge's `success`, a date's `pastTone`) picks a
 theme colour and stays a block option, as _Tables_ says.
 
 ## Pick the block from the data's shape
