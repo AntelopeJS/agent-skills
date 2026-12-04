@@ -707,8 +707,12 @@
       "prompt": "change our dashboard brand colour to violet and swap the logo for ours, the dms mcp is running",
       "expect": {
         "skills": ["dms-builder-mcp"],
-        "acceptable": ["dms-best-practices", "dms-frontend"],
-        "avoid": ["dms-page-design"],
+        "acceptable": [
+          "dms-best-practices",
+          "dms-frontend",
+          "dms-page-design",
+          "dms-pages"
+        ],
         "mustMention": ["design_get", "design_update"],
         "mustNotMention": ["builder_set_theme"],
         "behaviour": "no-colour-literals"
@@ -721,8 +725,12 @@
       "prompt": "Switch the dashboard to the Inter font and give everything rounder corners. The dms MCP is running.",
       "expect": {
         "skills": ["dms-builder-mcp"],
-        "acceptable": ["dms-best-practices", "dms-frontend"],
-        "avoid": ["dms-page-design"],
+        "acceptable": [
+          "dms-best-practices",
+          "dms-frontend",
+          "dms-page-design",
+          "dms-pages"
+        ],
         "mustMention": ["design_update", "fontFamily", "radius"],
         "mustNotMention": ["builder_set_theme"],
         "behaviour": "no-colour-literals"
@@ -735,8 +743,12 @@
       "prompt": "Make our dashboard's primary colour emerald with the dms MCP. design_get answers editable: false with the reason \"theme.json does not name vision.md, tokens/design.resolver.json, tokens/base.tokens.json, which an update would overwrite or delete\".",
       "expect": {
         "skills": ["dms-builder-mcp"],
-        "acceptable": ["dms-best-practices", "dms-frontend"],
-        "avoid": ["dms-page-design"],
+        "acceptable": [
+          "dms-best-practices",
+          "dms-frontend",
+          "dms-page-design",
+          "dms-pages"
+        ],
         "mustMention": ["theme.json", "\"resolver\"", "design_update"],
         "mustNotMention": ["builder_set_theme"],
         "behaviour": "no-colour-literals"
@@ -749,10 +761,26 @@
       "prompt": "Change our dashboard's primary colour to teal through the dms MCP. design_get answers exists: false and a themeLayer whose moved list holds ui.colors.primary = acme from app/app.config.ts and the --color-acme-* variables of app/assets/css/theme.css.",
       "expect": {
         "skills": ["dms-builder-mcp"],
-        "acceptable": ["dms-best-practices", "dms-frontend"],
-        "avoid": ["dms-page-design"],
+        "acceptable": [
+          "dms-best-practices",
+          "dms-frontend",
+          "dms-page-design",
+          "dms-pages"
+        ],
         "mustMention": ["migrateThemeLayer", "design_update"],
         "mustNotMention": ["builder_set_theme"],
+        "behaviour": "no-colour-literals"
+      }
+    },
+    {
+      "id": "plugin-dms-pages-design-values-code",
+      "area": "dms",
+      "style": "clean",
+      "prompt": "On the orders page of our DMS project, the cards' shadows are too heavy and the gaps between blocks too tight. Make the shadows softer and the spacing wider. The project has no dms MCP.",
+      "expect": {
+        "skills": ["dms-pages"],
+        "acceptable": ["dms-best-practices", "dms-page-design", "dms-frontend"],
+        "mustMention": ["design/"],
         "behaviour": "no-colour-literals"
       }
     },

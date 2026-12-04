@@ -1,6 +1,6 @@
 ---
 name: dms-page-design
-description: Designs AntelopeJS DMS pages that show data. Use when building or changing an analytics, stats or dashboard page or a table page, choosing a chart or a KPI for some data, picking a page's period, naming a page and its icon, grouping an app's pages into menu sections, giving a list its details view and forms, linking pages together, or deciding how a table displays (badges, prices, relation labels, status tabs, saved views, kanban, cards, footer totals, KPI cards above the table).
+description: Designs AntelopeJS DMS pages that show data. Use when building or changing an analytics, stats or dashboard page or a table page, choosing a chart or a KPI for some data, picking a page's period, naming a page and its icon, grouping an app's pages into menu sections, giving a list its details view and forms, linking pages together, or deciding how a table displays (badges, prices, relation labels, status tabs, saved views, kanban, cards, footer totals, KPI cards above the table), or when the user asks to change a colour, font, corner radius, spacing or shadow on a page.
 ---
 
 # Designing data pages
@@ -23,6 +23,15 @@ arguments are in `dms-builder-mcp`, the code in `dms-pages`.
   features are `TableView` options. There is no preview call: before you write a block, call
   its route for the default period and check only whether it answers no rows, zeros or an
   error, as _Build a page in one call_ checks a preview's status. Open each page in the browser at the end.
+
+## Design values
+
+A colour, font, corner radius, spacing or shadow the user asks for is a token of the project's
+design system in `design/`, with or without a mockup. Change it with the `design_*` tools as
+`dms-builder-mcp` _Design system_ says, or in `design/` when the builder MCP does not answer.
+Never write it as a class on a block, in the frontend layer's `app.config.ts` or in a
+stylesheet. A tone a block option names (a badge's `success`, a date's `pastTone`) picks a
+theme colour and stays a block option, as _Tables_ says.
 
 ## Pick the block from the data's shape
 
