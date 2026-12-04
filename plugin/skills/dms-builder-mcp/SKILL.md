@@ -1,6 +1,6 @@
 ---
 name: dms-builder-mcp
-description: Drives the AntelopeJS DMS builder MCP tools (builder_catalog, builder_add_block, builder_compose_page, …), whose typechecked operations change a project's pages, and detects whether the project has them. Use when adding, configuring, moving or removing DMS blocks, pages or categories through the builder, changing the dashboard's brand colours, logo or theme, when Safe mode is on, or when a builder tool answers an error.
+description: Drives the AntelopeJS DMS builder MCP tools (builder_catalog, builder_add_block, builder_compose_page, …), whose typechecked operations change a project's pages, and detects whether the project has them. Use when adding, configuring, moving or removing DMS blocks, pages or categories through the builder, changing the dashboard's brand colours, logo or theme, when MCP mode is on, or when a builder tool answers an error.
 ---
 
 # Building DMS pages through the builder MCP
@@ -17,7 +17,7 @@ Settle these three before the first edit. They decide every later branch.
    - The project's `.mcp.json` names a `dms` server, but the tools are absent: the DMS writes that entry under `ajs project dev`, and the tools answer only while it runs. Ask the user to start `ajs project dev`, then to reload the MCP servers (`/mcp` in Claude Code).
    - Codex reads its MCP servers from its `config.toml`, never from `.mcp.json`: the user declares `[mcp_servers.dms]` there, with the absolute path of the project's `node_modules/.cache/dms/mcp-bridge.cjs`, as https://dms.antelopejs.com/docs/ai-and-claude-code/mcp-server shows, then restarts Codex.
    - No such entry, or the user wants to go on without the dev server: **code path**. Edit the TypeScript yourself with **dms-pages**, then verify as _Verify_ below says.
-2. **Safe mode.** It is `mcp.access: "safe"` in the dms config; the default, `"full"`, is what a plain harness gets, and the dms-assistant chat runs safe. In Safe mode the DMS MCP refuses its project tools (`builder_configure_project`, `builder_delete_resource`). The server cannot stop your harness from editing files, so the rule is yours to hold: write only through the builder tools, never by a file edit. A step they cannot do (_Errors_ below) goes to the user.
+2. **MCP mode.** It is `mcp.access: "safe"` in the dms config; the default, `"full"`, is what a plain harness gets, and the dms-assistant chat runs it. In MCP mode the DMS MCP refuses its project tools (`builder_configure_project`, `builder_delete_resource`). The server cannot stop your harness from editing files, so the rule is yours to hold: write only through the builder tools, never by a file edit. A step they cannot do (_Errors_ below) goes to the user.
 3. **The asking tool.** In the dms-assistant chat, `ask_user` asks the user a closed question. Elsewhere, use your harness's own question tool (`AskUserQuestion` in Claude Code), or ask one closed question in chat.
 
 ## Addressing
@@ -30,9 +30,9 @@ Settle these three before the first edit. They decide every later branch.
 
 ## DataType, component and reference values
 
-- A config field the catalog marks `x-dataType` (a Form field's `type`, a TableView column `type`, a resource field's `dataType`) takes a **DataType value** `{ $dataType: "<id>", config: {…} }`, an id from `builder_catalog`'s `dataTypes`. Pass no raw `$expr`: Safe mode refuses it.
+- A config field the catalog marks `x-dataType` (a Form field's `type`, a TableView column `type`, a resource field's `dataType`) takes a **DataType value** `{ $dataType: "<id>", config: {…} }`, an id from `builder_catalog`'s `dataTypes`. Pass no raw `$expr`: MCP mode refuses it.
 - A config field marked `x-component` holds a nested block (a ChartCard's `chart`): pass `{ $block: { type: "<type>", config: {…} } }` with a `type` from `builder_catalog`.
-- A builder-generated resource class named inside config (a relation column's `dataApiController`) takes a **reference value** `{ $ref: { resource: "<ref>", as?: "dataApi" | "table" | "model" } }` (default `dataApi`). The resource must exist. `$ref` is validated and allowed in Safe mode.
+- A builder-generated resource class named inside config (a relation column's `dataApiController`) takes a **reference value** `{ $ref: { resource: "<ref>", as?: "dataApi" | "table" | "model" } }` (default `dataApi`). The resource must exist. `$ref` is validated and allowed in MCP mode.
 
 ## Workflow
 
@@ -54,11 +54,11 @@ A **query** is a derived-data endpoint on a page: an aggregate or one point per 
 
 A KPI that is a share or a rate (a ratio of two counts or two sums: utilisation rate, conversion rate) uses the `ratio` template, never one of its two sides: `params: { numerator: { op: "count", where: [...] }, denominator: { op: "count" } }`, `response: "value"`, and `valueFormat: "percent"` on the `KpiCard`. It answers in percent (25 for a quarter), which that format divides by 100; a zero denominator leaves the value out and the card shows its empty state. `compare: true` works with it. Utilisation rate = bikes rented / bikes: `{ "page": "/dashboard", "name": "utilisationRate", "resource": "bike", "template": "ratio", "params": { "numerator": { "op": "count", "where": [{ "field": "status", "op": "eq", "value": "rented" }] }, "denominator": { "op": "count" } }, "response": "value" }`. In code the model method returns `percentOf(numeratorQuery, denominatorQuery)` from `@antelopejs/interface-dms/base/query-response`.
 
-Fields take per-column presentation (`display`, `group`, `isVisible`, `size`, `cellWrap`, `description`) and `builder_configure_column_groups` writes form groups, in Safe mode too: see REFERENCE.md _Column presentation_. [REFERENCE.md](REFERENCE.md) has the resource and query workflows, field rules, `$param` binding and opaque queries.
+Fields take per-column presentation (`display`, `group`, `isVisible`, `size`, `cellWrap`, `description`) and `builder_configure_column_groups` writes form groups, in MCP mode too: see REFERENCE.md _Column presentation_. [REFERENCE.md](REFERENCE.md) has the resource and query workflows, field rules, `$param` binding and opaque queries.
 
 ## Theme and branding
 
-Brand colours, logos and the other design tokens belong to the theme, never to a page's blocks. `builder_get_theme` reads it; `builder_set_theme` changes it; `builder_create_theme_layer` first makes the frontend layer that holds it when the project has none. All three work in Safe mode. Read the theme before you set it, and change only what the user asked.
+Brand colours, logos and the other design tokens belong to the theme, never to a page's blocks. `builder_get_theme` reads it; `builder_set_theme` changes it; `builder_create_theme_layer` first makes the frontend layer that holds it when the project has none. All three work in MCP mode. Read the theme before you set it, and change only what the user asked.
 
 On the code path, edit the theme yourself in the `app/app.config.ts` of the project's frontend layer: `branding.logo` for the logos (files in the layer's `public/`), `ui.colors` for the palette (`primary: "violet"`, or a brand palette declared in a stylesheet of the layer), as https://dms.antelopejs.com/docs/extending-the-dashboard/theming-and-branding says.
 
@@ -69,7 +69,7 @@ On the code path, edit the theme yourself in the `app/app.config.ts` of the proj
 - `invalid_config`, `duplicate_name`, `not_found`: fix the input. A value refused as not one of an enum's allowed values (the error lists them): pick the closest allowed value yourself, send it and mention the substitution in your reply (a badge tone `pink` becomes `warning`); ask the user only when none is close.
 - `stale`: the page changed under you; read it again with `builder_page_structure` and retry.
 - `builder_unavailable`, `request_failed`: the builder engine is unreachable or does not implement the operation (`HTTP 400` means `unknown_op`). Explain the limitation; retry nothing.
-- `opaque_target`, `unsupported`: the builder cannot make this change. Without Safe mode, make it in code with **dms-pages**, then call `builder_refresh` (scoped to the page): it clears the builder's caches, so it reads the file again. In Safe mode, ask the user whether to turn Safe mode off for that one step; never force it.
+- `opaque_target`, `unsupported`: the builder cannot make this change. Without MCP mode, make it in code with **dms-pages**, then call `builder_refresh` (scoped to the page): it clears the builder's caches, so it reads the file again. In MCP mode, ask the user whether to turn MCP mode off for that one step; never force it.
 
 ## Guardrails
 

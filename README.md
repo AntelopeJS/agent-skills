@@ -77,7 +77,7 @@ npx -y github:AntelopeJS/agent-skills sync
 | Skill  | `antelopejs:sync-skills`                | Sync those skills now                                                                            |
 | Skill  | `antelopejs:dms-best-practices`         | The rules of a DMS page: blocks only, custom for the missing block, design fidelity              |
 | Skill  | `antelopejs:dms-pages`                  | Declare pages and compose blocks in TypeScript                                                   |
-| Skill  | `antelopejs:dms-builder-mcp`            | Build pages through the DMS builder MCP tools, Safe mode included                                |
+| Skill  | `antelopejs:dms-builder-mcp`            | Build pages through the DMS builder MCP tools, MCP mode included                                 |
 | Skill  | `antelopejs:dms-page-design`            | Choose the charts, KPIs, period, names and table features of a data page                         |
 | Skill  | `antelopejs:dms-external-database`      | Connect a client's existing database and generate its pages and dashboard                        |
 | Skill  | `antelopejs:dms-mockup`                 | Interview, then mock up an app in `mockups/<name>/spec.json` and iterate on annotations          |
@@ -88,7 +88,7 @@ npx -y github:AntelopeJS/agent-skills sync
 
 Invoke the plugin's skills as `/antelopejs:<name>` in Claude Code and `$antelopejs:<name>` in Codex; both tools also pick them on their own when a request matches. They take their arguments from the request and reach the plugin's scripts relative to their own directory, so the same files serve both tools.
 
-The DMS workflow skills work in any DMS project, with no module to install. Each one checks what the project has: the DMS builder MCP (served under `ajs project dev`), Safe mode, and the dms-assistant chat, and falls back to code edits or plain questions when one is missing. A module's own API skill still ships with the module and is synced. The `eval-skills` skill that runs the model-backed evals lives in this repository (`.agents/skills/eval-skills`), not in the plugin: run it from a checkout of AntelopeJS/agent-skills. The framework skills — `antelopejs` (mental model and router), `ajs-cli`, `ajs-consume-interface` and `ajs-author-interface` — ship with `@antelopejs/core` and are synced like any package skill, as `core--<skill>`. They follow the core version the project installs.
+The DMS workflow skills work in any DMS project, with no module to install. Each one checks what the project has: the DMS builder MCP (served under `ajs project dev`), MCP mode, and the dms-assistant chat, and falls back to code edits or plain questions when one is missing. A module's own API skill still ships with the module and is synced. The `eval-skills` skill that runs the model-backed evals lives in this repository (`.agents/skills/eval-skills`), not in the plugin: run it from a checkout of AntelopeJS/agent-skills. The framework skills — `antelopejs` (mental model and router), `ajs-cli`, `ajs-consume-interface` and `ajs-author-interface` — ship with `@antelopejs/core` and are synced like any package skill, as `core--<skill>`. They follow the core version the project installs.
 
 > **Release dependency.** `@antelopejs/core` ships these skills from its first release after 1.15.2. With an older core, a project has no framework skills until it upgrades `@antelopejs/core`; plugin versions before 0.3.0 still bundled them.
 
