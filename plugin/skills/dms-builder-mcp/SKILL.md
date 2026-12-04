@@ -1,6 +1,6 @@
 ---
 name: dms-builder-mcp
-description: Drives the AntelopeJS DMS builder MCP tools (builder_catalog, builder_add_block, builder_compose_page, …), whose typechecked operations change a project's pages, and detects whether the project has them. Use when adding, configuring, moving or removing DMS blocks, pages or categories through the builder, changing the dashboard's brand colours, logo or theme, when Safe mode is on, or when a builder tool answers an error.
+description: Drives the AntelopeJS DMS builder MCP tools (builder_catalog, builder_add_block, builder_compose_page, …), whose typechecked operations change a project's pages, and detects whether the project has them. Use when adding, configuring, moving or removing DMS blocks, pages or categories through the builder, changing the dashboard's brand colours, logo, fonts, corner radius or design system, when Safe mode is on, or when a builder tool answers an error.
 ---
 
 # Building DMS pages through the builder MCP
@@ -56,11 +56,24 @@ A KPI that is a share or a rate (a ratio of two counts or two sums: utilisation 
 
 Fields take per-column presentation (`display`, `group`, `isVisible`, `size`, `cellWrap`, `description`) and `builder_configure_column_groups` writes form groups, in Safe mode too: see REFERENCE.md _Column presentation_. [REFERENCE.md](REFERENCE.md) has the resource and query workflows, field rules, `$param` binding and opaque queries.
 
-## Theme and branding
+## Design system
 
-Brand colours, logos and the other design tokens belong to the theme, never to a page's blocks. `builder_get_theme` reads it; `builder_set_theme` changes it; `builder_create_theme_layer` first makes the frontend layer that holds it when the project has none. All three work in Safe mode. Read the theme before you set it, and change only what the user asked.
+Brand colours, logos, fonts, corner radius and the other design tokens belong to the project's design system in `design/`, never to a page's blocks, a component's CSS or the frontend layer's `app.config.ts`. A request for one of them goes through `design_get` and `design_update` only, in Safe mode too. Write no colour the user did not give: a colour they name is a palette name, a colour they give anchors its palette.
 
-On the code path, edit the theme yourself in the `app/app.config.ts` of the project's frontend layer: `branding.logo` for the logos (files in the layer's `public/`), `ui.colors` for the palette (`primary: "violet"`, or a brand palette declared in a stylesheet of the layer), as https://dms.antelopejs.com/docs/extending-the-dashboard/theming-and-branding says.
+1. **Read** with `design_get`, naming in `variables` those you will change (`--ui-radius`, `--font-sans`). Pass its `version` back as `expectedVersion`.
+2. **Change** only what the user asked, in one `design_update` whose `action` is the request in a few words:
+   - A colour by name: `theme.roles.primary: "violet"`, a Tailwind palette. Never write out its shades.
+   - An exact brand colour the user gives as a value: `color` tokens `color.brand.50` to `color.brand.950` in `tokens.base`, the user's value at the step nearest its lightness and the others lighter and darker in its hue, and `theme.roles.primary: "brand"`.
+   - A logo: the user's file in `uploads`, one per slot (`default`, `collapsed`, `favicon`, `email`) and mode.
+   - A font: `tokens.base.font.sans`, a `fontFamily` token, the family first. Prefer a family the builder hosts: it downloads its files.
+   - Corner radius: `tokens.base.ui.radius`, a `dimension` in `rem`.
+3. **Report** from the answer's `changed`, the variables whose value moved, and from the dashboard, which follows without a reload: look at it as _Verify_ says before you say it changed.
+
+`design_get` answers `editable: false` with a `reason` when `design/` is not laid out the way the builder writes it, and `design_update` answers `unsupported`. When the reason is a file `theme.json` does not name, add `"vision": "vision.md"` (for `vision.md`) or `"resolver": "tokens/design.resolver.json"` (for the resolver and `tokens/*.tokens.json`) to `theme.json`; in Safe mode, ask the user to.
+
+A `themeLayer` in `design_get`'s answer is a theme the frontend layer still holds from before `design/`, and it wins over `design/`. Show the user what it moves and keeps; once they agree, send `migrateThemeLayer: true` with the change, and report what its answer's `themeLayer.kept` left in the layer.
+
+`builder_create_frontend_layer` makes a frontend layer for the project's own Vue code; the design system needs none. On the code path, edit `design/` as https://dms.antelopejs.com/docs/extending-the-dashboard/theming-and-branding says.
 
 ## Errors
 

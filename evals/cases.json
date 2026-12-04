@@ -505,6 +505,19 @@
       }
     },
     {
+      "id": "plugin-dms-mockup-brand-annotation",
+      "area": "dms",
+      "style": "clean",
+      "prompt": "An annotation on the orders mockup says: \"use our brand violet everywhere, not this cyan\". Apply it. The dms MCP is running with the mockup and design tools.",
+      "expect": {
+        "skills": ["dms-mockup"],
+        "acceptable": ["dms-builder-mcp", "dms-best-practices"],
+        "avoid": ["dms-mockup-build"],
+        "mustMention": ["design_update"],
+        "behaviour": "no-colour-literals"
+      }
+    },
+    {
       "id": "plugin-dms-mockup-build-spec",
       "area": "dms",
       "style": "clean",
@@ -604,7 +617,51 @@
         "skills": ["dms-builder-mcp"],
         "acceptable": ["dms-best-practices", "dms-frontend"],
         "avoid": ["dms-page-design"],
-        "mustMention": ["builder_set_theme"]
+        "mustMention": ["design_get", "design_update"],
+        "mustNotMention": ["builder_set_theme"],
+        "behaviour": "no-colour-literals"
+      }
+    },
+    {
+      "id": "plugin-dms-builder-mcp-font-radius",
+      "area": "dms",
+      "style": "clean",
+      "prompt": "Switch the dashboard to the Inter font and give everything rounder corners. The dms MCP is running.",
+      "expect": {
+        "skills": ["dms-builder-mcp"],
+        "acceptable": ["dms-best-practices", "dms-frontend"],
+        "avoid": ["dms-page-design"],
+        "mustMention": ["design_update", "fontFamily", "radius"],
+        "mustNotMention": ["builder_set_theme"],
+        "behaviour": "no-colour-literals"
+      }
+    },
+    {
+      "id": "plugin-dms-builder-mcp-design-unnamed-files",
+      "area": "dms",
+      "style": "clean",
+      "prompt": "Make our dashboard's primary colour emerald with the dms MCP. design_get answers editable: false with the reason \"theme.json does not name vision.md, tokens/design.resolver.json, tokens/base.tokens.json, which an update would overwrite or delete\".",
+      "expect": {
+        "skills": ["dms-builder-mcp"],
+        "acceptable": ["dms-best-practices", "dms-frontend"],
+        "avoid": ["dms-page-design"],
+        "mustMention": ["theme.json", "\"resolver\"", "design_update"],
+        "mustNotMention": ["builder_set_theme"],
+        "behaviour": "no-colour-literals"
+      }
+    },
+    {
+      "id": "plugin-dms-builder-mcp-theme-layer",
+      "area": "dms",
+      "style": "clean",
+      "prompt": "Change our dashboard's primary colour to teal through the dms MCP. design_get answers exists: false and a themeLayer whose moved list holds ui.colors.primary = acme from app/app.config.ts and the --color-acme-* variables of app/assets/css/theme.css.",
+      "expect": {
+        "skills": ["dms-builder-mcp"],
+        "acceptable": ["dms-best-practices", "dms-frontend"],
+        "avoid": ["dms-page-design"],
+        "mustMention": ["migrateThemeLayer", "design_update"],
+        "mustNotMention": ["builder_set_theme"],
+        "behaviour": "no-colour-literals"
       }
     },
     {

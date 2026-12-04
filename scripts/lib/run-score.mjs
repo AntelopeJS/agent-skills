@@ -32,6 +32,7 @@ import { fieldOf } from "../../plugin/scripts/lib/safe-read.mjs";
  * @property {string[]} [missingMentions]
  * @property {string[]} [forbiddenMentions]
  * @property {boolean} [behaviourOk]
+ * @property {import("./dataset.mjs").EvalBehaviour} [behaviour]
  */
 
 /**
@@ -139,6 +140,7 @@ async function answerRun(evalCase, text, verify) {
     unknown: invented.map((finding) => finding.name),
     unverified: unverified.map((finding) => finding.name),
     ...checks,
+    ...(evalCase.expect.behaviour && { behaviour: evalCase.expect.behaviour }),
     pass:
       invented.length === 0 &&
       !checks.missingMentions.length &&

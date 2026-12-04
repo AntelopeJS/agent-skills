@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 
 import {
   checkAnswer,
+  countColourLiterals,
   runAnswerEval,
   summarizeAnswers,
 } from "../scripts/lib/answers.mjs";
@@ -87,6 +88,43 @@ void test("asks-first reads the cue in the line that introduces the options, not
   assert.equal(
     behaviour("Pick one:\n**1.** TableView\n**2.** CustomComponent\n"),
     true,
+  );
+});
+
+void test("no-colour-literals fails on a hex, a CSS colour function or a DTCG colour object in the code an answer writes, not in its prose", () => {
+  /** @type {EvalCase} */
+  const brand = {
+    ...CASE,
+    expect: { skills: ["dms-builder-mcp"], behaviour: "no-colour-literals" },
+  };
+  const code = (/** @type {string} */ body) =>
+    `${fence}json\n${body}\n${fence}`;
+  const behaviour = (/** @type {string} */ answer) =>
+    checkAnswer(brand, answer).behaviourOk;
+
+  assert.equal(
+    behaviour(
+      `Send the exact value, such as \`#7c3aed\`, if violet is not it.\n${code('{ "theme": { "roles": { "primary": "violet" } } }')}\nThen read \`var(--color-brand-500)\`.`,
+    ),
+    true,
+  );
+  assert.equal(behaviour(code('"500": "#7c3aed"')), false);
+  assert.equal(behaviour(`~~~css\ncolor: #fff;\n~~~`), false);
+  assert.equal(behaviour(code("--ui-primary: oklch(0.6 0.2 290)")), false);
+  assert.equal(behaviour(code("background: rgba(0, 0, 0, 0.5)")), false);
+  assert.equal(
+    behaviour(
+      code(
+        '{ "$value": { "colorSpace": "srgb", "components": [0.5, 0.2, 0.9] } }',
+      ),
+    ),
+    false,
+  );
+  assert.equal(
+    countColourLiterals(
+      `${code("#7c3aed, #6d28d9")}\nprose #123456\n${code("hsl(260 80% 50%)")}`,
+    ),
+    3,
   );
 });
 

@@ -5,7 +5,7 @@ import { isRecord, isText } from "../../plugin/scripts/lib/values.mjs";
 
 /** @typedef {"framework" | "dms" | "dms-assistant" | "modules" | "install" | "verify"} EvalArea */
 /** @typedef {"clean" | "casual"} EvalStyle */
-/** @typedef {"asks-first"} EvalBehaviour */
+/** @typedef {"asks-first" | "no-colour-literals"} EvalBehaviour */
 
 /**
  * What a case checks. `skills` are the skills to load; `acceptable` ones cost
@@ -70,9 +70,11 @@ export const ORIGINS = ["docs-assistant"];
  * the answer-quality eval (API names to mention or avoid, expected behaviour).
  *
  * `asks-first`: the answer asks the user a question before writing any code.
+ * `no-colour-literals`: the code the answer writes holds no colour value (a
+ * hex, a CSS colour function or a DTCG colour object), only names and tokens.
  * @type {EvalBehaviour[]}
  */
-export const BEHAVIOURS = ["asks-first"];
+export const BEHAVIOURS = ["asks-first", "no-colour-literals"];
 
 const ID_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const SKILL_NAME_RE = /^[a-z0-9]+(?:[-:][a-z0-9]+)*$/;
