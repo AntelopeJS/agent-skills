@@ -127,7 +127,7 @@
         },
         {
           "id": "default-displays",
-          "text": "The tickets table offers a kanban (kanban.groupByField status) as its defaultDisplay, the products table offers cards (cards in displays, card.fields) as its default, and the orders, payments and other tables open on the table."
+          "text": "The tickets table opens grouped by status in its badge's order (grouped { groupByField: \"status\", order: \"items\" } on a sortable status column, and defaultDisplay grouped), with no kanban unless the table edits the status; the products table offers cards (cards in displays, card.fields) as its default; the orders table opens on the table or grouped by status in the same way, and the payments and other tables open on the table."
         },
         {
           "id": "views-and-prices",
@@ -154,7 +154,7 @@
         },
         {
           "id": "row-click-opens",
-          "text": "The companies table sets rowClick \"single\" and a custom row action marked isDefault: true whose target is { type: \"page\", url: \"page:<company detail page id>\" }."
+          "text": "The companies table has a custom row action marked isDefault: true whose target is { type: \"page\", url: \"page:<company detail page id>\" }, and leaves rowClick unset, so a double click on the row opens it."
         },
         {
           "id": "forms-chosen",

@@ -63,9 +63,9 @@ the open row's neighbour by id so live rows never make it skip or revisit one, a
 deep-linked row past the page loaded is located in the table's result, in the order
 the table shows, pinned rows leading their own page); `deepLink:
 true` on the target keeps
-`?record=`; `notFound: { title, description }` draws the 404 state — with the table's
-`rowClick: "single"` (a `TableView.fromSource` table reads a deep-linked row beyond its first
-page through `fetchRowUrl: "/api/x/{{row.id}}"`) — never bridge the table's DOM to build one —
+`?record=`; `notFound: { title, description }` draws the 404 state (a `TableView.fromSource`
+table reads a deep-linked row beyond its first page through `fetchRowUrl: "/api/x/{{row.id}}"`)
+— never bridge the table's DOM to build one —
 `docs/components/tables/row-drawers#detail-drawers`.
 A drawer a module opens itself through `useDrawer()` keeps the size the user gives it under
 its `sizeKey`, by default its `containerId`, else its component's name — pass `sizeKey` only
@@ -108,8 +108,8 @@ row's ⋯ button — `docs/components/tables/columns-and-displays#pinned-rows`.
   (table views included) re-fetch after a form saves.
 - `periodScope` binds a card, chart, list block, `Meter` or `TableView.fromSource` to a
   `PeriodSelector`, which keeps its period in the page URL (`?<id>.period=`). Its selected
-  comparison drives the cards: `KpiCard` names it ("vs previous year", leave `compareLabel`
-  unset) and prints the route's `previousValue`; "No comparison" hides the change, the value
+  comparison drives the cards: `KpiCard` names it ("vs previous year") and prints the route's
+  `previousValue`; "No comparison" hides the change, the value
   compared against and the label on `KpiCard`, `ChartCard` and `TopListCard`.
 - `realtimeTopic` re-fetches a chart, a `KpiCard`, list block, `Meter`, `Tab` badges or `TableView` on each
   `PublishMessage`. Publish tenant data with the tenant id (`{ tenantId }`): without it the message
@@ -126,6 +126,11 @@ row's ⋯ button — `docs/components/tables/columns-and-displays#pinned-rows`.
   `serializeConfirmDialog({ title, description, params, impact, fields })`
   (`@antelopejs/interface-dms/base/table-view`). A send's dialog names the recipients, the CC and
   the channel.
+- A send goes to exactly the recipients and CC its dialog showed. The dialog route answers them
+  as the `defaultValue` of its `fields`, whose values reach the action's request (merged into an
+  `api` target's `body`).
+  The send route resolves the recipients again with the dialog route's own function, and
+  refuses the send when they differ.
 
 ### Live pages
 
@@ -138,11 +143,9 @@ A monitoring page, `pageToolbar()`, `LiveToggle`, `liveHold` and pause: see [LIV
   KeyValueList / Banner / NavCardGrid / ActivityFeed / Meter / TopListCard item texts, ActivityFeed
   `params` (typed `count` for plurals), tab badges and layout banners (`RegisterLayoutBanner({ resolve })`
   → `{ text, actions }`) take it. Never format text server-side.
-- A layout banner (`RegisterLayoutBanner`) shows on the application's pages only by default, never
-  inside `/modules` (modules page, module store, module pages). Give `scope:
-  LayoutBannerScope.EVERYWHERE` to a workspace-wide state (billing past due, suspended workspace,
-  maintenance) that must follow the user into modules; leave the default for anything about the
-  application's own data.
+- A workspace-wide state that must follow the user into `/modules` (billing past due, suspended
+  workspace, maintenance) is a layout banner (`RegisterLayoutBanner`) with
+  `scope: LayoutBannerScope.EVERYWHERE`.
 - A route that must word a text reads the request's `x-content-language` header (the language on
   screen), never `users.language` (the profile's, for mails).
 - A status the backend computes (health, outage) is a `Banner({ fetchUrl })`: the route answers a
@@ -219,6 +222,15 @@ A monitoring page, `pageToolbar()`, `LiveToggle`, `liveHold` and pause: see [LIV
   full row.
 - A new record's constant first choice (a default status, a usual quantity) starts filled through
   the field's `defaultValue`, rather than hinted in a `placeholder`.
+- A default the server computes when a field is left empty (the next number, a due date from the
+  payment terms) shows in grey as the field's `placeholder`, the real value it will take, never
+  a sample. One exported function computes it, called by both the write route on an empty field
+  and the placeholder. A value that depends on the tenant or the request reaches the placeholder
+  through the form block's `.onFilter((permissions, options, permissionId, context) => options)`,
+  whose `context` carries `tenantId`, `user` and the page URL's `query` and `params`. A family
+  of forms (quote, order, invoice) shares its defaults through that function, and a default the
+  tenant may change is a business setting (**dms-page-design** _Group pages into sections_) that
+  the function reads.
 - Every typed phone number is a `PhoneType` field, in every form that asks for one.
 - A long sectioned `Form` groups its navigation with `FormSection.navGroup`, in the side list and
   the `sectionNav: "jump"` chips alike.

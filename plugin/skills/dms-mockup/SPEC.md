@@ -66,8 +66,7 @@ Fallback with no running DMS: `@antelopejs/dms` ships the same files at `node_mo
           "options": {
             "title": "Revenue",
             "fetchUrl": "fixture:revenue",
-            "valueFormat": "currency",
-            "currencyCode": "EUR"
+            "valueFormat": "currency"
           },
           "children": [
             {
@@ -82,15 +81,13 @@ Fallback with no running DMS: `@antelopejs/dms` ships the same files at `node_mo
           "options": {
             "title": "Revenue per week",
             "fetchUrl": "fixture:weekly",
-            "valueFormat": "currency",
-            "currencyCode": "EUR"
+            "valueFormat": "currency"
           },
           "children": [
             {
               "id": "chart",
-              "type": "ChartBar",
+              "type": "ChartColumn",
               "options": {
-                "orientation": "vertical",
                 "xaxisType": "datetime",
                 "xAxis": { "datetimeFormat": "dd MMM" }
               }
@@ -391,7 +388,7 @@ A node is `{ type, options?, children? }`; a child also takes `id`, `slot` (a `T
 - An option that holds a block, such as a `ChartCard`'s `chart`, is a child whose `id` is the option's name.
 - A `Form` with `sections` keeps every field in `fields`, and each section lists its fields by id in `fieldIds`.
 
-Name every child with an `id`: the builder and the roles editor key blocks by name. A vertical bar chart whose categories are dates or weeks (a `ChartBar` of revenue per week) takes `orientation: "vertical"` (an unset orientation is horizontal), `xaxisType: "datetime"` with `xAxis.datetimeFormat` (`dd MMM`) and its `x` values ISO timestamps: without both, the week labels read as amounts. `valueFormat` and `currencyCode` go on the wrapping `ChartCard`, never on the chart, which ignores them. A horizontal `ChartBar` forces a category axis and stays bare: no datetime option, and inside a card its labels read `NaN`. A block that only shows a figure can take its `static*` options (`staticValue`, `staticDelta`) in place of a fixture.
+Name every child with an `id`: the builder and the roles editor key blocks by name. Vertical bars whose categories are dates or weeks (revenue per week) are a `ChartColumn` with `xaxisType: "datetime"`, `xAxis.datetimeFormat` (`dd MMM`) and its `x` values ISO timestamps: without the datetime axis and the timestamps, the week labels read as amounts. `valueFormat` and `currencyCode` go on the wrapping `ChartCard`, never on the chart, which ignores them. A `ChartBar` draws horizontal bars, forces a category axis and stays bare: no datetime option, and inside a card its labels read `NaN`. A block that only shows a figure can take its `static*` options (`staticValue`, `staticDelta`) in place of a fixture.
 
 - **Fixture reference.** Any string option of the form `fixture:<key>`, at any depth, reads that key of the page's `fixtures`. Use it for every `fetchUrl`, so the block draws data with no route.
 - **Page link.** Any string option of the form `page:<id>`, at any depth, links to that spec page, as _Links and sub-pages_ says.
@@ -416,6 +413,7 @@ A `TableView` takes the features **dms-page-design** _Tables_ decides, in the na
         "name": "Status",
         "type": "select",
         "filterable": true,
+        "sortable": true,
         "display": {
           "kind": "badge",
           "items": [
@@ -433,8 +431,8 @@ A `TableView` takes the features **dms-page-design** _Tables_ decides, in the na
       }
     },
     "tabsFrom": { "column": "status" },
-    "kanban": { "groupByField": "status" },
-    "defaultDisplay": "kanban",
+    "grouped": { "groupByField": "status", "order": "items" },
+    "defaultDisplay": "grouped",
     "views": {
       "items": [
         {
@@ -457,7 +455,7 @@ A `TableView` takes the features **dms-page-design** _Tables_ decides, in the na
   - a cell display, `{ "type", "options"? }`, `type` one of `identity`, `pills`, `relative_date`, `indicator`, `status_pill`, `two_line`, `progress`, `sparkline`, `duration`, `bytes`, `string` and `mono`, such as `{ "type": "identity", "options": { "subtitleField": "email" } }`.
 - **`tabsFrom`**, `{ "column" }`: "All", then one tab per badge item, in its tone. The column is `filterable` with a badge `display`, and the table has no `tabs`. Hand-written `tabs` colour a tab with `textColor` and `iconColor`; any other key, `color` included, is an issue.
 - **`kanban`**, `{ "groupByField", "columnMaxHeight"? }`, on a badge, `boolean` or `status` column. Its cards do not move in a mockup.
-- **`grouped`**, `{ "groupByField", "by"?, "collapsible"?, "count"? }`, on a `sortable` column; `by` is `value`, `day` or `week`, and `day` and `week` need a `date` column.
+- **`grouped`**, `{ "groupByField", "by"?, "order"?, "collapsible"?, "count"? }`, on a `sortable` column; `by` is `value`, `day` or `week`, and `day` and `week` need a `date` column. `order`, with `by: "value"` only, is `"items"`, the groups following the column's badge items, or a non-empty list of values in the order wanted.
 - **Cards**: `"displays": [{ "id": "table" }, { "id": "cards" }]` and `"card": { "fields": [...] }`.
 - **`defaultDisplay`**, `mobileDisplay` and a view's `display` name a display the table offers: `table`, `cards`, `kanban` or `grouped`.
 - **`views`**, `{ "items", "layout"?, "defaultView"?, "userViews"? }`, each view `{ "id", "label", "icon"?, "count"?, "filters"?, "sort"?, "display"?, "density"? }`: a filter `{ "accessorKey", "mode", "value" }` (`mode` `is`, `include`, `greater_than`, …) on a `filterable` column, a sort `{ "field", "desc"? }` on a `sortable` one.
@@ -477,6 +475,7 @@ The Builder's `builder_map_resources` holds the same settings under its own name
 | a view sort's `field`                | `tableOptions.views` sort's `column`   |
 
 `mobileDisplay`, a cell display and a hand-written `tabs` have no counterpart there.
+`grouped.order` has none either: the build writes it in the page class.
 
 ## Links and sub-pages
 
@@ -519,7 +518,6 @@ A sub-page is a page with a `parent`, the `id` of another page (no loop): a list
               "customer": { "name": "Customer", "type": "string" },
               "total": { "name": "Total", "type": "number" }
             },
-            "rowClick": "single",
             "rowActions": {
               "custom": [
                 {
@@ -576,7 +574,7 @@ A sub-page is a page with a `parent`, the `id` of another page (no loop): a list
 }
 ```
 
-A row action's link passes the row's id, read at the table's `rowIdKey` (`_id` by default). `"rowClick": "single"` with a custom row action marked `isDefault: true` opens it on a click on the row. A link from a page with a route to its own sub-page with a route keeps the row; any other link opens the sample row.
+A row action's link passes the row's id, read at the table's `rowIdKey` (`_id` by default). A custom row action marked `isDefault: true` opens when the row is double-clicked. A link from a page with a route to its own sub-page with a route keeps the row; any other link opens the sample row.
 
 ### Tables on a record page
 
@@ -905,7 +903,7 @@ A page with `"custom": true` is one whole-page sketch, drawn inside the real lay
 
 ## Settings pages
 
-A page with `"settings": true` is a page of the dashboard's Settings, not of the app's menu: its full id is `settings.<id>`, its path `/settings/<id>`, and the build puts it under `settingsCategory`. It sets no `category`, `module` or `extends`; each is an issue at `/pages/<i>/settings`. A sub-page of it, by `parent`, sits under the Settings too. Settings the app adds go here; a block added to a settings page a module or the DMS already has is an `extends` page on that page's id (`settings.workspace.members`), never a settings page of its own.
+A page with `"settings": true` is a page of the dashboard's Settings, not of the app's menu: its full id is `settings.<id>`, its path `/settings/<id>`, and the build puts it under `settingsCategory`. It sets no `category`, `module` or `extends`; each is an issue at `/pages/<i>/settings`. A sub-page of it, by `parent`, sits under the Settings too. A technical setting the app adds beside the DMS's own (notifications, an integration, an API key) goes here. Business settings (the company's details, numbering, taxes, payment terms) are a section of `categories` instead, as **dms-page-design** _Group pages into sections_ says: its `id` is never `settings`, and it comes last in `categories`, since the viewer pins no section to the bottom. A block added to a settings page a module or the DMS already has is an `extends` page on that page's id (`settings.workspace.members`), never a settings page of its own.
 
 ```json
 {
