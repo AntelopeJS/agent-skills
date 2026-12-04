@@ -2,6 +2,14 @@
 
 Releases of the `antelopejs` plugin for Claude Code and OpenAI Codex. The `@antelopejs/agent-skills` npm package has its own releases, tagged `agent-skills-v<version>`.
 
+## 0.12.0
+
+- `dms-page-design` opens a status list grouped by its status in the badge's order (`grouped.order: "items"`), and keeps the kanban for rows people drag from state to state. It puts business settings in a menu section pinned at the bottom of the sidebar (`placement: "footer"`), one page per subject with the audit log last, and leaves the technical ones in the DMS's Settings. It shows a chosen comparison on every KPI card and top list and never on a chart over time. Analytics pages have 4 KPI cards per row, each with a detail line, and leave no hole in the grid. New rules cover row actions (details, edit and download as row icons), badge colours with one meaning across the app, expandable rows, square company logos, date and time in logs, a many-to-many linked from both sides, an action rather than an automatic record when a person decides, and the words on screen.
+- Vertical bars are a `ChartColumn` everywhere, never a `ChartBar` with `orientation: "vertical"`. The mockup `SPEC.md` examples no longer set `rowClick: "single"` or `currencyCode: "EUR"`, and the skills no longer restate the kanban `draggable`, `showDelta`, `compareLabel` and layout banner defaults. `SPEC.md` documents `grouped.order` and where business settings go.
+- `dms-pages` shows a server-computed default as the field's placeholder, checks that a send goes to the recipients its confirmation showed, and gains a Gotchas section: one writing `TableView` per data controller, the TS2742 `ControllerClass` export alias, and fixtures dated relative to now.
+- `dms-best-practices` proposes `dms-mockup` for a request over several pages or a database, builds the workaround and offers a pull request on the module when the DMS lacks something, translates only UI text, and sets a quality floor for a custom block.
+- `dms-builder-mcp` _Verify_ lists the checks to run where they apply: each role, 360 px, a reload, extreme data and each empty state. `dms-mockup-build` runs them in its verify loop, builds the business settings section pinned at the bottom, and seeds sample data that reruns without duplicates through the app's routes, in development only.
+
 ## 0.11.2
 
 - `sync-skills --list` reads a skill's per-target status only from its own keys, so a target named like an `Object.prototype` member no longer returns an inherited function.
