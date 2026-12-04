@@ -6,6 +6,7 @@ import {
   countColourLiterals,
   runAnswerEval,
   summarizeAnswers,
+  unlistedVariables,
 } from "../scripts/lib/answers.mjs";
 
 /** @typedef {import("../scripts/lib/dataset.mjs").EvalCase} EvalCase */
@@ -125,6 +126,36 @@ void test("no-colour-literals fails on a hex, a CSS colour function or a DTCG co
       `${code("#7c3aed, #6d28d9")}\nprose #123456\n${code("hsl(260 80% 50%)")}`,
     ),
     3,
+  );
+});
+
+void test("public-sketch-variables fails a sketch that writes a colour literal or reads or declares a variable dms-mockup does not list, and passes the listed ones", () => {
+  /** @type {EvalCase} */
+  const sketch = {
+    ...CASE,
+    expect: { skills: ["dms-mockup"], behaviour: "public-sketch-variables" },
+  };
+  const css = (/** @type {string} */ rules) =>
+    `${fence}json\n{ "type": "sketch", "options": { "html": "<p class=\\"a\\">Gold</p>", "css": "${rules}" } }\n${fence}`;
+  const behaviour = (/** @type {string} */ answer) =>
+    checkAnswer(sketch, answer).behaviourOk;
+
+  assert.equal(
+    behaviour(
+      `${css(".a{color:var(--ui-text-muted);box-shadow:var(--shadow-md);background:var( --dms-data-3 )}")}\nNever \`--ui-color-primary-500\`.\n${fence}sh\npnpm install --frozen-lockfile\n${fence}`,
+    ),
+    true,
+  );
+  assert.equal(behaviour(css(".a{color:#7c3aed}")), false);
+  assert.equal(behaviour(css(".a{color:var(--ui-color-primary-500)}")), false);
+  assert.equal(behaviour(css(".a{color:var(--sketch-accent)}")), false);
+  assert.equal(
+    behaviour(css(".a{--accent:var(--ui-primary);color:var(--accent)}")),
+    false,
+  );
+  assert.deepEqual(
+    unlistedVariables(css(".a{--gap: 4px;color:var(--brand, var(--ui-text))}")),
+    ["--gap", "--brand"],
   );
 });
 

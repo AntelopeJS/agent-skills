@@ -2,6 +2,11 @@
 
 Releases of the `antelopejs` plugin for Claude Code and OpenAI Codex. The `@antelopejs/agent-skills` npm package has its own releases, tagged `agent-skills-v<version>`.
 
+## 0.13.0
+
+- `dms-mockup` lists the public variables a sketch receives, generated from the DMS default design, and tells sketches to use only those: no colour literal, palette step or custom property of their own, `--dms-data-1` to `--dms-data-8` for series and tiers, and `data-fixture` on each invented value. Needs the DMS release whose sketches receive these variables.
+- The answers eval has a `public-sketch-variables` behaviour: a colour literal, or a custom property `dms-mockup` does not list, in the code an answer writes fails the run.
+
 ## 0.12.0
 
 - `dms-builder-mcp` changes a project's design system through `design_get` and `design_update`, which replace `builder_get_theme`, `builder_set_theme` and `builder_create_theme_layer`: a colour by palette name, an exact brand colour as a `brand` palette, logos as `uploads`, fonts and radius as tokens, a `design/` the builder cannot edit, and the move of a frontend layer's theme with `migrateThemeLayer`. `builder_create_frontend_layer` makes the frontend layer for Vue code only. Needs the DMS release that ships these tools.

@@ -70,7 +70,7 @@ The user watches the mockup fill in `/mockup?name=<name>`, so write it in small 
 4. **Data.** Rows of a declared entity are an entity fixture, `{ "entity": "<name>", "rows": [...] }` ([SPEC.md](SPEC.md) _Entity fixtures_), 6 to 8 hand-written rows whose fields are the entity's and whose `ref` values are `id`s of the target's rows; a SaaS app gives each tenant rows in every tenant-scoped fixture, with its `tenantId`, so switching tenants changes each page. Rows of no entity use `$generate` with the default 8 rows. Write other hand values only where a figure must read true: a KPI headline, a total repeated on another page. Every block's data, hand-written or generated, sits in the page's `fixtures`, shaped as [SPEC.md](SPEC.md) _Fixture shapes_ says for its block, and the block reads it with `fetchUrl: "fixture:<key>"`: never inline a series or a list of items in a block's options (`staticItems`, `staticDataset`), which nests the payload deep enough to break its JSON, and never dig through `node_modules` for a block's data shape: the table says it. Date hand-written rows that should look recent in the last 30 days, as `$generate` dates are. A `KpiCard` or `ChartCard` fixture gets a `delta` or `previousValue` only on a page with a `PeriodSelector`: the built card shows no change figure elsewhere, so leave them out, or add a `PeriodSelector` when the user wants change figures. Keep entities, names and figures coherent across pages, and over existing resources use the columns and types they declare.
 5. **Tables.** Give each `TableView` its `caption` and every feature **dms-page-design** _Tables_ gives its data, written as [SPEC.md](SPEC.md) _Tables_ says: badges and prices as column `display` (a rating 1 to 5 is a `badge`, 1 and 2 `error`, 3 `warning`, 4 and 5 `success`, never a cell display), status tabs as `tabsFrom`, the board, cards or groups with the default display, and the saved views. Over a database, write what the proposal holds: a column it draws as a badge is a badge, its relation's `tabs` are `tabsFrom`, a price is a price. The proposal shows how many values a badge draws, never which: write that many items, each a value of the column's fixture, toned as _Tables_ says, or a native enum's labels when the schema declares them.
 6. **Links, sub-pages and forms.** The mockup clicks through like the app: write every detail page, form and link that **dms-page-design** _Records, forms and links_ decides, as [SPEC.md](SPEC.md) _Links and sub-pages_, _Table forms_ and _Archive mode_ say. A table on a page with a `route` that lists the open row's children (an order's lines) takes `routeParamFilters` on the route parameter ([SPEC.md](SPEC.md) _Tables on a record page_), never a query in its fixture key nor one page per record. A header button that opens a page takes `target: { "type": "page", "url": "page:<id>" }`, and one that asks before it acts takes the `confirm` dialog the user wants ([SPEC.md](SPEC.md) _Header buttons_). A button whose action is not a page (an API call, a quick action, a drawer) keeps no `target`: note what it does for the build. On a `read` connection the tables write nothing; on `read-write`, propose each table's add, edit, delete or archive actions as **dms-page-design** _Records, forms and links_ decides from the proposal's `writes`, with the `formContainer` it picks, as **dms-external-database** _Connection access_ says.
-7. **Sketches.** One per custom part the user chose, cut by block when you write it: one sketch per block the part stands for, kept to that element, as [SPEC.md](SPEC.md) _Sketches_ says. A sketch that leads to another page links to it with `<a href="page:<id>">`. Draw each empty, error or loading design the part must handle as a state, so the build handles it too.
+7. **Sketches.** One per custom part the user chose, cut by block when you write it: one sketch per block the part stands for, kept to that element, as [SPEC.md](SPEC.md) _Sketches_ says. A sketch that leads to another page links to it with `<a href="page:<id>">`. Draw each empty, error or loading design the part must handle as a state, so the build handles it too. Style it with the public variables of _Sketch variables_ only, and mark each value it invents with `data-fixture` (`<b data-fixture>1,687</b>`): the viewer underlines it, and the build replaces it with real data.
 8. **A failed patch** costs only that patch: its `errors` name the nodes. Fix it and send it again, never rewrite the spec. A value refused as not one of an enum's allowed values (the error lists them): pick the closest allowed value yourself, send it, and say in your reply which value you replaced with which (a `refunded` badge tone `pink` becomes `warning`); ask the user only when none is close. A call refused because its input "could not be parsed as JSON" never reached the mockup: never send that payload again as it was. Send the same change as two smaller patches, the page's `fixtures` in one and its blocks in the other, or half its blocks in each.
 
 Texts are in the user's language. Without `mockup_write_spec` and `mockup_patch_spec`, edit `spec.json` in the same order, one save per step: the file empty first, then each page, then each section.
@@ -102,3 +102,88 @@ A page with `"custom": true` is one whole-page sketch from a mockup written befo
 3. Annotations pinned on the old page stay open: list them in your report with the new node each now sits near.
 
 The page is re-cut when it has no `custom: true`, no `html` at its level and a non-empty `tree`, and the last save has no issue. Report the blocks and sketches it became, then offer **dms-mockup-build**.
+
+## Sketch variables
+
+A sketch's frame inherits nothing from the dashboard: it receives the public variables below, at the values the dashboard shows in light and dark mode with the project's `design/`. Write every colour, font, radius, shadow and text size of a sketch, its states and its sidebar widgets as one of them, such as `var(--ui-text-muted)` or `var(--dms-accent-fill)`. Never write a hex, `rgb()` or `hsl()` colour, a palette step such as `--ui-color-primary-500`, or a custom property of your own. The viewer warns on the first two with the public variable to write instead. A series, a segment or a tier takes `--dms-data-1` to `--dms-data-8`. In an older sketch, replace each `--sketch-*` name with the variable it stands for.
+
+<!-- sketch-variables:start -->
+
+- `--dms-accent`: The accent, the primary role's 500 in light and 400 in dark.
+- `--dms-accent-fill`: The fill of primary solid buttons and checked controls. Older sketches: `--sketch-accent-fill`.
+- `--dms-accent-fill-hover`: The accent fill under the pointer.
+- `--dms-accent-line`: A translucent accent border.
+- `--dms-accent-on-fill`: Text and icons on the accent fill.
+- `--dms-accent-tint`: A translucent accent wash: selected rows, active items, hovered drop zones.
+- `--dms-accent-tint-strong`: A stronger accent wash.
+- `--dms-bg-field`: The fill of form fields.
+- `--dms-bg-muted`: Bands inside a card (table header, filters row, footer), a step off the card; ui.bg-muted is the page canvas. Older sketches: `--sketch-surface-muted`.
+- `--dms-data-1`: color.dms.600, the DMS cyan.
+- `--dms-data-2`: Tailwind's color.orange.600 in sRGB.
+- `--dms-data-3`: Tailwind's color.blue.500 in sRGB.
+- `--dms-data-4`: Tailwind's color.yellow.600 in sRGB.
+- `--dms-data-5`: Tailwind's color.fuchsia.500 in sRGB.
+- `--dms-data-6`: Tailwind's color.green.600 in sRGB.
+- `--dms-data-7`: Tailwind's color.violet.400 in sRGB.
+- `--dms-data-8`: Tailwind's color.rose.500 in sRGB.
+- `--dms-error-line`: The border of error badges and callouts.
+- `--dms-error-tint`: The fill of error badges and callouts.
+- `--dms-halo-accent`: A soft accent halo around a large target: a drop zone, a highlighted panel, the command palette.
+- `--dms-halo-accent-sm`: A small accent halo around a small selected or active element: a row marker, a tab, an open trigger.
+- `--dms-halo-error-sm`: A small error halo around an invalid control.
+- `--dms-info-line`: The border of info badges and callouts.
+- `--dms-info-tint`: The fill of info badges and callouts.
+- `--dms-neutral-tint`: The fill of neutral badges and flat trends.
+- `--dms-on-scrim`: Text and icons on dms.scrim and dms.scrim-strong.
+- `--dms-on-scrim-light`: Text and icons on dms.scrim-light.
+- `--dms-radius-card`: The corner radius of cards. Older sketches: `--sketch-radius`.
+- `--dms-scrim`: A dark veil over an image or a video, behind the labels and icons placed on it. The same in light and dark, since a picture is.
+- `--dms-scrim-light`: A light veil behind controls placed on an image.
+- `--dms-scrim-strong`: The dark veil under the pointer, and the opaque end of a caption gradient over an image.
+- `--dms-shadow-card`: Cards.
+- `--dms-success-line`: The border of success badges and callouts.
+- `--dms-success-tint`: The fill of success badges and callouts.
+- `--dms-surface-card`: The surface of cards. Older sketches: `--sketch-surface`.
+- `--dms-warning-line`: The border of warning badges and callouts.
+- `--dms-warning-tint`: The fill of warning badges and callouts.
+- `--font-mono`: The fonts again on :root in the dms layer, so they win over a framework's theme whatever the stylesheet order. Older sketches: `--sketch-font-mono`.
+- `--font-sans`: The fonts again on :root in the dms layer, so they win over a framework's theme whatever the stylesheet order. Older sketches: `--sketch-font`.
+- `--font-weight-medium`, `--font-weight-normal`, `--font-weight-semibold`: The DMS weights: text, labels, titles. Tailwind's own.
+- `--radius-lg`: 2 times the radius unit: panels and popovers.
+- `--radius-md`: 1.5 times the radius unit: buttons, fields, menus.
+- `--radius-sm`: The radius unit: small controls.
+- `--radius-xl`: 3 times the radius unit: large panels and modals.
+- `--radius-xs`: Half the radius unit: badges, chips, small marks.
+- `--shadow-lg`, `--shadow-md`, `--shadow-sm`, `--shadow-xl`, `--shadow-xs`: Elevation is softer in dark: most depth comes from borders.
+- `--text-2xs`: 11 px at the default interface scale.
+- `--text-2xs--line-height`: 16 px at 11 px.
+- `--text-3xs`: 10 px at the default interface scale.
+- `--text-3xs--line-height`: 14 px at 10 px.
+- `--text-base`: 16 px at the default interface scale.
+- `--text-base--line-height`: 24 px at 16 px.
+- `--text-md`: 13 px at the default interface scale: the text of tables, lists, menus and tabs.
+- `--text-md--line-height`: 20 px at 13 px.
+- `--text-sm`: 14 px at the default interface scale.
+- `--text-sm--line-height`: 20 px at 14 px.
+- `--text-xs`: 12 px at the default interface scale.
+- `--text-xs--line-height`: 16 px at 12 px.
+- `--ui-bg`: The v2 dark scale: canvas ui.bg-muted, sidebar dms.bg-sidebar and cards ui.bg, with the hover and pressed tints above them.
+- `--ui-bg-accented`: The pressed tint of a surface, as Nuxt UI components use it.
+- `--ui-bg-elevated`: The hover tint of a surface, as Nuxt UI components use it.
+- `--ui-bg-muted`: The canvas behind cards. Older sketches: `--sketch-canvas`.
+- `--ui-border`: Borders are opaque in dark, not translucent. Older sketches: `--sketch-border`.
+- `--ui-border-accented`: Borders that must stand out: fields, outlined controls.
+- `--ui-border-muted`: Light dividers inside a card.
+- `--ui-error`: Text and icons that say error. Older sketches: `--sketch-error`.
+- `--ui-info`: Text and icons that inform.
+- `--ui-primary`: Text, icons and rings in the primary color on the default surfaces. Older sketches: `--sketch-accent`.
+- `--ui-radius`: The radius unit: --radius-xs to --radius-xl, as rounded-xs to rounded-xl, are 0.5, 1, 1.5, 2 and 3 times it.
+- `--ui-success`: Text and icons that say success. Older sketches: `--sketch-success`.
+- `--ui-text`: Body text. Older sketches: `--sketch-text`.
+- `--ui-text-dimmed`: Tertiary text: at least 4.5:1 on cards, bands and the canvas.
+- `--ui-text-highlighted`: Titles and values. Older sketches: `--sketch-text-strong`.
+- `--ui-text-muted`: Secondary text: at least 7:1 on cards, bands and the canvas. Older sketches: `--sketch-text-muted`.
+- `--ui-text-toned`: Labels and text a step quieter than ui.text.
+- `--ui-warning`: Text and icons that warn.
+
+<!-- sketch-variables:end -->
