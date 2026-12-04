@@ -2,6 +2,12 @@
 
 Releases of the `antelopejs` plugin for Claude Code and OpenAI Codex. The `@antelopejs/agent-skills` npm package has its own releases, tagged `agent-skills-v<version>`.
 
+## 0.17.1
+
+- `dms-builder-mcp` and `dms-mockup` show the full token for a font, `{ "$type": "fontFamily", "$value": ["Inter", "sans-serif"] }`, and for a corner radius, a `dimension` in `rem`. `dms-design` refuses a font token written as a bare string or without `$type`. `design_update` downloads or fetches the font, so an answer adds no font package or `<link>`.
+- The skills give the unit of block spacing: a `Grid`'s `gap` and an `HStack`'s or `VStack`'s `spacing` are CSS lengths (defaults `"1rem"` and `"8px"`). An atom's `spacing` in a custom block or a `Composition` stays a registry step.
+- The code-path design case gives the project's `design/` layout and its `Grid`, so an answer writes the changes in one turn.
+
 ## 0.17.0
 
 - `dms-mockup` triggers on a theming wish for a mockup in progress: rounder corners, a font, a shadow or a palette. `dms-builder-mcp`, which triggers on every theming request, now holds the mockup rule too. A wish made while the user works on a mockup calls `design_get` with `mockup` first, writes the spec first on `not_found`, keeps the change in the mockup's draft while `edits` is `draft`, and lists the wish for the build without `design_update`. `dms-mockup` names the font token (`tokens.base.font.sans`) and the radius token (`tokens.base.ui.radius`) a brand wish changes.

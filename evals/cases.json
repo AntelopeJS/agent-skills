@@ -777,7 +777,7 @@
       "id": "plugin-dms-pages-design-values-code",
       "area": "dms",
       "style": "clean",
-      "prompt": "On the orders page of our DMS project, the cards' shadows are too heavy and the gaps between blocks too tight. Make the shadows softer and the spacing wider. The project has no dms MCP.",
+      "prompt": "On the orders page of our DMS project, the cards' shadows are too heavy and the gaps between blocks too tight. Make the shadows softer and the spacing wider. The project has no dms MCP. Its design/ has the builder's layout (tokens/light.tokens.json and tokens/dark.tokens.json, with no shadow token of its own yet), and the page's KPI cards sit in a Grid() with no options. Write the changes.",
       "expect": {
         "skills": ["dms-pages"],
         "acceptable": [
