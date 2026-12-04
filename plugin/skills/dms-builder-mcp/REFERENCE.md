@@ -28,7 +28,7 @@ installed engine doesn't support it — explain the limitation instead of retryi
      whose routes you left out, or bind a `Form` instead for a singleton.
 3. **Edit fields** with `builder_add_field` / `builder_configure_field <ref>#<field>` /
    `builder_remove_field`; field name is immutable (rename = remove + add). **Delete**
-   with `builder_delete_resource` (refused in Safe mode): removes the files, unwires the barrel, and by default
+   with `builder_delete_resource` (refused in MCP mode): removes the files, unwires the barrel, and by default
    clears the resource's database table so a name reuse re-seeds cleanly rather than
    showing stale rows (`keepData: true` to keep them).
 4. **Fields are semantic aspects, not decorators:** `dataType`, `label`, `listable`
@@ -40,7 +40,7 @@ installed engine doesn't support it — explain the limitation instead of retryi
 
 ## Column presentation
 
-`builder_add_field`, `builder_configure_field`, `builder_create_resource` `fields` and `builder_map_resources` `fields[]` also take, in Safe mode too:
+`builder_add_field`, `builder_configure_field`, `builder_create_resource` `fields` and `builder_map_resources` `fields[]` also take, in MCP mode too:
 
 - `display: { type, options? }`, a cell display: `identity`, `pills`, `relative_date`, `indicator`, `status_pill`, `two_line`, `progress`, `sparkline`, `duration`, `bytes`, `string` or `mono`. Options are checked per display: a bad one is `invalid_config` naming it (`builder_map_resources` skips the relation with a `relation_skipped` warning). On a mapped column it is a badge or a price, or a cell display over a column with neither.
 - `group` (a form group id), `isVisible`, `size` (> 0), `cellWrap`, `description`.
@@ -122,5 +122,5 @@ GET wrapper isn't the `return { value: await model.m(...) }` shape) or `unparsea
 model method isn't a chain any template accepts — hand-written differently, edited out of the
 grammar, or emitted by a newer builder). `builder_configure_query` refuses an opaque query with
 `opaque_target`, but it stays visible and `builder_remove_query` still works: the builder can
-always remove what it cannot edit. To reshape an opaque query, edit its code with dms-pages (outside Safe mode), then `builder_refresh` to clear the builder's caches — or bring
+always remove what it cannot edit. To reshape an opaque query, edit its code with dms-pages (outside MCP mode), then `builder_refresh` to clear the builder's caches — or bring
 its body back within the chain grammar and the builder picks it up again.

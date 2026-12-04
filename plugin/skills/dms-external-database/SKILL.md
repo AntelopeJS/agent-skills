@@ -54,7 +54,7 @@ Call `database_connections`.
   `ERP_DATABASE_URL`, and for MongoDB `ERP_DATABASE_NAME`. Ask the integrator for the version of
   the engine's module to install (`@antelopejs/postgres`, `@antelopejs/mysql` for MySQL and
   MariaDB alike, `@antelopejs/mongodb`, `@antelopejs/rethinkdb`): you cannot look it up. Ask
-  the read-or-write question of _Connection access_ when it says to. The user approves the diff. Safe mode
+  the read-or-write question of _Connection access_ when it says to. The user approves the diff. MCP mode
   refuses `builder_configure_project`: ask the integrator to turn it off for this one call.
   - Then tell the integrator to put the URL in `.env` (`ERP_DATABASE_URL=postgres://…`,
     `mysql://…/<database>` for MySQL and MariaDB, `mongodb://…`, or `rethinkdb://…/<database>`;
@@ -266,7 +266,7 @@ database: a mockup, a page built through the builder or in code.
   1. Call `builder_set_connection_access` with
      `{ "connection": "<id>", "access": "read-write" }`. Its first call answers
      `confirmation_required` and writes nothing; the same call repeated within 10 minutes runs
-     it. Safe mode refuses it: ask the integrator to turn Safe mode off for this one call.
+     it. MCP mode refuses it: ask the integrator to turn MCP mode off for this one call.
   2. Remap each relation with `writable: true` (a later change, as _5. Apply_ says), then add
      the actions **dms-page-design** _Records, forms and links_ decides. In a mockup, set
      `data.access` to `read-write` and add them to the spec.
