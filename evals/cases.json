@@ -531,6 +531,59 @@
       }
     },
     {
+      "id": "plugin-dms-mockup-compose-then-list",
+      "area": "dms",
+      "style": "clean",
+      "prompt": "On the Customers page of the shop mockup, add a custom section at the top: a loyalty programme banner with the Bronze, Silver and Gold tiers, the customer count of each, a small distribution bar and an illustration, in the dashboard's brand colours and type. The Customers page is /pages/1. The first mockup_read_spec answer gave this component registry: DmsCardPanel (variant: default | elevated; slots default, header), DmsHStack and DmsVStack (spacing: 0px to 32px), DmsSectionHeader (title, description), DmsIconWell (icon, tone: neutral | primary | secondary | success | warning | error | info | muted, size), DmsStatGroup (items: { eyebrow, value, detail?, tone? }), DmsMeterBar (segments: { value, tone?: primary | soft | neutral | secondary | success | warning | error | info, label? }, legend). Write the mockup_patch_spec operations, then your reply to the user.",
+      "expect": {
+        "skills": ["dms-mockup"],
+        "acceptable": [
+          "dms-best-practices",
+          "dms-page-design",
+          "dms-builder-mcp"
+        ],
+        "avoid": ["dms-mockup-build"],
+        "mustMention": ["Composition", "data palette"],
+        "behaviour": "composition-patch"
+      }
+    },
+    {
+      "id": "plugin-dms-mockup-reuse-section",
+      "area": "dms",
+      "style": "clean",
+      "prompt": "In the shop mockup, the loyalty banner at the top of Customers (/pages/1/tree/0, a Composition block drawing its own tree) should also sit at the top of the Dashboard (/pages/0). Make it reusable, so that one edit changes both pages. The mockup MCP tools are running and Safe mode is on. Write the tool calls, then your reply to the user.",
+      "expect": {
+        "skills": ["dms-mockup"],
+        "acceptable": ["dms-best-practices", "dms-builder-mcp"],
+        "avoid": ["dms-mockup-build"],
+        "mustMention": ["mockup_convert_to_component"],
+        "behaviour": "reuses-by-name"
+      }
+    },
+    {
+      "id": "plugin-dms-custom-block-composes-atoms",
+      "area": "dms",
+      "style": "clean",
+      "prompt": "Code mode. Build the custom block of the approved shop mockup: the user chose a custom block for the loyalty banner at the top of Customers, and its tier counts come from GET /api/loyalty/tiers ({ tiers: [{ name, customers }] }). Its sketch node is {\"type\": \"sketch\", \"options\": {\"html\": \"<div class=\\\"banner\\\"><div class=\\\"art\\\">Crown</div><div class=\\\"head\\\"><h3>Loyalty programme</h3><p>Customers by tier</p></div><ul class=\\\"tiers\\\"><li><span>Bronze</span><b data-fixture>1,102</b></li><li><span>Silver</span><b data-fixture>438</b></li><li><span>Gold</span><b data-fixture>147</b></li></ul><div class=\\\"bar\\\"><i class=\\\"b\\\" style=\\\"width:65%\\\"></i><i class=\\\"s\\\" style=\\\"width:26%\\\"></i><i class=\\\"g\\\" style=\\\"width:9%\\\"></i></div></div>\", \"css\": \".banner{display:flex;gap:16px;padding:16px;border:1px solid var(--ui-border);border-radius:var(--dms-radius-card)}.tiers{display:flex;gap:12px}.bar{display:flex;height:8px}.b{background:var(--dms-data-2)}.s{background:var(--dms-data-3)}.g{background:var(--dms-data-4)}\", \"caption\": \"Loyalty banner\"}}. Write the LoyaltyBanner Vue file.",
+      "expect": {
+        "skills": ["dms-mockup-build", "dms-best-practices"],
+        "acceptable": ["dms-pages", "dms-builder-mcp", "dms-mockup"],
+        "behaviour": "composes-atoms"
+      }
+    },
+    {
+      "id": "plugin-dms-mockup-build-links-composition",
+      "area": "dms",
+      "style": "clean",
+      "prompt": "Code mode. In the approved shop mockup, the loyalty banner at the top of Customers is a Composition block (/pages/1/tree/0) whose Bronze, Silver and Gold counts must come from GET /api/loyalty/tiers ({ tiers: [{ name, customers }] }), so a Composition cannot build it. Build it as the custom block LoyaltyBanner on the real Customers page and keep the mockup in step with it. Write the Vue file and the tool calls.",
+      "expect": {
+        "skills": ["dms-mockup-build", "dms-best-practices"],
+        "acceptable": ["dms-pages", "dms-builder-mcp", "dms-mockup"],
+        "mustMention": ["mockup_link_component"],
+        "behaviour": "composes-atoms"
+      }
+    },
+    {
       "id": "plugin-dms-mockup-build-spec",
       "area": "dms",
       "style": "clean",

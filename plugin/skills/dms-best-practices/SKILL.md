@@ -87,11 +87,21 @@ Run this path before writing a `CustomComponent` or its Vue, one element at a ti
 1. **Search the catalog.** With the builder MCP, `builder_catalog`; otherwise the block catalog of the running DMS (`GET /api/block-preview/types`), else `ListBlockTypes()` from `@antelopejs/interface-dms/base/block-types` or the exports of `@antelopejs/interface-dms/base`. Try the block's options first, then a composition of blocks (`Card` + `KeyValueList`, `ChartCard` + a chart, `Grid` of `KpiCard`).
 2. **Show the comparison.** With mockup tooling, build or update a mockup through **dms-mockup**: the closest DMS option as the page's tree, the user's design as reference, a sketch of the custom block in the spec; have the user annotate it, and apply the annotations. Without it, write the text table of [REFERENCE.md](REFERENCE.md).
 3. **Ask.** One closed question with the asking tool, three options: _Keep the DMS block_ / _Adjust it through its options_ / _Build a custom block_.
-4. **Build.** On _Adjust_, change the block's options and update the mockup. Only on _Build a custom block_, build that block alone, under the rules above, with `.meta()`; the rest of the page stays blocks.
+4. **Build.** On _Adjust_, change the block's options and update the mockup. Only on _Build a custom block_, build that block alone, under the rules above, with `.meta()`, its Vue written as _A custom block's Vue_ says; the rest of the page stays blocks.
 
 In **Safe mode** step 4 is out of reach, since the builder tools cannot write Vue: say so, offer the closest DMS composition, and ask whether to turn Safe mode off for that one block.
 
 The path is done when the user has answered for the element. [REFERENCE.md](REFERENCE.md) has worked calls and the fallback table.
+
+### A custom block's Vue
+
+A custom block is composed from the component registry the design context lists (**dms-mockup** _Detect what the project has_), as a mockup `Composition` is: `DmsCardPanel`, `DmsSectionHeader`, `DmsStatGroup`, `DmsMeterBar`, `DmsStatusPill`, `DmsIconWell`, `DmsHStack`, `DmsVStack` and the others it lists, each written by its tag name (`<DmsStatGroup :items="tiers" />`), never imported by path.
+
+- **Atoms draw, your markup arranges.** A card, a title, a figure, a pill, a bar or an icon well is the atom that draws it. Markup of your own is only the layout glue between atoms (a grid, a wrapper), plus a part no atom draws, such as an illustration.
+- **Theme values only.** No hex, `rgb()` or `hsl()` colour, and no text size, radius or shadow of your own: a colour is an atom's `tone`, a gap its `spacing` step, and your own markup reads the public variables (**dms-mockup** _Sketch variables_).
+- **No raw control.** A Nuxt UI or DMS control, never a bare `<button>`, `<input>`, `<select>` or `<textarea>`.
+- **Lint it.** Run the project's lint on the file after writing it: the frontend layer's ESLint config carries the DMS design-system rules. Fix every finding before you call the block built.
+- **Link it to its mockup.** A block built for a mockup `Composition` is linked to it with `mockup_link_component`, as **dms-mockup-build** _`Composition`_ says.
 
 ## Design-fidelity protocol
 

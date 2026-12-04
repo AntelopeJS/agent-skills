@@ -71,7 +71,7 @@ export class SubmitRecipePage extends PageController("submit-recipe", {
 
 [REFERENCE.md](REFERENCE.md) has the block catalog (`Form`, `TableView`, the charts, layout containers, dashboard widgets, `CustomComponent`), nesting rules, the behavioral DSL (permissioned `.action()`s, `.watch()` reactivity) and patterns by topic.
 
-**Custom UI is only the missing block.** A part with no DMS equivalent becomes one `CustomComponent` (from `@antelopejs/interface-dms/base/custom`) carrying `.meta({ name, description, icon })` with `$` keys, as **dms-best-practices** says (`docs/components/custom-component`).
+**Custom UI is only the missing block.** A part with no DMS equivalent becomes one `CustomComponent` (from `@antelopejs/interface-dms/base/custom`) carrying `.meta({ name, description, icon })` with `$` keys, its Vue composed from the registry atoms, as **dms-best-practices** _A custom block's Vue_ says (`docs/components/custom-component`).
 
 ## Feeding blocks with data
 

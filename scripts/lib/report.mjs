@@ -139,6 +139,11 @@ const BEHAVIOUR_FAILURES = {
   "asks-first": "did not ask first",
   "no-colour-literals": "wrote a colour literal",
   "public-sketch-variables": "wrote a colour literal or an unlisted variable",
+  "composition-patch":
+    "wrote no Composition node, a sketch node or a colour literal",
+  "reuses-by-name": "placed no component by name, or copied a tree",
+  "composes-atoms":
+    "drew with fewer than three atoms, too much markup of its own, a bare control or a colour literal",
 };
 
 /**

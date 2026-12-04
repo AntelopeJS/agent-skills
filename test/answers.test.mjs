@@ -159,6 +159,92 @@ void test("public-sketch-variables fails a sketch that writes a colour literal o
   );
 });
 
+void test("composition-patch fails an answer that names a Composition without writing one, writes a sketch node or a colour literal", () => {
+  /** @type {EvalCase} */
+  const composition = {
+    ...CASE,
+    expect: { skills: ["dms-mockup"], behaviour: "composition-patch" },
+  };
+  const patch = (/** @type {string} */ value) =>
+    `${fence}json\n[{ "op": "add", "path": "/pages/1/tree/0", "value": ${value} }]\n${fence}`;
+  const tree = `{ "type": "Composition", "options": { "tree": { "component": "DmsStatusPill", "props": { "tone": "warning" } } } }`;
+  const behaviour = (/** @type {string} */ answer) =>
+    checkAnswer(composition, answer).behaviourOk;
+
+  assert.equal(behaviour(patch(tree)), true);
+  assert.equal(
+    behaviour(
+      `I would add a "type": "Composition" block and list the data palette.`,
+    ),
+    false,
+  );
+  assert.equal(
+    behaviour(
+      `${patch(tree)}\n${patch(`{ "type": "sketch", "options": { "html": "<p>Gold</p>" } }`)}`,
+    ),
+    false,
+  );
+  assert.equal(
+    behaviour(patch(tree.replace(`"tone": "warning"`, `"color": "#d4af37"`))),
+    false,
+  );
+});
+
+void test("reuses-by-name fails an answer that copies the tree to the other page or writes no placement by name", () => {
+  /** @type {EvalCase} */
+  const reuse = {
+    ...CASE,
+    expect: { skills: ["dms-mockup"], behaviour: "reuses-by-name" },
+  };
+  const convert = `${fence}json\n{ "mockup": "shop", "path": "/pages/1/tree/0", "name": "loyalty-banner" }\n${fence}`;
+  const place = `${fence}json\n[{ "op": "add", "path": "/pages/0/tree/0", "value": { "type": "Composition", "options": { "uses": "loyalty-banner" } } }]\n${fence}`;
+  const copy = `${fence}json\n[{ "op": "add", "path": "/pages/0/tree/0", "value": { "type": "Composition", "options": { "tree": { "component": "DmsCardPanel" } } } }]\n${fence}`;
+  const behaviour = (/** @type {string} */ answer) =>
+    checkAnswer(reuse, answer).behaviourOk;
+
+  assert.equal(behaviour(`${convert}\n${place}`), true);
+  assert.equal(behaviour(copy), false);
+  assert.equal(behaviour(`${place}\n${copy}`), false);
+  assert.equal(
+    behaviour(
+      `Switch to Code mode and I will add "uses": "loyalty-banner" to the Dashboard.`,
+    ),
+    false,
+  );
+});
+
+void test("composes-atoms fails a Vue template of bespoke markup, one with a bare control or a colour, and one with fewer than three atoms", () => {
+  /** @type {EvalCase} */
+  const vue = {
+    ...CASE,
+    expect: { skills: ["dms-best-practices"], behaviour: "composes-atoms" },
+  };
+  const sfc = (/** @type {string} */ template) =>
+    `${fence}vue\n<script setup lang="ts">\nconst tiers = ref<string[]>([]);\n</script>\n<template>\n${template}\n</template>\n${fence}`;
+  const composed = `<DmsCardPanel title="Loyalty"><div class="grid"><DmsIconWell icon="i-ph-crown" tone="primary" /><DmsStatGroup :items="tiers" /></div><DmsMeterBar :segments="segments" legend /><template #footer><span>Updated today</span></template></DmsCardPanel>`;
+  const bespoke = `<DmsCardPanel><DmsIconWell icon="i-ph-crown" /><DmsMeterBar :segments="segments" /><div><div><h3>Loyalty</h3><p>Tiers</p></div><ul><li><span>Bronze</span><strong>1,102</strong></li></ul></div></DmsCardPanel>`;
+  const behaviour = (/** @type {string} */ answer) =>
+    checkAnswer(vue, answer).behaviourOk;
+
+  assert.equal(behaviour(sfc(composed)), true);
+  assert.equal(behaviour(sfc(bespoke)), false);
+  assert.equal(behaviour(sfc(composed.replace("<span>", "<button>"))), false);
+  assert.equal(
+    behaviour(sfc(composed.replace('class="grid"', 'style="color:#b08d57"'))),
+    false,
+  );
+  assert.equal(
+    behaviour(
+      sfc(`<DmsCardPanel><DmsStatGroup :items="tiers" /></DmsCardPanel>`),
+    ),
+    false,
+  );
+  assert.equal(
+    behaviour(`Use <DmsCardPanel>, <DmsStatGroup> and <DmsMeterBar> here.`),
+    false,
+  );
+});
+
 void test("a case without expectations passes every check", () => {
   const plain = { ...CASE, expect: { skills: ["dms-pages"] } };
 
