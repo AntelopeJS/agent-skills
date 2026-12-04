@@ -58,7 +58,7 @@ Fields take per-column presentation (`display`, `group`, `isVisible`, `size`, `c
 
 ## Design system
 
-Brand colours, logos, fonts, corner radius and the other design tokens belong to the project's design system in `design/`, never to a page's blocks, a component's CSS or the frontend layer's `app.config.ts`. A request for one of them goes through `design_get` and `design_update` only, in Safe mode too. Write no colour the user did not give: a colour they name is a palette name, a colour they give anchors its palette.
+Brand colours, logos, fonts, corner radius, shadows and the other design tokens belong to the project's design system in `design/`, never to a page's blocks, a component's CSS or the frontend layer's `app.config.ts`. A request for one of them goes through `design_get` and `design_update` only, in Safe mode too. Write no colour the user did not give: a colour they name is a palette name, a colour they give anchors its palette.
 
 1. **Read** with `design_get`, naming in `variables` those you will change (`--ui-radius`, `--font-sans`). Pass its `version` back as `expectedVersion`.
 2. **Change** only what the user asked, in one `design_update` whose `action` is the request in a few words:
@@ -67,9 +67,16 @@ Brand colours, logos, fonts, corner radius and the other design tokens belong to
    - A logo: the user's file in `uploads`, one per slot (`default`, `collapsed`, `favicon`, `email`) and mode.
    - A font: `tokens.base.font.sans`, a `fontFamily` token, the family first. Prefer a family the builder hosts: it downloads its files.
    - Corner radius: `tokens.base.ui.radius`, a `dimension` in `rem`.
+   - A shadow: the elevation scale `shadow.xs` to `shadow.xl`, and `dms.shadow-card` (cards), `dms.shadow-pop` (menus, popovers, toasts), `dms.shadow-modal` (modals and drawers) and `dms.shadow-cmdk` (the command palette), each in `tokens.light` and `tokens.dark`. A softer or stronger shadow points the token at another step of the scale, in both modes: `dms: { "shadow-card": { "$value": "{shadow.xs}" } }`. Write no shadow value of your own.
 3. **Report** from the answer's `changed`, the variables whose value moved, and from the dashboard, which follows without a reload: look at it as _Verify_ says before you say it changed.
 
-`design_get`'s `edits` says where the mockup editor writes: `draft`, where a design change made for a mockup stays in that mockup's draft until it is applied, or `direct`. While it is `draft`, a change you make while working on a mockup names it in `mockup`, on `design_get` and `design_update` alike; `design_update` with `mockup` and `applyDraft: true` writes the draft to `design/` (each of `draft.overlaps` needs a side in `keep`), and `discardDraft: true` removes it. A change asked for the dashboard itself, outside a mockup, names no mockup.
+Spacing has no token. The space between blocks is the `gap` of a `Grid` or the `spacing` of an `HStack` or `VStack`, set with `builder_configure_block`. Inside a custom block it is an atom's `spacing` step. When neither a token nor a block option holds the value asked for (a card's inner padding, say), tell the user the design system has none, and write no class or stylesheet value for it.
+
+`design_get`'s `edits` says where the mockup editor writes: `draft`, where a design change made for a mockup stays in that mockup's draft until it is applied, or `direct`. A change asked for the dashboard itself, outside a mockup, names no mockup. A brand or theming wish made while the user works on a mockup (one they name, or one in `mockups/` under review) names it:
+
+1. Call `design_get` with `mockup` first. When it answers `not_found`, the mockup does not exist yet: write its spec first (**dms-mockup**), then the wish. Without `design_update` among your tools, list the wish in your report for the build.
+2. While `edits` is `draft`, pass the same `mockup` to `design_update`, so the change stays in the mockup's draft. Tell the user the mockup's previews show it, and the running dashboard keeps `design/` until the mockup is built. With `edits: "direct"`, write without `mockup`, and tell the user the running dashboard changes with the mockup.
+3. Building the mockup applies the draft: `design_update` with `mockup` and `applyDraft: true` writes it to `design/` (each of `draft.overlaps` needs a side in `keep`), as **dms-mockup-build** says. `discardDraft: true` removes it.
 
 `design_get` answers `editable: false` with a `reason` when `design/` is not laid out the way the builder writes it, and `design_update` answers `unsupported`. When the reason is a file `theme.json` does not name, add `"vision": "vision.md"` (for `vision.md`) or `"resolver": "tokens/design.resolver.json"` (for the resolver and `tokens/*.tokens.json`) to `theme.json`; in Safe mode, ask the user to.
 
