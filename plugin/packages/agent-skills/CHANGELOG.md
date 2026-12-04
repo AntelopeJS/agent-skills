@@ -1,6 +1,10 @@
 # Changelog
 
 
+## v0.11.2
+
+[compare changes](https://github.com/AntelopeJS/agent-skills/compare/agent-skills-v0.9.8...agent-skills-v0.11.2)
+
 ## v0.9.8
 
 [compare changes](https://github.com/AntelopeJS/agent-skills/compare/agent-skills-v0.9.7...agent-skills-v0.9.8)
