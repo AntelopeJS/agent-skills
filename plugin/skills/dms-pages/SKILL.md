@@ -1,6 +1,6 @@
 ---
 name: dms-pages
-description: Declares AntelopeJS DMS admin pages in code and composes their blocks. Use when writing a @RegisterPage / PageController class, composing Form, TableView, Chart, Grid or KpiCard blocks from @antelopejs/interface-dms/base, choosing DataTypes, wiring the routes and DataControllers that feed a page, or editing page TypeScript when the builder MCP is unavailable or cannot make a change.
+description: Declares AntelopeJS DMS admin pages in code and composes their blocks. Use when writing a @RegisterPage / PageController class, composing Form, TableView, Chart, Grid or KpiCard blocks from @antelopejs/interface-dms/base, choosing DataTypes, wiring the routes and DataControllers that feed a page, editing page TypeScript when the builder MCP is unavailable or cannot make a change, or when the user asks to change a colour, font, corner radius, spacing or shadow on a page.
 ---
 
 # Pages and components in code
@@ -14,6 +14,10 @@ The DMS is backend-driven: you declare a **page** and attach **blocks** to it as
 - **No builder MCP**: write the TypeScript below yourself.
 
 This skill ships with the `antelopejs` plugin, not with the project's DMS. The project's installed `@antelopejs/interface-dms` is the source of truth: when a name below is missing from its types (`node_modules/@antelopejs/interface-dms`, TSDoc and `docs/`), follow the installed version.
+
+## Design values
+
+A colour, font, corner radius, spacing or shadow the user asks for is a token of the project's design system in `design/`, with or without a mockup. Change it with the `design_*` tools as **dms-builder-mcp** _Design system_ says, or in `design/` as `docs/extending-the-dashboard/theming-and-branding` says when the builder MCP does not answer. Never write it as a class on a block, in the frontend layer's `app.config.ts` or in a stylesheet. A tone a block option names (a badge's `success`, a date's `pastTone`) picks a theme colour and stays a block option.
 
 ## Declaring a page
 

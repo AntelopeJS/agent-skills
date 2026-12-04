@@ -2,6 +2,11 @@
 
 Releases of the `antelopejs` plugin for Claude Code and OpenAI Codex. The `@antelopejs/agent-skills` npm package has its own releases, tagged `agent-skills-v<version>`.
 
+## 0.16.0
+
+- `dms-best-practices`, `dms-pages` and `dms-page-design` have one more rule: a colour, font, corner radius, spacing or shadow the user asks for changes in `design/`, through the `design_*` tools or by editing `design/` without the builder MCP, with or without a mockup. It never goes into a class, the frontend layer's `app.config.ts` or a stylesheet. A tone a block option names, such as a badge's `success`, stays a block option. The three skills now trigger on these requests too.
+- The trigger eval accepts `dms-pages` and `dms-page-design` on the design-system cases of `dms-builder-mcp`, and adds a code-path case: a shadow and spacing change on a page with no builder MCP, answered through `design/`.
+
 ## 0.15.0
 
 - `dms-mockup` keeps a brand wish made for a mockup in that mockup's design draft while the project's design edits are drafts (`design_get`'s `edits`): `design_get` and `design_update` name the mockup, the mockup's previews show the change, and the running dashboard keeps `design/` until the mockup is built. `dms-mockup-build` applies the draft as the first step of a build, with `design_update`'s `applyDraft`. When `design/` changed a value the draft changed too, it asks the user which of the two to keep. `dms-builder-mcp` describes `edits`, `mockup`, `applyDraft`, `discardDraft` and `keep`. Needs the DMS release that ships design drafts.
