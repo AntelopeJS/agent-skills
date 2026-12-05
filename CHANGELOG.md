@@ -2,6 +2,14 @@
 
 Releases of the `antelopejs` plugin for Claude Code and OpenAI Codex. The `@antelopejs/agent-skills` npm package has its own releases, tagged `agent-skills-v<version>`.
 
+## 0.18.0
+
+- `dms-best-practices` gives a custom block's Vue the classes of the DMS default for what markup used to hard-code: `shadow-halo` and `shadow-glow` around a status dot, `shadow-edge` and `shadow-edge-end` on a pinned table column, the `media-overlay` role over a photo (`bg-media-overlay/60`, `text-on-media-overlay`), the data palette for a channel or a series (`bg-data-1` to `bg-data-8`), and `text-brand-<name>` for a third-party mark. A bare row button, file drop zone or radio row is `DmsRowButton`, `DmsDropZone` or `DmsRadioRow`. A lint finding is fixed in the code: a DMS layer keeps no `eslint-suppressions.json` and allows no lint directive.
+- `dms-pages` _Design values_ and `dms-builder-mcp` _Design system_ name the new shadows (the halo and the glow follow the text colour, the edges are tokens), recolour a series with `dms.data.<n>`, and declare a third-party mark as `color.brand.<name>` flagged public in the base tokens of `design/`, apart from the app's own brand, the `primary` role.
+- `dms-mockup` lists the new public variables of the DMS default for sketches: the shadows, `--color-media-overlay`, `--color-data-1` to `--color-data-8`, the brand marks, `--font-heading`, `--ui-secondary` and the `--ui-on-*` inks.
+- The code-path design case accepts the `dms` router skill. A new answers case writes a provider list with a status halo, the providers' brand classes, `DmsRowButton` and `DmsDropZone`.
+- Needs the DMS release that ships these tokens and atoms.
+
 ## 0.17.1
 
 - `dms-builder-mcp` and `dms-mockup` show the full token for a font, `{ "$type": "fontFamily", "$value": ["Inter", "sans-serif"] }`, and for a corner radius, a `dimension` in `rem`. `dms-design` refuses a font token written as a bare string or without `$type`. `design_update` downloads or fetches the font, so an answer adds no font package or `<link>`.

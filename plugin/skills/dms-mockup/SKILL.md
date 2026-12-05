@@ -117,6 +117,11 @@ A sketch's frame inherits nothing from the dashboard: it receives the public var
 
 <!-- sketch-variables:start -->
 
+- `--color-brand-claude`: Claude: text-brand-claude, bg-brand-claude/12.
+- `--color-brand-openai`: OpenAI: text-brand-openai, bg-brand-openai/12.
+- `--color-data-1`, `--color-data-2`, `--color-data-3`, `--color-data-4`, `--color-data-5`, `--color-data-6`, `--color-data-7`, `--color-data-8`: The data palette as classes: eight categorical colors for channels, series, segments and tiers, each the dms.data step of the same number, so it follows the theme: bg-data-3, bg-data-3/12, text-data-3, fill-data-3.
+- `--color-media-overlay`: Content over a photo or a video, dark in light and in dark since a picture is. Write it with an opacity: bg-media-overlay/60, from-media-overlay/75. dms.scrim and dms.scrim-strong are it at 60 % and 80 %.
+- `--color-on-media-overlay`: Text and icons on color.media-overlay: text-on-media-overlay. dms.on-scrim is this color.
 - `--dms-accent`: The accent, the primary role's 500 in light and 400 in dark.
 - `--dms-accent-fill`: The fill of primary solid buttons and checked controls. Older sketches: `--sketch-accent-fill`.
 - `--dms-accent-fill-hover`: The accent fill under the pointer.
@@ -154,6 +159,7 @@ A sketch's frame inherits nothing from the dashboard: it receives the public var
 - `--dms-surface-card`: The surface of cards. Older sketches: `--sketch-surface`.
 - `--dms-warning-line`: The border of warning badges and callouts.
 - `--dms-warning-tint`: The fill of warning badges and callouts.
+- `--font-heading`: The font of page titles and headings, h1 to h3: the body font until a font.heading token sets one.
 - `--font-mono`: The fonts again on :root in the dms layer, so they win over a framework's theme whatever the stylesheet order. Older sketches: `--sketch-font-mono`.
 - `--font-sans`: The fonts again on :root in the dms layer, so they win over a framework's theme whatever the stylesheet order. Older sketches: `--sketch-font`.
 - `--font-weight-medium`, `--font-weight-normal`, `--font-weight-semibold`: The DMS weights: text, labels, titles. Tailwind's own.
@@ -162,6 +168,10 @@ A sketch's frame inherits nothing from the dashboard: it receives the public var
 - `--radius-sm`: The radius unit: small controls.
 - `--radius-xl`: 3 times the radius unit: large panels and modals.
 - `--radius-xs`: Half the radius unit: badges, chips, small marks.
+- `--shadow-edge`: The edge a column pinned to the start of a table casts toward the end, on the rows that scroll under it.
+- `--shadow-edge-end`: The edge a column pinned to the end of a table casts toward the start, on the rows that scroll under it.
+- `--shadow-glow`: A soft glow of 6 px around a status dot, in its current color: shadow-glow with a text color.
+- `--shadow-halo`: A halo of 3 px around a status dot or badge, in its current color: shadow-halo with a text color.
 - `--shadow-lg`, `--shadow-md`, `--shadow-sm`, `--shadow-xl`, `--shadow-xs`: Elevation is softer in dark: most depth comes from borders.
 - `--text-2xs`: 11 px at the default interface scale.
 - `--text-2xs--line-height`: 16 px at 11 px.
@@ -184,8 +194,15 @@ A sketch's frame inherits nothing from the dashboard: it receives the public var
 - `--ui-border-muted`: Light dividers inside a card.
 - `--ui-error`: Text and icons that say error. Older sketches: `--sketch-error`.
 - `--ui-info`: Text and icons that inform.
+- `--ui-on-error`: Text and icons on an error solid fill.
+- `--ui-on-info`: Text and icons on an info solid fill.
+- `--ui-on-primary`: Text and icons on a primary solid fill, the accent fill: --dms-accent-on-fill.
+- `--ui-on-secondary`: Text and icons on a secondary solid fill.
+- `--ui-on-success`: Text and icons on a success solid fill.
+- `--ui-on-warning`: Text and icons on a warning solid fill.
 - `--ui-primary`: Text, icons and rings in the primary color on the default surfaces. Older sketches: `--sketch-accent`.
 - `--ui-radius`: The radius unit: --radius-xs to --radius-xl, as rounded-xs to rounded-xl, are 0.5, 1, 1.5, 2 and 3 times it.
+- `--ui-secondary`: Text and icons in the secondary color on the default surfaces.
 - `--ui-success`: Text and icons that say success. Older sketches: `--sketch-success`.
 - `--ui-text`: Body text. Older sketches: `--sketch-text`.
 - `--ui-text-dimmed`: Tertiary text: at least 4.5:1 on cards, bands and the canvas.

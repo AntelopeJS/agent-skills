@@ -396,6 +396,23 @@
       }
     },
     {
+      "id": "plugin-dms-best-practices-design-classes",
+      "area": "dms",
+      "style": "clean",
+      "prompt": "Write the Vue of the custom block on our DMS settings page that lists the AI providers the workspace connects, Claude and OpenAI. Each provider is one clickable row that opens its settings, with the provider's name in that provider's own colour and a status dot with a soft halo around it. Under the list, a zone where the user drops a JSON config file to import it. The layer's lint must stay clean.",
+      "expect": {
+        "skills": ["dms-best-practices"],
+        "acceptable": ["dms-pages", "dms", "dms-frontend", "dms-page-design"],
+        "mustMention": [
+          "DmsRowButton",
+          "DmsDropZone",
+          "shadow-halo",
+          "text-brand-claude"
+        ],
+        "behaviour": "no-colour-literals"
+      }
+    },
+    {
       "id": "plugin-dms-page-design-sales-dashboard",
       "area": "dms",
       "style": "clean",
@@ -781,6 +798,7 @@
       "expect": {
         "skills": ["dms-pages"],
         "acceptable": [
+          "dms",
           "dms-best-practices",
           "dms-page-design",
           "dms-frontend",
