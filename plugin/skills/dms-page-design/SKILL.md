@@ -91,9 +91,11 @@ chart kinds are `ChartArea`, `ChartLine`, `ChartColumn`, `ChartBar` and `ChartDo
 and top lists are not chart kinds. Use a second kind before you repeat one. A page of KPI cards
 alone is never done.
 
-Leave no hole in the grid. A `Grid` has as many columns as its row with the most children, so
-every `GridRow` fills them: its children's spans (`colSpan`, 1 when unset) add up to that
-count, and the blocks of one row take equal widths. Give every `KpiCard` a detail line, its
+Leave no hole in the grid. A `Grid` has as many columns as its widest row, the row whose
+children's spans (`colSpan`, 1 when unset) add up to the most, so every `GridRow` fills them:
+its spans add up to that count, and the blocks of one row take equal widths. A row of two
+`colSpan: 2` blocks above a row of three plain blocks makes 4 columns, not 3, and the second
+row leaves a hole. Give every `KpiCard` a detail line, its
 `description` saying what the figure counts ("Paid orders, refunds excluded"), which also
 takes the comparison label's place. A card without one loses that line when the reader picks
 "No comparison", and the cards of the row no longer match in height.
