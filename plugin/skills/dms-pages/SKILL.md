@@ -10,7 +10,7 @@ The DMS is backend-driven: you declare a **page** and attach **blocks** to it as
 ## Pick the path
 
 - **The builder MCP answers** (`builder_catalog` is among your tools): build through **dms-builder-mcp**. It writes this same code, typechecked, and keeps the builder's index in step. Use this skill for what the builder reports `opaque_target` or `unsupported`, for routes and DataControllers, and for custom blocks; then call `builder_refresh`.
-- **Safe mode is on**: the builder tools are the only way to write. Follow **dms-builder-mcp**.
+- **MCP mode is on**: the builder tools are the only way to write. Follow **dms-builder-mcp**.
 - **No builder MCP**: write the TypeScript below yourself.
 
 This skill ships with the `antelopejs` plugin, not with the project's DMS. The project's installed `@antelopejs/interface-dms` is the source of truth: when a name below is missing from its types (`node_modules/@antelopejs/interface-dms`, TSDoc and `docs/`), follow the installed version.

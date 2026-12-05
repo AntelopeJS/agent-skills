@@ -180,7 +180,7 @@ the sidebar, whatever the app's size. Title it in the owner's words, give it one
 subject, and put the audit log last when the app has one. Its id is never `settings`,
 `pages` or `modules`, which are reserved. Create it with `builder_create_category`
 (`section: true`), then add `placement: "footer"` to its `RootCategory` in code, which the
-builder does not write; in Safe mode that step is a question for the user. The technical
+builder does not write; in MCP mode that step is a question for the user. The technical
 settings (members, roles, notifications, integrations, API keys, billing) stay in the DMS's
 own Settings, and a technical setting the project adds joins them under `settingsCategory`.
 
@@ -217,7 +217,7 @@ with none, send `"display": null`, which leaves it a number. A relation
 column (a `customer_id`, an `order_id`) is titled by its target ("Customer") and shows the
 target's label, never the raw number: map the target relation with a label first, then send
 the relation column as a relation. Raw id columns stay off the list. A `display` you do send, and the relation's `tabs`, go in `builder_map_resources`.
-A cell display (`mono`, `two_line`, `identity`, `progress`...), `group`, `isVisible`, `size` and `cellWrap` go in the same `fields`, else `builder_configure_field`: no code needed, Safe mode included.
+A cell display (`mono`, `two_line`, `identity`, `progress`...), `group`, `isVisible`, `size` and `cellWrap` go in the same `fields`, else `builder_configure_field`: no code needed, MCP mode included.
 
 **Rows at a glance.** The list keeps the columns a reader scans to pick a row; a field read only
 once the row is open (a note, a secondary contact) stays in the record.
@@ -264,7 +264,7 @@ table otherwise:
   `select` column; on another type, list the values in that order
   (`order: ["new", "open", "done"]`). `builder_configure_table_view` and
   `builder_map_resources` write no `order`: set it in the page class with **dms-pages** (in
-  Safe mode, a question for the user). Rows read by day or week (a log, bookings, events)
+  MCP mode, a question for the user). Rows read by day or week (a log, bookings, events)
   group by the main date column with `by: "day"` or `"week"`, and take no `order`.
 - **Kanban** (`kanban.groupBy`) on a status list whose rows people move from state to state by
   dragging, so only on a table that edits that column: the board drags only when the table's

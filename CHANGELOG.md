@@ -2,6 +2,11 @@
 
 Releases of the `antelopejs` plugin for Claude Code and OpenAI Codex. The `@antelopejs/agent-skills` npm package has its own releases, tagged `agent-skills-v<version>`.
 
+## 0.12.2
+
+- `dms-builder-mcp` and the other DMS skills say "MCP mode" where they said "Safe mode" (`mcp.access: "safe"` is unchanged).
+- `dms-mockup` knows a mockup made from the Blank template already holds the project's own pages as `livePage` pages, refreshes one with `mockup_from_page` and `replace: true` or **Sync from build**, never redraws one by hand, and adds to module pages with `extends`.
+
 ## 0.12.1
 
 - `dms-page-design` counts a `Grid`'s columns from its row with the largest `colSpan` total (1 when unset), not the row with the most children: two `colSpan: 2` blocks above three plain blocks make 4 columns.

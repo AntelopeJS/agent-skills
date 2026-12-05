@@ -10,7 +10,7 @@ Three rules hold for every page, a path runs before any custom block, and a prot
 Three facts about the project change the steps below. **dms-builder-mcp** _Detect what the project has_ tells how to settle them:
 
 - **The builder MCP** answers (`builder_catalog` is among your tools), or not. **Mockup tooling**: **dms-mockup** is available (its `mockup_*` tools answer), or not.
-- **Safe mode** is on (the builder tools are the only way to write), or not.
+- **MCP mode** is on (the builder tools are the only way to write), or not.
 - **The asking tool**: `ask_user` in the dms-assistant chat, your harness's question tool elsewhere, else one closed question in chat.
 
 With mockup tooling, a request that covers several pages, or pages over an existing database, starts with a mockup: propose **dms-mockup**, and build directly when the user declines. One page or a targeted change is built directly.
@@ -20,7 +20,7 @@ With mockup tooling, a request that covers several pages, or pages over an exist
 Run this before any feature, a page or business logic alike. Most needs already have a DMS module or a block feature, and a home-made copy loses its admin pages, permissions and upgrades.
 
 1. **List what the project has**: the `@antelopejs/*` dependencies of `package.json`, the modules of `antelope.config.*`, and the synced skills (**skills**). A table is `@RegisterTable("<table>", "<schema>") class X extends Table` with `@Field("<type>") declare <name>: <T>` fields and an inherited `_id` (no primary-key decorator), read and written through `GetModel(BasicDataModel(X))` (a tenant table through its tenant, as _Rights, tenants and messages_ says). From `@antelopejs/interface-database-decorators`: `Table` and `Field` from `/table`, `RegisterTable` from `/schema`, `GetModel` and `BasicDataModel` from `/model`. **database-decorators-interface** has the rest.
-2. **Match the need.** A need a DMS module covers (mails, tenants and SaaS, plans and billing, media, automation, translations, AI, an API, the database explorer) is matched against the module catalog: call `mockup_module_catalog` (read-only, allowed in Safe mode), which answers each module's `id`, `package`, `category`, npm `description`, whether the project runs it (`installed`), and for an installed one what it registers (`provides`: its root, pages, extensions, settings and tenancy), and match the need to a `description` or `category`. Without the tool, read `data/module-store/catalog.json` of `@antelopejs/dms` (each `id` with its `package`), and the resolver's `list` (**interface**), where each `dms-*` interface is a module's contract. Never propose a module from memory. The table holds the needs a block or a core API already covers, most often rebuilt.
+2. **Match the need.** A need a DMS module covers (mails, tenants and SaaS, plans and billing, media, automation, translations, AI, an API, the database explorer) is matched against the module catalog: call `mockup_module_catalog` (read-only, allowed in MCP mode), which answers each module's `id`, `package`, `category`, npm `description`, whether the project runs it (`installed`), and for an installed one what it registers (`provides`: its root, pages, extensions, settings and tenancy), and match the need to a `description` or `category`. Without the tool, read `data/module-store/catalog.json` of `@antelopejs/dms` (each `id` with its `package`), and the resolver's `list` (**interface**), where each `dms-*` interface is a module's contract. Never propose a module from memory. The table holds the needs a block or a core API already covers, most often rebuilt.
 
 | Need                                                        | Use                                                                                                                                                                                                                                                                                                                       |
 | ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -99,7 +99,7 @@ Run this path before writing a `CustomComponent` or its Vue, one element at a ti
    - transitions of 150 to 250 ms;
    - the dashboard's font and scrollbars.
 
-In **Safe mode** step 4 is out of reach, since the builder tools cannot write Vue: say so, offer the closest DMS composition, and ask whether to turn Safe mode off for that one block.
+In **MCP mode** step 4 is out of reach, since the builder tools cannot write Vue: say so, offer the closest DMS composition, and ask whether to turn MCP mode off for that one block.
 
 The path is done when the user has answered for the element. [REFERENCE.md](REFERENCE.md) has worked calls and the fallback table.
 
