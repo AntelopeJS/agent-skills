@@ -2,6 +2,10 @@
 
 Releases of the `antelopejs` plugin for Claude Code and OpenAI Codex. The `@antelopejs/agent-skills` npm package has its own releases, tagged `agent-skills-v<version>`.
 
+## 0.12.1
+
+- `dms-page-design` counts a `Grid`'s columns from its row with the largest `colSpan` total (1 when unset), not the row with the most children: two `colSpan: 2` blocks above three plain blocks make 4 columns.
+
 ## 0.12.0
 
 - `dms-page-design` opens a status list grouped by its status in the badge's order (`grouped.order: "items"`), and keeps the kanban for rows people drag from state to state. It puts business settings in a menu section pinned at the bottom of the sidebar (`placement: "footer"`), one page per subject with the audit log last, and leaves the technical ones in the DMS's Settings. It shows a chosen comparison on every KPI card and top list and never on a chart over time. Analytics pages have 4 KPI cards per row, each with a detail line, and leave no hole in the grid. New rules cover row actions (details, edit and download as row icons), badge colours with one meaning across the app, expandable rows, square company logos, date and time in logs, a many-to-many linked from both sides, an action rather than an automatic record when a person decides, and the words on screen.
