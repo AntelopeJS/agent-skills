@@ -83,6 +83,12 @@ A **`TableView` is normally backed by a `DataController`**: a class `extends Dat
 
 A field's `type` is a **DataType instance**, `new DefaultDataTypes.StringType({ … })`; the same types drive TableView columns and filters. [REFERENCE.md](REFERENCE.md) lists the built-in types and how to register custom ones.
 
+## Gotchas
+
+- **One writing `TableView` per data controller.** A `TableView` writes when any of add, duplicate, edit, delete, archive or restore is on. A second writing one over the same controller, on the same page or another, fails its page's registration at boot (`WritingTableViewConflictError`); read-only ones (every write action `false`, no `archiveMode`) share it. For a second writing screen, derive a controller: `@RegisterDataController() class boardTaskDataAPI extends DataController(Task, {}, Controller("/api/board-tasks", taskDataAPI)) {}`. It inherits the routes, columns, groups, archive field and searchable fields, not the table views, rules or permissions (`docs/components/derived-controller`).
+- **TS2742 on an exported `DataController`.** Exporting the class makes `tsc` emit a `.d.ts` naming types from nested copies of `@antelopejs/interface-core` ("The inferred type of … cannot be named without a reference to …"). Keep the class unexported and export an alias typed `ControllerClass` (from `@antelopejs/interface-api`): `export const productController: ControllerClass = productDataAPI;`. Pass the alias to `TableView`, `RelationType({ dataApiController })` and every other option that takes the controller.
+- **Dates relative to now.** Fixtures, seed rows and test rows compute their dates from the current date, so period-bound blocks, relative views (`{{now-7d}}`) and due dates show data whatever the day.
+
 ## Verify in the browser
 
 The build typechecks `src/` only: it misses a Vue error in a custom component and a wrong URL. After editing pages, restart the project and open each page as **dms-builder-mcp** _Verify_ says, or in the browser without the MCP (see **dms-project**). A hand-written link to a module page includes the `/modules/<moduleId>` prefix (or reads `fullSlug` from the layout): a missing prefix 404s through the frontend catch-all even though the build is clean. The page is done when every block it shows has data and the browser console and server logs hold no error from it.

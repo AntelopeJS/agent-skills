@@ -32,20 +32,22 @@ arguments are in `dms-builder-mcp`, the code in `dms-pages`.
 | A second series over time (orders beside revenue)                                    | `ChartCard` around `ChartColumn` or `ChartLine`                | as above                                                                                                                                         |
 | A column with 2 to 6 values (status, segment, media type)                            | `ChartCard` around `ChartDonut`, with `showSeriesLegend: true` | `series`, `groupBy` the column, `response: "card"`                                                                                               |
 | A column with 7 or more values, a top N                                              | A bare `ChartBar`, or a `TopListCard` with `showBar`           | `series`, `orderBy: "measure"`, `direction: "desc"`, `limit: 10`; `response: "card"` for the chart, `"items"` for the list                       |
-| One figure with its trend (revenue, orders, customers)                               | `KpiCard` with `showDelta`, `showSparkline`                    | `series` by the time axis (never `count` or `aggregate`, which answer no previous period and no sparkline), `response: "value"`, `compare: true` |
+| One figure with its trend (revenue, orders, customers)                               | `KpiCard` with `showSparkline`                                 | `series` by the time axis (never `count` or `aggregate`, which answer no previous period and no sparkline), `response: "value"`, `compare: true` |
 | A share or a rate (utilisation rate, conversion rate: one count or sum over another) | `KpiCard` with `valueFormat: "percent"`                        | `ratio` with `numerator` and `denominator` (each `{ op: "count" \| "sum", field?, where? }`), `response: "value"`, `compare: true` for a delta   |
 | Numbers used as categories (a rating 1 to 5, a year)                                 | `ChartCard` around `ChartColumn` with `xaxisType: "category"`  | `series`, `groupBy` the column                                                                                                                   |
 | A status column on a table                                                           | Tabs on the `TableView`, plus a donut on the analytics page    | see _Tables_                                                                                                                                     |
 
 - Put a chart in a `ChartCard`: it adds the headline figure. Through the builder its `chart` is a
-  nested block value, `{ "$block": { "type": "ChartArea", "config": {} } }`. A horizontal
-  `ChartBar` stays bare: inside a card its category labels read `NaN`.
+  nested block value, `{ "$block": { "type": "ChartArea", "config": {} } }`. Vertical bars are
+  a `ChartColumn`. A `ChartBar` draws horizontal bars and stays bare: inside a card its
+  category labels read `NaN`.
 - The `response` must match the block: `card` for a `ChartCard` or a bare chart, `value` for a
   `KpiCard`, `items` for a `TopListCard`. Any other pairing draws nothing.
 - A share or a rate is never one of its two counts ("Utilisation rate" is not "Bikes rented"): build it on the `ratio` template, for example `numerator: { op: "count", where: [{ field: "status", op: "eq", value: "rented" }] }`, `denominator: { op: "count" }`, with `valueFormat: "percent"` on the card. `ratio` answers in percent (25 for a quarter), and a zero denominator shows the card's empty state.
-- Compare periods on KPI cards and top lists (`compare: true`), never on a chart over time:
-  the previous period's buckets are other categories, so they draw beside the period instead
-  of under it.
+- A page that compares periods shows the comparison on every KPI card and top list: each of
+  their queries takes `compare: true`. A chart over time never compares, and its query takes
+  no `compare`: the previous period's buckets are other categories, so they draw beside the
+  period instead of under it.
 - Sum a measure that adds up (a total, a quantity). Count rows for everything else. Never sum
   a unit price or a rate.
 - Format money with `valueFormat: "currency"` and a `currencyCode` only when the schema names
@@ -77,7 +79,8 @@ aggregates of the data.
 Add the blocks in this order. Every analytics page has items 1 to 4.
 
 1. A `PageToolbar` holding a `PeriodSelector`, first on the page (see _Period_).
-2. One `GridRow` of 3 or 4 `KpiCard`s, each bound to the period.
+2. One `GridRow` of 4 `KpiCard`s (3 when the data has only 3 useful figures), each bound to
+   the period.
 3. The main series over time, a full-width `ChartCard`.
 4. A `GridRow` of two breakdowns: a bare `ChartBar` for the largest category column, and a
    `ChartDonut` or a `ChartColumn` for another column or a second measure over time.
@@ -87,6 +90,15 @@ Use at least 3 different chart kinds on the page when the data has the shapes fo
 chart kinds are `ChartArea`, `ChartLine`, `ChartColumn`, `ChartBar` and `ChartDonut`; KPI cards
 and top lists are not chart kinds. Use a second kind before you repeat one. A page of KPI cards
 alone is never done.
+
+Leave no hole in the grid. A `Grid` has as many columns as its widest row, the row whose
+children's spans (`colSpan`, 1 when unset) add up to the most, so every `GridRow` fills them:
+its spans add up to that count, and the blocks of one row take equal widths. A row of two
+`colSpan: 2` blocks above a row of three plain blocks makes 4 columns, not 3, and the second
+row leaves a hole. Give every `KpiCard` a detail line, its
+`description` saying what the figure counts ("Paid orders, refunds excluded"), which also
+takes the comparison label's place. A card without one loses that line when the reader picks
+"No comparison", and the cards of the row no longer match in height.
 
 Every card binds the page's period: `periodScope: "page"` on the block, and on its query
 `where` filters on the time axis bound to the request,
@@ -113,7 +125,7 @@ Pick the bucket so the default window holds 8 to 31 points: `day` up to 31 days,
 about 7 months (a 90-day window is 13 weeks), `month` beyond. A time chart with fewer than 8 points reads as a curve with no story. An axis
 chart (area, line, column, bar) over time takes `xaxisType: "category"`: a bucketed series
 answers its periods as labels. Use `"datetime"` only for a route you wrote yourself that
-answers timestamps, and in a mockup, where a vertical `ChartBar` grouped by week or date (revenue per week) takes `orientation: "vertical"` (an unset orientation is horizontal) with `xaxisType: "datetime"` and `xAxis.datetimeFormat` (`dd MMM`). Put `valueFormat: "currency"` and `currencyCode: "EUR"` on the wrapping `ChartCard`, never on the chart, which ignores them. A horizontal `ChartBar` forces a category axis and stays bare, so none of this applies to it. A donut or pie takes no axis option.
+answers timestamps, and in a mockup, where vertical bars by week or date (revenue per week) are a `ChartColumn` with `xaxisType: "datetime"` and `xAxis.datetimeFormat` (`dd MMM`). Put `valueFormat` and `currencyCode` on the wrapping `ChartCard`, never on the chart, which ignores them. A `ChartBar` draws horizontal bars, forces a category axis and stays bare, so none of this applies to it. A donut or pie takes no axis option.
 
 ## Name every page
 
@@ -139,6 +151,10 @@ never a title.
 Set them with `builder_create_page` on new pages, per resource in `builder_map_resources`
 (`title`, `icon`, `description`, `order`), or with `builder_configure_page` afterwards.
 
+Every text on screen is in the project's language, in one register throughout. One word names
+each action and each state across the app: "Delete" on every page, never "Remove" on one. A
+help text is one short sentence. No title, label or row reads "Demo", "example" or "test".
+
 ## Group pages into sections
 
 An app of 6 or more pages is grouped into 2 to 5 **sections** by job, each titled in the
@@ -158,6 +174,16 @@ A section is a menu category: `builder_create_category` (`name`, `displayName`, 
 `builder_map_resources` per resource as `category` (create the section first, in the tables'
 `module`), and `builder_configure_page` in `{ "category": "<ref>" }` to move a page there.
 
+Business settings (what the business decides: the company's details, numbering, taxes, payment
+terms, document defaults) go in a settings section of the app's menu, pinned at the bottom of
+the sidebar, whatever the app's size. Title it in the owner's words, give it one page per
+subject, and put the audit log last when the app has one. Its id is never `settings`,
+`pages` or `modules`, which are reserved. Create it with `builder_create_category`
+(`section: true`), then add `placement: "footer"` to its `RootCategory` in code, which the
+builder does not write; in MCP mode that step is a question for the user. The technical
+settings (members, roles, notifications, integrations, API keys, billing) stay in the DMS's
+own Settings, and a technical setting the project adds joins them under `settingsCategory`.
+
 ## Tables
 
 A table page is a working tool: the reader finds a row, sees its state, and acts. Read the
@@ -172,13 +198,16 @@ page's main table, the question it answers otherwise ("Orders awaiting shipment"
 
 **Columns.** A primary key gets no display and is never a row's label. A boolean keeps its
 default display (no badge). A column that a view filters on, a tab splits on, or a footer
-`where` reads must be `filterable` in the mapping; one that a view sorts on, `sortable`.
+`where` reads must be `filterable` in the mapping; one that a view sorts on or the grouped
+display groups by, `sortable`.
 Keep the Builder's proposed displays unless the column's meaning says otherwise:
 a column with few distinct values (a status, a type, a channel, a priority, under about 12
 values) shows coloured badges. Leave its `display` out: the Builder proposes the badge, its
 items and their tones itself. Send a badge only over a native enum, one item per label the
-schema declares, one tone per label (green for done or good, amber for waiting, red for failed
-or lost, grey for closed or neutral). Free text (a subject, a note, a name) never shows badges,
+schema declares, one tone per label. A tone keeps one meaning across the whole app: green for
+done or good, amber for waiting, red for failed or lost, grey for closed or neutral. A badge
+always shows its label beside its colour, and a column whose states you define (a new entity,
+a mockup) keeps them few. Free text (a subject, a note, a name) never shows badges,
 even when it has few distinct values: send `"display": null` on it when the Builder proposed
 one. A money column shows a price only in a known currency: a price with no `currency` draws euros.
 Leave its `display` out when the price the Builder proposes carries a `currency`. When it
@@ -194,10 +223,16 @@ A cell display (`mono`, `two_line`, `identity`, `progress`...), `group`, `isVisi
 once the row is open (a note, a secondary contact) stays in the record.
 
 - A list of people or companies whose relation has a photo or logo column leads with an
-  `identity` cell: the photo or logo (`avatarField`) beside the name.
+  `identity` cell: the photo or logo (`avatarField`) beside the name. A company's logo takes
+  `avatarFrame: "square"`, drawn whole in a rounded tile; a person's photo keeps the round
+  crop.
 - A due date shows in its own column as a `relative_date` display with `style: "day"`,
   `pastTone: "error"` (red once it has passed) and `soonTone: "warning"` with `soonWithinMs` for a
   date coming due.
+- A history or a log shows each entry's date and time, never the date alone.
+- A column whose text the cell cuts (a description, a comment) opens in full in an expandable
+  row: `expandable: { fields: [{ key: "<column>", fullWidth: true }] }` shows it under the row,
+  wrapped, line breaks kept. A column shown only there takes `isVisible: false`.
 
 **Tabs.** A single-choice column with 2 to 6 values that splits the rows into states people
 work through (a status, a stage) gives tabs when the column is drawn as a badge, by the
@@ -215,29 +250,45 @@ first, the highest amount first). Each view has a short label that states the qu
 top, and `count: true` when the number itself matters. Keep views and tabs from repeating each
 other: views for questions that cross columns or dates, tabs for the plain split by state.
 
-**Display modes.** Offer another display when the data reads better that way. The default
-display (`defaultDisplay`) is the kanban for a status workflow, the cards for a catalogue whose
-rows carry an image, and the table otherwise:
+**Display modes.** Offer another display when the data reads better that way. A **status
+list** is a table whose single-choice status or stage column, drawn as a badge (by the Builder
+or over a native enum), describes a flow rows move through, with 3 to 7 values and rows handled
+one by one (tickets, tasks, deliveries, applications). A column that only classifies (a
+country, a category) makes no status list. The default display (`defaultDisplay`) is
+`grouped` for a status list, the cards for a catalogue whose rows carry an image, and the
+table otherwise:
 
-- **Kanban** (`kanban.groupBy`) when a single-choice status or stage column drawn as a badge
-  (by the Builder or over a native enum) describes a flow
-  rows move through, with 3 to 7 values and rows that are handled one by one (tickets, tasks,
-  deliveries, applications). Not for a column that only classifies (a country, a category).
-  Kanban works on a read-only table: it shows the flow without moving cards. Leave `draggable`
-  off unless the table is editable.
+- **Grouped** (`grouped`, `tableOptions.grouped.groupBy` through the builder). A status list
+  groups by its status column in lifecycle order, the order of the badge's items:
+  `grouped: { groupByField: "<column>", order: "items" }`. `"items"` needs a single-choice
+  `select` column; on another type, list the values in that order
+  (`order: ["new", "open", "done"]`). `builder_configure_table_view` and
+  `builder_map_resources` write no `order`: set it in the page class with **dms-pages** (in
+  MCP mode, a question for the user). Rows read by day or week (a log, bookings, events)
+  group by the main date column with `by: "day"` or `"week"`, and take no `order`.
+- **Kanban** (`kanban.groupBy`) on a status list whose rows people move from state to state by
+  dragging, so only on a table that edits that column: the board drags only when the table's
+  `edit` action is on.
 - **Cards** (`cards.fields`) when each row is an entity people recognise by a few fields
   rather than compare across many columns (a product, a person, a place): 3 to 5 fields, the
   label first, then the badge and the key figure.
-- **Grouped** (`grouped`) when rows are read by day or week (a log, bookings, events): group by
-  the main date column with `by: "day"` or `"week"`.
 
 **Footer totals** (`footer.summary`). When the table has an additive money or quantity column,
 show its `sum`, and a `count` of rows; add a `count` with a `where` on a native enum label when
 that number is what the reader checks ("Refunded"). Never sum a unit price, a rate or a score.
 
+**Row actions.** Details, edit and a download show as icons in the row, each with
+`isVisible: true`. A download is a custom action (`rowActions.custom`) with a `download`
+target, `{ type: "download", url, filename? }`. Every other action sits in the row's ⋯ menu.
+An icon shows only where it acts: a `rule` the row fails hides it (leave `disabledReason`
+out), and a custom action's `permission` hides it from a reader whose role lacks it. The
+action's route checks that permission too. Write them with `builder_configure_block` on the
+table, or in the page class.
+
 **KPI cards above the table.** When the relation has a measure or a state worth tracking (an
-amount, rows waiting, a share of a status, the last two over a native enum label), put a `GridRow` of 3 or 4 `KpiCard`s above the
-`TableView`, each answering one question the table's reader asks ("Revenue this month",
+amount, rows waiting, a share of a status, the last two over a native enum label), put a
+`GridRow` of `KpiCard`s above the `TableView`, as many as _Lay out an analytics page_ gives,
+each with its detail line and answering one question the table's reader asks ("Revenue this month",
 "Awaiting shipment", "Refund rate"), with the series and `compare` rules above. A lookup list
 (a reference table, tags, settings) gets none. A card's change figure (`delta`, `previousValue`) shows only on a page with a `PeriodSelector`: on a table page without one the card shows no change figure; add a `PeriodSelector` only when the user wants change figures.
 
@@ -287,9 +338,18 @@ An app clicks through: from a figure to its rows, from a row to its record, and 
   sub-page of the list, left out of the menu, that opens on a click on its row, built as
   **dms-best-practices** _Custom pages are blocks_ says. Its head shows what the blocks below do
   not: no banner repeats the record's fields.
-- **A many-to-many is a `multiple` relation** (`RelationType({ multiple: true, dataApiController: <Controller> })`) on the side
-  people edit it from. Showing it from the other side is a related list on a details page,
-  proposed as _A custom details page is the user's call_ says.
+- **A many-to-many links from both sides**, with the same verb and labels on each. The side
+  people edit it from holds the `multiple` relation
+  (`RelationType({ multiple: true, dataApiController: <Controller> })`). The other side lists
+  the linked rows on its record, and its Link button opens a `modal` target
+  (`{ type: "modal", component }`) holding a `Form` with the same picker, which a route of the
+  page saves onto the first side's relation.
+- **A person decides what follows a record.** When a human decides whether a record leads to
+  the next one (a quote accepted, a delivery done), the record carries an action that creates
+  it, and no code creates it on its own. A document born from another (an invoice from a
+  quote) opens as a create form filled from its source, which the user edits before saving: a
+  `Form` with `kind: "create"` and `submitUrlMethod` POST, its `fetchUrl` answering the values
+  the source gives.
 - **Turn on only the actions the reader takes.** A connected database's table writes only on a
   `read-write` connection, as **dms-external-database** _Connection access_ says. On one,
   propose each table's write actions from its `writes` and its shape, and the integrator

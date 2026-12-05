@@ -13,6 +13,8 @@ Three facts about the project change the steps below. **dms-builder-mcp** _Detec
 - **MCP mode** is on (the builder tools are the only way to write), or not.
 - **The asking tool**: `ask_user` in the dms-assistant chat, your harness's question tool elsewhere, else one closed question in chat.
 
+With mockup tooling, a request that covers several pages, or pages over an existing database, starts with a mockup: propose **dms-mockup**, and build directly when the user declines. One page or a targeted change is built directly.
+
 ## Before you build
 
 Run this before any feature, a page or business logic alike. Most needs already have a DMS module or a block feature, and a home-made copy loses its admin pages, permissions and upgrades.
@@ -30,6 +32,7 @@ Run this before any feature, a page or business logic alike. Most needs already 
 
 3. **Installed**: load that module's skill, or its contract through **interface**, and build on it. **Absent**: never build a copy. Open with one question, asked with the asking tool, whether you may install it, and show no code or command before it. On yes, run `ajs project modules add <package>` with the `package` the catalog names, and build on it. In a mockup, the module goes in the spec's `modules` instead, and is installed through `mockup_install_modules` only after the user said yes, as **dms-mockup** says: the mockup reads its pages, settings and tenancy from the running module, so it draws them only once the module is installed. A mockup's Database view needs no module: the viewer draws it itself. A mail, say, is a template of `@antelopejs/dms-mailing`, sent with `SendTemplate` and shipped with `DeclareTemplate` (`@antelopejs/interface-dms-mailing`); the mail provider is its transport only, and holds no template.
 4. **Before adding a field, column, route or custom code to a block**, read what the block already offers: `builder_catalog` with the builder MCP, else the block's TSDoc through **interface**: `contract dms base/<block>` (`base/table-view`) lists what it re-exports from each file, and `contract dms base/<block>/<file>` (`base/table-view/meta`, `base/table-view/routes`) prints that file.
+5. **A real gap in the DMS.** When steps 2 and 4 found no option, block or module for the need, build the workaround in the project. Then tell the user what the module lacks and offer to open a pull request on it; open one only on their yes.
 
 ## Rights, tenants and messages
 
@@ -46,7 +49,7 @@ The DMS already decides who may do what, whose data a request reads and who hear
 
 1. **A page is always blocks.** Describe every page on the backend as a tree of DMS blocks: `PeriodSelector`, `Grid` / `GridRow`, `KpiCard`, `TableView`, `Form`, … Each static field and each `.child()` is a line in the roles editor, a `.watch()` target, a `periodScope` subscriber and a node the builder can move. One block that draws the whole screen loses all of that.
 2. **Custom = the missing block only.** When a part has no DMS equivalent, build **that block** as a `CustomComponent` and keep everything around it (toolbar, filters, stats, tables) as DMS blocks on the backend. A custom page asked for directly too, as _Custom pages are blocks_ says.
-3. **Every custom block carries `.meta()`.** `.meta({ name, description, icon })` in its backend declaration, `name` and `description` as `$` i18n keys added to every locale file. Without it the roles editor shows the raw component name. Every other text (page names, titles, labels) is a `$` key too.
+3. **Every custom block carries `.meta()`.** `.meta({ name, description, icon })` in its backend declaration, `name` and `description` as `$` i18n keys added to every locale file. Without it the roles editor shows the raw component name. Every other text (page names, titles, labels) is a `$` key too. Only the UI's own texts are translated: user data (the rows, names and values people typed) shows as it was typed.
 
 ```ts
 // Good: blocks around the one custom block, which carries its metadata
@@ -87,7 +90,14 @@ Run this path before writing a `CustomComponent` or its Vue, one element at a ti
 1. **Search the catalog.** With the builder MCP, `builder_catalog`; otherwise the block catalog of the running DMS (`GET /api/block-preview/types`), else `ListBlockTypes()` from `@antelopejs/interface-dms/base/block-types` or the exports of `@antelopejs/interface-dms/base`. Try the block's options first, then a composition of blocks (`Card` + `KeyValueList`, `ChartCard` + a chart, `Grid` of `KpiCard`).
 2. **Show the comparison.** With mockup tooling, build or update a mockup through **dms-mockup**: the closest DMS option as the page's tree, the user's design as reference, a sketch of the custom block in the spec; have the user annotate it, and apply the annotations. Without it, write the text table of [REFERENCE.md](REFERENCE.md).
 3. **Ask.** One closed question with the asking tool, three options: _Keep the DMS block_ / _Adjust it through its options_ / _Build a custom block_.
-4. **Build.** On _Adjust_, change the block's options and update the mockup. Only on _Build a custom block_, build that block alone, under the rules above, with `.meta()`; the rest of the page stays blocks.
+4. **Build.** On _Adjust_, change the block's options and update the mockup. Only on _Build a custom block_, build that block alone, under the rules above, with `.meta()`; the rest of the page stays blocks. The block meets the floor of a DMS block:
+   - a skeleton at the block's final size while it loads;
+   - an empty state;
+   - an error with a retry: a failed request never shows as a 0 or an endless skeleton;
+   - theme variables for every colour;
+   - the DMS UI controls for its buttons, inputs and menus;
+   - transitions of 150 to 250 ms;
+   - the dashboard's font and scrollbars.
 
 In **MCP mode** step 4 is out of reach, since the builder tools cannot write Vue: say so, offer the closest DMS composition, and ask whether to turn MCP mode off for that one block.
 
