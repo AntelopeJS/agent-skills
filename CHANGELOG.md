@@ -2,6 +2,12 @@
 
 Releases of the `antelopejs` plugin for Claude Code and OpenAI Codex. The `@antelopejs/agent-skills` npm package has its own releases, tagged `agent-skills-v<version>`.
 
+## 0.13.0
+
+- `dms-mockup` gives every declared entity 6 to 8 rows, in its own `rows` when no page fixture points at it, and declares the entity each writing form or table writes to. It extends a real settings page (the Profile page, `settings.user.profile`) instead of copying it, and files a new settings page in its section with `settings: "account"` or `"workspace"`. A page the user asks for in a new module creates that custom module with no question. It reads project files with the file tools, never with chained shell commands.
+- `dms-mockup-build` creates a custom module as the local module `modules/<id>` with one `builder_configure_project` `CreateLocalModule` step, then builds its pages under the category `modules.<id>`; MCP mode refuses that step, so there the module is a question. It builds a settings page under `accountSettingsCategory`, `workspaceSettingsCategory` or `settingsCategory`, from its section, an Account or Workspace page in code.
+- `dms-page-design` and `dms-mockup-build` pin the business settings section with `builder_create_category` and `placement: "footer"`, in MCP mode too, and the mockup `SPEC.md` documents `placement` on `categories` and no longer names the removed _Real data_ switch.
+
 ## 0.12.3
 
 - `dms-best-practices` explains that every table-view write is audited automatically, how `audit.fields` adds values, and when to call `RecordAuditEvent` and `RecordAuditEvents` for writes and business events outside a table view, with one example.

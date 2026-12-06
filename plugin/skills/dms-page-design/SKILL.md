@@ -179,10 +179,11 @@ terms, document defaults) go in a settings section of the app's menu, pinned at 
 the sidebar, whatever the app's size. Title it in the owner's words, give it one page per
 subject, and put the audit log last when the app has one. Its id is never `settings`,
 `pages` or `modules`, which are reserved. Create it with `builder_create_category`
-(`section: true`), then add `placement: "footer"` to its `RootCategory` in code, which the
-builder does not write; in MCP mode that step is a question for the user. The technical
-settings (members, roles, notifications, integrations, API keys, billing) stay in the DMS's
-own Settings, and a technical setting the project adds joins them under `settingsCategory`.
+(`section: true`, `placement: "footer"`). The technical settings (members, roles,
+notifications, integrations, API keys, billing) stay in the DMS's own Settings, and a technical
+setting the project adds joins them in its section: `accountSettingsCategory` for the user's
+own, `workspaceSettingsCategory` for the team's, `settingsCategory` when neither fits. A
+setting that belongs on a real settings page (a field of the user's profile) extends that page.
 
 ## Tables
 
