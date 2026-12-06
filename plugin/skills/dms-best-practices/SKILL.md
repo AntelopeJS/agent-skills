@@ -43,6 +43,22 @@ The DMS already decides who may do what, whose data a request reads and who hear
 - **Business data lives in tenant tables**, registered in the tenant schema (`TENANT_SCHEMA_NAME`, from `@antelopejs/interface-dms/constants`). A request reads them through `@TenantScopedModel(Model)` (`@antelopejs/interface-dms/tenant-scoped-model`), on the route handler or the `DataController`'s model field; a job or a hook with no request through `GetModel(Model, tenantId)`. A model with no tenant reads the default instance, not the request's workspace. A test reads as two tenants, finds only each one's rows, and is refused another tenant's.
 - **One company's data is tenant data**: its clients, numbering, legal notices, bank details and settings live in tenant tables, edited from the app, and the code holds none of them as a constant. With dms-saas, the workspace name and logo are its General settings.
 - **Publish tenant data with the tenant id**: a `PublishMessage` about one workspace's data passes `{ tenantId }`, or it wakes the page of every workspace.
+- **Every table-view write is audited by the DMS**: `new`, `edit`, `delete`, `archive` and `restore` each record one event per record, shown under Settings > Workspace > Audit log, and you add nothing. Opt values in with `audit: { fields: [...] }` on the `TableView` (default: field names only). A write outside a table view (a custom route or row action, a cron, a business event such as an invoice sent) records nothing by itself: call `RecordAuditEvent` (one event) or `RecordAuditEvents` (a bulk write) from `@antelopejs/interface-dms/audit-trail` once the write succeeded, with the member as `actor` and no secret value in `before` or `after`:
+
+  ```ts
+  await RecordAuditEvent({
+    tenantId,
+    table: "invoices",
+    recordId: id,
+    action: "update",
+    changedFields: ["status"],
+    before: { status: "draft" },
+    after: { status: "sent" },
+    actor: { kind: "user", id: user._id, name: user.name },
+    origin: { surface: "dashboard" },
+  });
+  ```
+
 - **A notification or a mail about an action goes to the people the record names** (the assignee, the owner), the actor left out, through `toUser` / `toUsers`.
 
 ## The rules

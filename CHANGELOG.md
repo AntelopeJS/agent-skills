@@ -2,6 +2,10 @@
 
 Releases of the `antelopejs` plugin for Claude Code and OpenAI Codex. The `@antelopejs/agent-skills` npm package has its own releases, tagged `agent-skills-v<version>`.
 
+## 0.12.3
+
+- `dms-best-practices` explains that every table-view write is audited automatically, how `audit.fields` adds values, and when to call `RecordAuditEvent` and `RecordAuditEvents` for writes and business events outside a table view, with one example.
+
 ## 0.12.2
 
 - `dms-builder-mcp` and the other DMS skills say "MCP mode" where they said "Safe mode" (`mcp.access: "safe"` is unchanged).
