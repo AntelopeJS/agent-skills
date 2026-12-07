@@ -5,7 +5,7 @@ Releases of the `antelopejs` plugin for Claude Code and OpenAI Codex. The `@ante
 ## 0.13.1
 
 - `dms-best-practices` says the DMS audits every write, not only a table view's: a member's request records the fields it changed, and a cron or an automation procedure is recorded inside `runAsCron` or `runAsAutomation`. An event that is no write is a `recordBusinessEvent` named action, and `RecordAuditEvent` adds only a write's values, its actor and origin spread from `currentAuditSource()`.
-- `dms-mockup` points a settings form at an entity fixture, whose first row the form reads, and lists every table option that writes rows (duplicate, restore, `archiveMode` and `kanban.draggable` included). The mockup `SPEC.md` settings example declares the entity its form writes to, and a page of a module is built under the category `modules.<id>`.
+- `dms-mockup` points a settings form at an entity fixture, whose first row the spec check reads as the form's record, gives a one-record settings entity its one row, and lists every table option that writes rows (duplicate, restore, `archiveMode` and `kanban.draggable` included). The mockup `SPEC.md` settings example declares the entity its form writes to, and a page of a module is built under the category `modules.<id>`.
 - `dms-mockup-build` files a settings page under `accountSettingsCategory`, `workspaceSettingsCategory` or `settingsCategory` from its `settings` value everywhere, and `dms-builder-mcp` documents `placement: "footer"` on `builder_create_category`.
 
 ## 0.13.0
