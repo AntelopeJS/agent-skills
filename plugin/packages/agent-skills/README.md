@@ -2,6 +2,20 @@
 
 Finds the agent skills that AntelopeJS packages ship. The Claude Code and Codex plugin of [AntelopeJS/agent-skills](https://github.com/AntelopeJS/agent-skills) and the dms-assistant module both call it, so they see the same skills.
 
+## Sync on install
+
+The `agent-skills` bin links the skills a project's packages ship into `.claude/skills/` (Claude Code) and `.agents/skills/` (Codex), with no plugin. Add the package as a dev dependency and call it from `postinstall`:
+
+```json
+{
+  "scripts": { "postinstall": "agent-skills sync" }
+}
+```
+
+`agent-skills sync` runs the same sync as the plugin's `/antelopejs:sync-skills`, from a copy of `plugin/scripts/sync-skills.mjs` made when the package is packed. It prints nothing on success and never fails the install: outside an AntelopeJS project (no `antelope.config.*` and no `@antelopejs/core` dependency), or when the sync fails, it prints a warning and exits 0. The plugin's Claude Code side has no hooks, so this script or the skill is how Claude Code gets the package skills.
+
+## Skill discovery
+
 A package ships skills by declaring `antelopeJs.skills` in its `package.json`: directories (relative to the package root) whose subdirectories each hold a `SKILL.md`. This package decides which packages count and which copy of each wins. Reading the skills inside the directories, and naming them, stays with the caller.
 
 ```js

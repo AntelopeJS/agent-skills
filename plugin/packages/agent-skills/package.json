@@ -18,10 +18,15 @@
     "url": "git+https://github.com/AntelopeJS/agent-skills.git",
     "directory": "plugin/packages/agent-skills"
   },
+  "bin": {
+    "agent-skills": "bin/agent-skills.mjs"
+  },
   "files": [
     "index.mjs",
     "index.d.ts",
+    "bin",
     "skills",
+    "sync",
     "LICENSE",
     "README.md"
   ],
@@ -42,8 +47,8 @@
   },
   "scripts": {
     "typecheck": "tsc -p .",
-    "prepack": "node scripts/pack-skills.mjs",
-    "postpack": "node scripts/pack-skills.mjs --clean",
+    "prepack": "node scripts/pack.mjs",
+    "postpack": "node scripts/pack.mjs --clean",
     "release": "release-it"
   },
   "devDependencies": {
