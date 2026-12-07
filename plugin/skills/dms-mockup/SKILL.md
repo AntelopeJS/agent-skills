@@ -176,7 +176,10 @@ A sketch's frame inherits nothing from the dashboard: it receives the public var
 - `--shadow-edge`: The edge a column pinned to the start of a table casts toward the end, on the rows that scroll under it.
 - `--shadow-edge-end`: The edge a column pinned to the end of a table casts toward the start, on the rows that scroll under it.
 - `--shadow-glow`: A soft glow of 6 px around a status dot, in its current color: shadow-glow with a text color.
-- `--shadow-halo`: A halo of 3 px around a status dot or badge, in its current color: shadow-halo with a text color.
+- `--shadow-halo`: A halo of 4 px around an element, such as a status badge or an active step, in its current color: shadow-halo with a text color.
+- `--shadow-halo-lg`: A halo of 6 px around a large target, such as a drop zone, in its current color: shadow-halo-lg with a text color.
+- `--shadow-halo-sm`: A halo of 3 px around a small element, such as a status dot, in its current color: shadow-halo-sm with a text color.
+- `--shadow-halo-xl`: A halo of 8 px around a prominent element, such as a completed state, in its current color: shadow-halo-xl with a text color.
 - `--shadow-lg`, `--shadow-md`, `--shadow-sm`, `--shadow-xl`, `--shadow-xs`: Elevation is softer in dark: most depth comes from borders.
 - `--text-2xs`: 11 px at the default interface scale.
 - `--text-2xs--line-height`: 16 px at 11 px.
