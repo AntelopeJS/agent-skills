@@ -279,6 +279,22 @@
       }
     },
     {
+      "id": "dms-external-database-mockup-first",
+      "area": "dms",
+      "style": "clean",
+      "prompt": "Our client's PostgreSQL ERP is already connected to this DMS project. Build the admin over it: a sales dashboard, then a page for each of its main tables.",
+      "expect": {
+        "skills": ["dms-external-database"],
+        "acceptable": [
+          "dms",
+          "dms-builder-mcp",
+          "dms-mockup",
+          "dms-page-design"
+        ],
+        "mustMention": ["dms-mockup"]
+      }
+    },
+    {
       "id": "dms-external-database-not-console",
       "area": "dms",
       "style": "clean",
