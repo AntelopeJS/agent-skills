@@ -2,6 +2,52 @@
 
 Releases of the `antelopejs` plugin for Claude Code and OpenAI Codex. The `@antelopejs/agent-skills` npm package has its own releases, tagged `agent-skills-v<version>`.
 
+## 0.19.0
+
+- `dms-external-database` starts with a mockup for a request over several pages or over an existing database: it proposes `dms-mockup` and builds directly when the user declines, and a single page or a targeted change goes straight to building. Its mapping, naming, dashboard-first and access rules stay the build itself.
+- `dms-mockup` says a mockup always starts from the current app (no template), reads the files and images attached under `mockups/<name>/references/`, and takes a database connection that came with the request as the spec's `data` field. `dms-best-practices` says the same where it states the mockup-first rule.
+
+## 0.18.0
+
+- `dms-best-practices` gives a custom block's Vue the classes of the DMS default for what markup used to hard-code: the halos (`shadow-halo-sm` on a status dot, `shadow-halo` on a badge or an active step, `shadow-halo-lg` on a drop zone, `shadow-halo-xl` on a completed state) and `shadow-glow`, `shadow-edge` and `shadow-edge-end` on a pinned table column, the `media-overlay` role over a photo (`bg-media-overlay/60`, `text-on-media-overlay`), the data palette for a channel or a series (`bg-data-1` to `bg-data-8`), and `text-brand-<name>` for a third-party mark. A bare row button, file drop zone or radio row is `DmsRowButton`, `DmsDropZone` or `DmsRadioRow`. A lint finding is fixed in the code: a DMS layer keeps no `eslint-suppressions.json` and allows no lint directive.
+- `dms-pages` _Design values_ and `dms-builder-mcp` _Design system_ name the new shadows (the halo and the glow follow the text colour, the edges are tokens), recolour a series with `dms.data.<n>`, and declare a third-party mark as `color.brand.<name>` flagged public in the base tokens of `design/`, apart from the app's own brand, the `primary` role.
+- `dms-mockup` lists the new public variables of the DMS default for sketches: the shadows, `--color-media-overlay`, `--color-data-1` to `--color-data-8`, the brand marks, `--font-heading`, `--ui-secondary` and the `--ui-on-*` inks.
+- The code-path design case accepts the `dms` router skill. A new answers case writes a provider list with a status halo, the providers' brand classes, `DmsRowButton` and `DmsDropZone`.
+- Needs the DMS release that ships these tokens and atoms.
+
+## 0.17.1
+
+- `dms-builder-mcp` and `dms-mockup` show the full token for a font, `{ "$type": "fontFamily", "$value": ["Inter", "sans-serif"] }`, and for a corner radius, a `dimension` in `rem`. `dms-design` refuses a font token written as a bare string or without `$type`. `design_update` downloads or fetches the font, so an answer adds no font package or `<link>`.
+- The skills give the unit of block spacing: a `Grid`'s `gap` and an `HStack`'s or `VStack`'s `spacing` are CSS lengths (defaults `"1rem"` and `"8px"`). An atom's `spacing` in a custom block or a `Composition` stays a registry step.
+- The code-path design case gives the project's `design/` layout and its `Grid`, so an answer writes the changes in one turn.
+
+## 0.17.0
+
+- `dms-mockup` triggers on a theming wish for a mockup in progress: rounder corners, a font, a shadow or a palette. `dms-builder-mcp`, which triggers on every theming request, now holds the mockup rule too. A wish made while the user works on a mockup calls `design_get` with `mockup` first, writes the spec first on `not_found`, keeps the change in the mockup's draft while `edits` is `draft`, and lists the wish for the build without `design_update`. `dms-mockup` names the font token (`tokens.base.font.sans`) and the radius token (`tokens.base.ui.radius`) a brand wish changes.
+- The design-values rule of `dms-best-practices`, `dms-pages` and `dms-page-design` matches what the design system holds. A shadow is a token of the elevation scale (`shadow.xs` to `shadow.xl`) or `dms.shadow-card`, `dms.shadow-pop`, `dms.shadow-modal` or `dms.shadow-cmdk`, in the light and dark tokens. A softer one points the token at another step with an alias such as `{shadow.xs}`. Spacing has no token: the space between blocks is the `gap` of a `Grid` or the `spacing` of an `HStack` or `VStack`. A value with neither a token nor a block option is reported to the user, never written as a class or stylesheet value. `dms-builder-mcp` _Design system_ has the same shadow and spacing recipe, and `dms-mockup` says a spacing wish is a block option and a sketch writes its gaps in `rem`.
+- The trigger eval adds two cases, rounder corners and a font on a mockup. The plain font and radius case avoids `dms-mockup`. The code-path design case must mention `shadow-card`, an alias and `gap`, and fails an answer that writes `shadow-sm`.
+
+## 0.16.0
+
+- `dms-best-practices`, `dms-pages` and `dms-page-design` have one more rule: a colour, font, corner radius, spacing or shadow the user asks for changes in `design/`, through the `design_*` tools or by editing `design/` without the builder MCP, with or without a mockup. It never goes into a class, the frontend layer's `app.config.ts` or a stylesheet. A tone a block option names, such as a badge's `success`, stays a block option. The three skills now trigger on these requests too.
+- The trigger eval accepts `dms-pages` and `dms-page-design` on the design-system cases of `dms-builder-mcp`, and adds a code-path case: a shadow and spacing change on a page with no builder MCP, answered through `design/`.
+
+## 0.15.0
+
+- `dms-mockup` keeps a brand wish made for a mockup in that mockup's design draft while the project's design edits are drafts (`design_get`'s `edits`): `design_get` and `design_update` name the mockup, the mockup's previews show the change, and the running dashboard keeps `design/` until the mockup is built. `dms-mockup-build` applies the draft as the first step of a build, with `design_update`'s `applyDraft`. When `design/` changed a value the draft changed too, it asks the user which of the two to keep. `dms-builder-mcp` describes `edits`, `mockup`, `applyDraft`, `discardDraft` and `keep`. Needs the DMS release that ships design drafts.
+
+## 0.14.0
+
+- `dms-mockup` composes a custom part the component registry can draw as a `Composition` block, from the registry the first `mockup_*` answer of a session carries, or reuses a named composition with `uses`. It adds no sketch on its own: it composes the rest and ends its reply with what the registry could not draw, each with the way to get it (a sketch limited to that part, a new registry component, or the data palette), a tone used in place of a colour the request names included. It describes the preview only after reading it. `SPEC.md` gains a _Compositions_ section. Needs the DMS release whose mockup answers carry the design context.
+- `dms-mockup` makes a section reusable when the user asks or when it repeats across pages: `mockup_convert_to_component` moves a `Composition`'s tree to `design/components/<name>.json`, then `mockup_patch_spec` places it elsewhere with `uses`. A sketch is composed from the registry first. It never copies the tree or sends the user to Code mode for this. Needs the DMS release that ships `mockup_convert_to_component`.
+- `dms-best-practices` writes a custom block's Vue from the registry atoms the design context lists (`DmsCardPanel`, `DmsStatGroup`, `DmsMeterBar`, …), with markup of its own only as layout glue, no colour, size, radius or shadow of its own, no bare control, and the project's lint run after it. `dms-mockup-build` builds a sketch that way, and a mockup `Composition` as the same block, or as a custom block of the same atoms when its figures come from data, linked to the `Composition` with `mockup_link_component` so `page_verify` pairs them. Needs the DMS release that ships `mockup_link_component`.
+- The answers eval has a `composition-patch` behaviour: the code an answer writes must add a `Composition` node, and no `sketch` node or colour literal. A `reuses-by-name` behaviour: the code must place a component with `uses` and copy no `tree`. A `composes-atoms` behaviour: the Vue template must draw with at least three `Dms*` atoms, at most six elements of its own, no bare control and no colour literal.
+- `dms-mockup` lists the public variables a sketch receives, generated from the DMS default design, and tells sketches to use only those: no colour literal, palette step or custom property of their own, `--dms-data-1` to `--dms-data-8` for series and tiers, and `data-fixture` on each invented value. Needs the DMS release whose sketches receive these variables.
+- The answers eval has a `public-sketch-variables` behaviour: a colour literal, or a custom property `dms-mockup` does not list, in the code an answer writes fails the run.
+- `dms-builder-mcp` changes a project's design system through `design_get` and `design_update`, which replace `builder_get_theme`, `builder_set_theme` and `builder_create_theme_layer`: a colour by palette name, an exact brand colour as a `brand` palette, logos as `uploads`, fonts and radius as tokens, a `design/` the builder cannot edit, and the move of a frontend layer's theme with `migrateThemeLayer`. `builder_create_frontend_layer` makes the frontend layer for Vue code only. Needs the DMS release that ships these tools.
+- `dms-mockup` applies a brand wish to the design system, and `dms-mockup-build` draws custom components with theme variables only.
+- The answers eval has a `no-colour-literals` behaviour: a hex, a CSS colour function or a DTCG colour object in the code an answer writes fails the run.
+
 ## 0.13.3
 
 - `dms-best-practices` lists the routes DMS guards itself (`TableViewRoutes.*`, the page layout route, custom routes under a page controller) and those the author must guard (a Form `submitUrl`, the `fetchUrl` of a Chart, KpiCard, Grid or CustomComponent, row, bulk and button action targets, custom Controller routes, `DefaultRoutes`, custom DataController methods), says a `permission` option on an action only hides it, and requires `@TenantScopedModel` for tenant data.

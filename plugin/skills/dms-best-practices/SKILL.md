@@ -1,11 +1,11 @@
 ---
 name: dms-best-practices
-description: Enforces the rules for building AntelopeJS DMS pages (every page a tree of DMS blocks, custom code only for the missing block, `.meta()` on every custom block), finds the DMS module or block feature a need already has before anything is built (mails, notifications, tenants and SaaS, permissions and roles, stored secrets, translated fields, archiving) and proposes installing a missing module, decides when to leave DMS blocks and proposes that deviation to the user, and runs the design-fidelity protocol. Use when creating or changing any DMS page, dashboard or screen, before building a feature or business logic in a DMS project (sending an email or a notification, tenants or subscriptions, a permission or a role, a stored secret, translatable fields, archiving rows), before writing a CustomComponent or Vue for one, or when the user provides a design, mockup, Figma frame or screenshot to reproduce. Not for a question about one block option or DataType (dms-pages).
+description: Enforces the rules for building AntelopeJS DMS pages (every page a tree of DMS blocks, custom code only for the missing block, `.meta()` on every custom block), finds the DMS module or block feature a need already has before anything is built (mails, notifications, tenants and SaaS, permissions and roles, stored secrets, translated fields, archiving) and proposes installing a missing module, decides when to leave DMS blocks and proposes it to the user, and runs the design-fidelity protocol. Use when creating or changing any DMS page, dashboard or screen (its colours, fonts, radius, spacing and shadows included), before building a feature or business logic in a DMS project (sending an email or a notification, tenants or subscriptions, a permission or a role, a stored secret, translatable fields, archiving rows), before writing a CustomComponent or Vue for one, or when the user provides a design, mockup, Figma frame or screenshot to reproduce. Not for a question about one block option or DataType (dms-pages).
 ---
 
 # DMS best practices
 
-Three rules hold for every page, a path runs before any custom block, and a protocol runs whenever a design is involved. They keep each part of a screen a permission of its own, editable by the builder, and driven by the theme. **dms-pages** has the code APIs and **dms-builder-mcp** the builder tools; this skill decides what to build.
+Four rules hold for every page, a path runs before any custom block, and a protocol runs whenever a design is involved. They keep each part of a screen a permission of its own, editable by the builder, and driven by the theme. **dms-pages** has the code APIs and **dms-builder-mcp** the builder tools; this skill decides what to build.
 
 Three facts about the project change the steps below. **dms-builder-mcp** _Detect what the project has_ tells how to settle them:
 
@@ -13,7 +13,7 @@ Three facts about the project change the steps below. **dms-builder-mcp** _Detec
 - **MCP mode** is on (the builder tools are the only way to write), or not.
 - **The asking tool**: `ask_user` in the dms-assistant chat, your harness's question tool elsewhere, else one closed question in chat.
 
-With mockup tooling, a request that covers several pages, or pages over an existing database, starts with a mockup: propose **dms-mockup**, and build directly when the user declines. One page or a targeted change is built directly.
+With mockup tooling, a request that covers several pages, or pages over an existing database, starts with a mockup: propose **dms-mockup**, and build directly when the user declines. The mockup starts from the current app, reads the files and images the user attached (`mockups/<name>/references/`), and carries a database connection that came with the request (the spec's `data` field). One page or a targeted change is built directly.
 
 ## Before you build
 
@@ -85,6 +85,7 @@ DMS guards some entry points itself and leaves the rest to you. An unguarded rou
 1. **A page is always blocks.** Describe every page on the backend as a tree of DMS blocks: `PeriodSelector`, `Grid` / `GridRow`, `KpiCard`, `TableView`, `Form`, … Each static field and each `.child()` is a line in the roles editor, a `.watch()` target, a `periodScope` subscriber and a node the builder can move. One block that draws the whole screen loses all of that.
 2. **Custom = the missing block only.** When a part has no DMS equivalent, build **that block** as a `CustomComponent` and keep everything around it (toolbar, filters, stats, tables) as DMS blocks on the backend. A custom page asked for directly too, as _Custom pages are blocks_ says.
 3. **Every custom block carries `.meta()`.** `.meta({ name, description, icon })` in its backend declaration, `name` and `description` as `$` i18n keys added to every locale file. Without it the roles editor shows the raw component name. Every other text (page names, titles, labels) is a `$` key too. Only the UI's own texts are translated: user data (the rows, names and values people typed) shows as it was typed.
+4. **Design values live in `design/`.** A colour, font, corner radius or shadow the user asks for is a token of the project's design system, with or without a mockup. Change it with the `design_*` tools as **dms-builder-mcp** _Design system_ says, or in `design/` as **dms-pages** _Design values_ says when the builder MCP does not answer. Spacing has no token: the space between blocks is the `gap` of a `Grid` or the `spacing` of an `HStack` or `VStack`, each a CSS length such as `"1.5rem"`. When neither a token nor a block option holds the value asked for, tell the user the design system has none. Never write any of these values as a class, in the frontend layer's `app.config.ts` or in a stylesheet. A tone a block option names (a badge's `success`, a date's `pastTone`) picks a theme colour and stays a block option.
 
 ```ts
 // Good: blocks around the one custom block, which carries its metadata
@@ -125,7 +126,7 @@ Run this path before writing a `CustomComponent` or its Vue, one element at a ti
 1. **Search the catalog.** With the builder MCP, `builder_catalog`; otherwise the block catalog of the running DMS (`GET /api/block-preview/types`), else `ListBlockTypes()` from `@antelopejs/interface-dms/base/block-types` or the exports of `@antelopejs/interface-dms/base`. Try the block's options first, then a composition of blocks (`Card` + `KeyValueList`, `ChartCard` + a chart, `Grid` of `KpiCard`).
 2. **Show the comparison.** With mockup tooling, build or update a mockup through **dms-mockup**: the closest DMS option as the page's tree, the user's design as reference, a sketch of the custom block in the spec; have the user annotate it, and apply the annotations. Without it, write the text table of [REFERENCE.md](REFERENCE.md).
 3. **Ask.** One closed question with the asking tool, three options: _Keep the DMS block_ / _Adjust it through its options_ / _Build a custom block_.
-4. **Build.** On _Adjust_, change the block's options and update the mockup. Only on _Build a custom block_, build that block alone, under the rules above, with `.meta()`; the rest of the page stays blocks. The block meets the floor of a DMS block:
+4. **Build.** On _Adjust_, change the block's options and update the mockup. Only on _Build a custom block_, build that block alone, under the rules above, with `.meta()`, its Vue written as _A custom block's Vue_ says; the rest of the page stays blocks. The block meets the floor of a DMS block:
    - a skeleton at the block's final size while it loads;
    - an empty state;
    - an error with a retry: a failed request never shows as a 0 or an endless skeleton;
@@ -137,6 +138,25 @@ Run this path before writing a `CustomComponent` or its Vue, one element at a ti
 In **MCP mode** step 4 is out of reach, since the builder tools cannot write Vue: say so, offer the closest DMS composition, and ask whether to turn MCP mode off for that one block.
 
 The path is done when the user has answered for the element. [REFERENCE.md](REFERENCE.md) has worked calls and the fallback table.
+
+### A custom block's Vue
+
+A custom block is composed from the component registry the design context lists (**dms-mockup** _Detect what the project has_), as a mockup `Composition` is: `DmsCardPanel`, `DmsSectionHeader`, `DmsStatGroup`, `DmsMeterBar`, `DmsStatusPill`, `DmsIconWell`, `DmsHStack`, `DmsVStack` and the others it lists, each written by its tag name (`<DmsStatGroup :items="tiers" />`), never imported by path.
+
+- **Atoms draw, your markup arranges.** A card, a title, a figure, a pill, a bar or an icon well is the atom that draws it. Markup of your own is only the layout glue between atoms (a grid, a wrapper), plus a part no atom draws, such as an illustration.
+- **Theme values only.** No hex, `rgb()` or `hsl()` colour, and no text size, radius or shadow of your own: a colour is an atom's `tone` or a theme class from the table below, a gap the atom's `spacing` step from the registry (a stack block's `spacing` is a CSS length instead), and your own markup reads the public variables (**dms-mockup** _Sketch variables_). The DMS default has a class for the values markup most often hard-codes, each written in full (a map from a provider to `text-brand-claude`, never a class built from a variable), since Tailwind generates only the class names it reads:
+
+  | Need                                                    | Class                                                                                                                                                                                                       |
+  | ------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+  | A halo or a glow around a status dot or badge           | `shadow-halo-sm` on a status dot, `shadow-halo` on a badge or an active step, `shadow-halo-lg` on a drop zone, `shadow-halo-xl` on a completed state, or `shadow-glow`, with a text colour (`text-success`) |
+  | The edge a pinned table column casts                    | `shadow-edge` (start-pinned), `shadow-edge-end` (end-pinned)                                                                                                                                                |
+  | A veil or a gradient over a photo or a video            | the `media-overlay` role with an opacity: `bg-media-overlay/60`, `from-media-overlay/75`; `text-on-media-overlay` on it                                                                                     |
+  | A channel, a series, a segment or a tier                | the data palette, in order: `bg-data-1` … `bg-data-8`, `bg-data-3/12`, `text-data-3`, `fill-data-3`                                                                                                         |
+  | A third-party mark (a provider's or a partner's colour) | `text-brand-<name>`, `bg-brand-<name>/12`: `brand-claude` and `brand-openai` ship; add another as a brand declaration in `design/` (**dms-pages** _Design values_)                                          |
+
+- **No raw control.** A Nuxt UI or DMS control, never a bare `<button>`, `<input>`, `<select>` or `<textarea>`. Three controls have no Nuxt UI atom: a whole row that is one button is `DmsRowButton`, a zone files are dropped on is `DmsDropZone` (`accept`, `multiple`, `@select` with the files, `dragging` in its slot), and a radio choice drawn as a row or a tile is `DmsRadioRow` (`v-model`, `value`, `name`, `media`, `leading`, `label` and `description` slots).
+- **Lint it.** Run the project's lint on the file after writing it: the frontend layer's ESLint config carries the DMS design-system rules, and it reads classes, `style=`, `:style`, `<style>` blocks and `.css` files. Fix every finding in the code before you call the block built: its message names the class, variable or atom that replaces the value. A value with no token gets one in `design/`. A DMS layer holds no `eslint-suppressions.json` and no lint directive: a finding is fixed, never recorded, budgeted or silenced.
+- **Link it to its mockup.** A block built for a mockup `Composition` is linked to it with `mockup_link_component`, as **dms-mockup-build** _`Composition`_ says.
 
 ## Design-fidelity protocol
 

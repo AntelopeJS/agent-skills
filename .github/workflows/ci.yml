@@ -24,6 +24,7 @@ jobs:
     with:
       extra-commands: |
         pnpm check:plugin
+        pnpm check:sketch-variables
         if [ "$GITHUB_EVENT_NAME" = merge_group ]; then
           released=$(jq -r .merge_group.base_sha "$GITHUB_EVENT_PATH")
         else

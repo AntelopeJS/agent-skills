@@ -1,6 +1,6 @@
 ---
 name: dms-pages
-description: Declares AntelopeJS DMS admin pages in code and composes their blocks. Use when writing a @RegisterPage / PageController class, composing Form, TableView, Chart, Grid or KpiCard blocks from @antelopejs/interface-dms/base, choosing DataTypes, wiring the routes and DataControllers that feed a page, or editing page TypeScript when the builder MCP is unavailable or cannot make a change.
+description: Declares AntelopeJS DMS admin pages in code and composes their blocks. Use when writing a @RegisterPage / PageController class, composing Form, TableView, Chart, Grid or KpiCard blocks from @antelopejs/interface-dms/base, choosing DataTypes, wiring the routes and DataControllers that feed a page, editing page TypeScript when the builder MCP is unavailable or cannot make a change, or when the user asks to change a colour, font, corner radius, spacing or shadow on a page.
 ---
 
 # Pages and components in code
@@ -14,6 +14,18 @@ The DMS is backend-driven: you declare a **page** and attach **blocks** to it as
 - **No builder MCP**: write the TypeScript below yourself.
 
 This skill ships with the `antelopejs` plugin, not with the project's DMS. The project's installed `@antelopejs/interface-dms` is the source of truth: when a name below is missing from its types (`node_modules/@antelopejs/interface-dms`, TSDoc and `docs/`), follow the installed version.
+
+## Design values
+
+A colour, font, corner radius or shadow the user asks for is a token of the project's design system in `design/`, with or without a mockup. Change it with the `design_*` tools as **dms-builder-mcp** _Design system_ says, or in `design/` as `docs/extending-the-dashboard/theming-and-branding` says when the builder MCP does not answer.
+
+- **A shadow** is a token of the elevation scale, `shadow.xs` to `shadow.xl`, or `dms.shadow-card` (cards), `dms.shadow-pop` (menus, popovers, toasts), `dms.shadow-modal` (modals and drawers) or `dms.shadow-cmdk` (the command palette). A softer or stronger shadow points the token at another step of the scale, in `design/tokens/light.tokens.json` and `design/tokens/dark.tokens.json` alike: `{ "dms": { "shadow-card": { "$value": "{shadow.xs}" } } }`. Write no shadow value of your own. More shadows are classes for custom Vue. The halos (`shadow-halo-sm` on a status dot, `shadow-halo` on a badge or an active step, `shadow-halo-lg` on a drop zone, `shadow-halo-xl` on a completed state) and `shadow-glow` go around an element: formulas in its current text colour, which a token would freeze to one colour. `shadow-edge` and `shadow-edge-end` go on a pinned table column: `shadow.edge` and `shadow.edge-end` tokens in both mode files.
+- **A series, channel or segment colour** is the data palette, `dms.data.1` to `dms.data.8`, drawn in that order (`bg-data-3`, `text-data-3`). To recolour one, set that `color` token in both mode files: `{ "dms": { "data": { "3": { "$type": "color", "$value": { "colorSpace": "srgb", "components": [0.388, 0.357, 1] } } } } }`.
+- **A third-party mark** (a provider's or a partner's colour; the app's own brand is the `primary` role) is a brand declaration in `design/tokens/base.tokens.json`: the `color` token `color.brand.<name>` in its owner's colour, flagged public so agents and sketches read it in the design contract: `{ "color": { "brand": { "stripe": { "$type": "color", "$value": { "colorSpace": "srgb", "components": [0.388, 0.357, 1] }, "$extensions": { "com.antelopejs.dms": { "public": true } } } } } }`. Custom Vue writes it as a class, `text-brand-stripe` or `bg-brand-stripe/12`; a `var(--color-brand-stripe)` in the layer's own CSS also needs the name in the lint's `settings.dms.variables`. `brand.claude` and `brand.openai` ship with the DMS default.
+- **Spacing** has no token. The space between blocks is the `gap` of a `Grid` (default `"1rem"`) or the `spacing` of an `HStack` or `VStack` (default `"8px"`), each a CSS length: `Grid({ gap: "1.5rem" })`, `VStack({ spacing: "16px" })`. Inside a custom block it is an atom's `spacing` prop, a step the component registry lists, not a length.
+- **No token and no option** holds the value asked for (a card's inner padding, say): tell the user the design system has none.
+
+Never write any of these values as a class, in the frontend layer's `app.config.ts` or in a stylesheet. A tone a block option names (a badge's `success`, a date's `pastTone`) picks a theme colour and stays a block option.
 
 ## Declaring a page
 
@@ -71,7 +83,7 @@ export class SubmitRecipePage extends PageController("submit-recipe", {
 
 [REFERENCE.md](REFERENCE.md) has the block catalog (`Form`, `TableView`, the charts, layout containers, dashboard widgets, `CustomComponent`), nesting rules, the behavioral DSL (permissioned `.action()`s, `.watch()` reactivity) and patterns by topic.
 
-**Custom UI is only the missing block.** A part with no DMS equivalent becomes one `CustomComponent` (from `@antelopejs/interface-dms/base/custom`) carrying `.meta({ name, description, icon })` with `$` keys, as **dms-best-practices** says (`docs/components/custom-component`).
+**Custom UI is only the missing block.** A part with no DMS equivalent becomes one `CustomComponent` (from `@antelopejs/interface-dms/base/custom`) carrying `.meta({ name, description, icon })` with `$` keys, its Vue composed from the registry atoms, as **dms-best-practices** _A custom block's Vue_ says (`docs/components/custom-component`).
 
 ## Feeding blocks with data
 

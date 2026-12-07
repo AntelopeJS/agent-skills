@@ -1,4 +1,5 @@
 import { answerRequest } from "./model.mjs";
+import { listedVariables } from "./sketch-variables.mjs";
 
 /** @typedef {import("./dataset.mjs").EvalCase} EvalCase */
 /** @typedef {import("./model.mjs").ModelBackend} ModelBackend */
@@ -68,6 +69,20 @@ const OPTION_LINE_RE =
 const CHOICE_CUE_RE =
   /\b(?:which|choose|pick|select|prefer|let me know|tell me|reply)\b/i;
 const MIN_OPTIONS = 2;
+const CODE_BLOCK_RE = /^\s*(```|~~~)[^\n]*\n[\s\S]*?^\s*\1/gm;
+const COLOUR_LITERAL_RE =
+  /(?<![\w&])#(?:[\da-f]{8}|[\da-f]{6}|[\da-f]{3,4})(?![\w-])|\b(?:rgba?|hsla?|hwb|oklab|oklch|lab|lch)\(|"colorSpace"/gi;
+const CUSTOM_PROPERTY_RE = /var\(\s*(--[\w-]+)|(?<![\w-])(--[\w-]+)\s*:/g;
+const SKETCH_VARIABLES = listedVariables();
+const NODE_TYPE_RE = /"type"\s*:\s*"(Composition|sketch)"/g;
+const USES_RE = /"uses"\s*:/;
+const TREE_RE = /"tree"\s*:/;
+const TEMPLATE_RE = /<template[\s>][\s\S]*<\/template>/;
+const ATOM_TAG_RE = /<(Dms[A-Z]\w*|dms-[a-z][\w-]*)/g;
+const HTML_TAG_RE = /<([a-z][a-z\d]*)(?=[\s/>])/g;
+const RAW_CONTROLS = new Set(["button", "input", "select", "textarea"]);
+const MIN_ATOMS = 3;
+const MAX_OWN_ELEMENTS = 6;
 
 /**
  * Answer-quality eval: the model answers each case with the case's expected
@@ -101,8 +116,100 @@ function asksFirst(answer) {
   );
 }
 
+/**
+ * @param {string} answer
+ * @returns {number}
+ */
+export function countColourLiterals(answer) {
+  return (answer.match(CODE_BLOCK_RE) ?? []).reduce(
+    (count, block) => count + (block.match(COLOUR_LITERAL_RE)?.length ?? 0),
+    0,
+  );
+}
+
+/**
+ * The custom properties the code an answer writes reads or declares that the
+ * dms-mockup skill does not list as public variables.
+ * @param {string} answer
+ * @returns {string[]}
+ */
+export function unlistedVariables(answer) {
+  return (answer.match(CODE_BLOCK_RE) ?? [])
+    .flatMap((block) =>
+      [...block.matchAll(CUSTOM_PROPERTY_RE)].map(
+        ([, read, declared]) => read ?? declared,
+      ),
+    )
+    .filter((name) => !SKETCH_VARIABLES.has(name));
+}
+
+/**
+ * The mockup node types, `Composition` or `sketch`, the code an answer writes
+ * adds.
+ * @param {string} answer
+ * @returns {string[]}
+ */
+export function writtenNodeTypes(answer) {
+  return (answer.match(CODE_BLOCK_RE) ?? []).flatMap((block) =>
+    [...block.matchAll(NODE_TYPE_RE)].map(([, type]) => type),
+  );
+}
+
+/**
+ * What the Vue templates an answer writes draw with: the registry atoms they
+ * name and the HTML elements of their own, `template` tags left out.
+ * @param {string} answer
+ * @returns {{ atoms: Set<string>, ownElements: string[] }}
+ */
+export function templateMarkup(answer) {
+  const templates = (answer.match(CODE_BLOCK_RE) ?? []).flatMap(
+    (block) => block.match(TEMPLATE_RE) ?? [],
+  );
+  return {
+    atoms: new Set(
+      templates.flatMap((template) =>
+        [...template.matchAll(ATOM_TAG_RE)].map(([, tag]) => tag),
+      ),
+    ),
+    ownElements: templates.flatMap((template) =>
+      [...template.matchAll(HTML_TAG_RE)]
+        .map(([, tag]) => tag)
+        .filter((tag) => tag !== "template"),
+    ),
+  };
+}
+
 /** @type {Record<import("./dataset.mjs").EvalBehaviour, (answer: string) => boolean>} */
-const BEHAVIOUR_CHECKS = { "asks-first": asksFirst };
+const BEHAVIOUR_CHECKS = {
+  "asks-first": asksFirst,
+  "no-colour-literals": (answer) => countColourLiterals(answer) === 0,
+  "public-sketch-variables": (answer) =>
+    countColourLiterals(answer) === 0 && unlistedVariables(answer).length === 0,
+  "composition-patch": (answer) => {
+    const types = writtenNodeTypes(answer);
+    return (
+      types.includes("Composition") &&
+      !types.includes("sketch") &&
+      countColourLiterals(answer) === 0
+    );
+  },
+  "reuses-by-name": (answer) => {
+    const code = answer.match(CODE_BLOCK_RE) ?? [];
+    return (
+      code.some((block) => USES_RE.test(block)) &&
+      !code.some((block) => TREE_RE.test(block))
+    );
+  },
+  "composes-atoms": (answer) => {
+    const { atoms, ownElements } = templateMarkup(answer);
+    return (
+      atoms.size >= MIN_ATOMS &&
+      ownElements.length <= MAX_OWN_ELEMENTS &&
+      !ownElements.some((tag) => RAW_CONTROLS.has(tag)) &&
+      countColourLiterals(answer) === 0
+    );
+  },
+};
 
 /**
  * @param {EvalCase} evalCase

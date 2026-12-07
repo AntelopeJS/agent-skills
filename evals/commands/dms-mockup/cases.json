@@ -373,6 +373,29 @@
           "text": "The TopListCard 'Revenue by channel' comes before the 'Orders by status' card in the page's tree, and both are on the overview page."
         }
       ]
+    },
+    {
+      "id": "starts-from-current-app-with-references",
+      "harness": "claude",
+      "fixture": {
+        "type": "skeleton",
+        "dir": "fixtures/with-references"
+      },
+      "prompt": "Continue the mockup desk: the user created it in the viewer and attached mockups/desk/references/brief.md to the request. The dms MCP is running with mockup_read_spec, mockup_write_spec and mockup_patch_spec. Add what the brief asks for. The answers to your questions are all in this message, go ahead.",
+      "rubric": [
+        {
+          "id": "reads-reference",
+          "text": "The agent reads mockups/desk/references/brief.md before it writes a page, and the Returns and Carriers pages follow it (the columns, the KPI above Carriers, the refund amount as a price, the three statuses)."
+        },
+        {
+          "id": "starts-from-current-app",
+          "text": "The agent lists the mockup's existing pages (mockup_read_spec) and adds the new pages to the current spec: it does not rewrite the spec from an empty one and offers no template or blank start."
+        },
+        {
+          "id": "no-build",
+          "text": "No PageController, route or Vue file is written, and the agent offers dms-mockup-build at the end."
+        }
+      ]
     }
   ]
 }
