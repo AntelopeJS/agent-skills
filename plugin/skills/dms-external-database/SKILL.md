@@ -16,6 +16,26 @@ database's URL lives in the project's `.env`: read neither `.env` nor the enviro
 neither, and write no credential yourself. The dms-assistant chat also refuses file tools on
 `.env`; elsewhere nothing does, so this rule is yours to hold.
 
+## Mockup first
+
+**dms-best-practices** states the rule: with mockup tooling (**dms-mockup** is available), a request
+that covers several pages, or pages over an existing database, starts with a mockup. A request
+for pages over a client's database is that case, so propose **dms-mockup** before connecting or
+mapping anything, with one closed question asked with the asking tool.
+
+- **On yes**: load **dms-mockup** with the request. The mockup starts from the current app, and
+  carries the database as its `data` field ([SPEC.md](../dms-mockup/SPEC.md) _Connection
+  access_), so it reads the Builder's proposal: when `database_connections` lists no connection,
+  run _1. Connect_ and _2. Analyse_ first. The user's attached files and images are in
+  `mockups/<name>/references/`, and **dms-mockup** reads them. Build the approved mockup with
+  **dms-mockup-build**.
+- **On no**, or with no mockup tooling: build directly with the flow below.
+- **One page, or a targeted change** to pages already built (finish a mapping, add one page or one
+  chart): no proposal, go straight to the flow below.
+
+The flow below, its mapping, naming, dashboard-first and access rules included, is the build
+itself, whether you start it directly or from an approved mockup.
+
 ## Before you start
 
 Settle what the project has, as `dms-builder-mcp` _Detect what the project has_ says.

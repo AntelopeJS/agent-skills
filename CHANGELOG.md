@@ -2,6 +2,11 @@
 
 Releases of the `antelopejs` plugin for Claude Code and OpenAI Codex. The `@antelopejs/agent-skills` npm package has its own releases, tagged `agent-skills-v<version>`.
 
+## 0.14.0
+
+- `dms-external-database` starts with a mockup for a request over several pages or over an existing database: it proposes `dms-mockup` and builds directly when the user declines, and a single page or a targeted change goes straight to building. Its mapping, naming, dashboard-first and access rules stay the build itself.
+- `dms-mockup` says a mockup always starts from the current app (no template), reads the files and images attached under `mockups/<name>/references/`, and takes a database connection that came with the request as the spec's `data` field. `dms-best-practices` says the same where it states the mockup-first rule.
+
 ## 0.13.3
 
 - `dms-best-practices` lists the routes DMS guards itself (`TableViewRoutes.*`, the page layout route, custom routes under a page controller) and those the author must guard (a Form `submitUrl`, the `fetchUrl` of a Chart, KpiCard, Grid or CustomComponent, row, bulk and button action targets, custom Controller routes, `DefaultRoutes`, custom DataController methods), says a `permission` option on an action only hides it, and requires `@TenantScopedModel` for tenant data.
