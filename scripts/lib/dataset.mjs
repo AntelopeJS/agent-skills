@@ -5,7 +5,7 @@ import { isRecord, isText } from "../../plugin/scripts/lib/values.mjs";
 
 /** @typedef {"framework" | "dms" | "dms-assistant" | "modules" | "install" | "verify"} EvalArea */
 /** @typedef {"clean" | "casual"} EvalStyle */
-/** @typedef {"asks-first"} EvalBehaviour */
+/** @typedef {"asks-first" | "no-colour-literals" | "public-sketch-variables" | "composition-patch" | "reuses-by-name" | "composes-atoms"} EvalBehaviour */
 
 /**
  * What a case checks. `skills` are the skills to load; `acceptable` ones cost
@@ -70,9 +70,28 @@ export const ORIGINS = ["docs-assistant"];
  * the answer-quality eval (API names to mention or avoid, expected behaviour).
  *
  * `asks-first`: the answer asks the user a question before writing any code.
+ * `no-colour-literals`: the code the answer writes holds no colour value (a
+ * hex, a CSS colour function or a DTCG colour object), only names and tokens.
+ * `public-sketch-variables`: the code the answer writes holds no colour value
+ * and reads or declares no custom property but the public variables the
+ * dms-mockup skill lists.
+ * `composition-patch`: the code the answer writes adds a `Composition` node,
+ * adds no `sketch` node and holds no colour value.
+ * `reuses-by-name`: the code the answer writes places a component by its
+ * name (`uses`) and copies no composition tree.
+ * `composes-atoms`: the Vue template the answer writes draws with at least
+ * three registry atoms (`Dms*` tags), adds at most six elements of its own,
+ * no bare form control and no colour value.
  * @type {EvalBehaviour[]}
  */
-export const BEHAVIOURS = ["asks-first"];
+export const BEHAVIOURS = [
+  "asks-first",
+  "no-colour-literals",
+  "public-sketch-variables",
+  "composition-patch",
+  "reuses-by-name",
+  "composes-atoms",
+];
 
 const ID_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const SKILL_NAME_RE = /^[a-z0-9]+(?:[-:][a-z0-9]+)*$/;
