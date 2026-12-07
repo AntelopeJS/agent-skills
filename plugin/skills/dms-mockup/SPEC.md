@@ -198,7 +198,7 @@ Installing changes the project's `antelope.config.ts` and its dependencies, so i
 
 ### Pages of a module
 
-A page with `module: "<id>"` is added to that module, a catalog or a custom one, as long as `modules` lists it. It is built as a page declared with `module` under `RegisterModule`: at the module's root, `/modules/<id>`, which only the platform owner reaches. It sets no `category`. A sub-page of such a page, by `parent`, sits in the same module. A page that roles other than the owner open goes in the app's sections instead.
+A page with `module: "<id>"` is added to that module, a catalog or a custom one, as long as `modules` lists it. It is built as a page under the category `modules.<id>`: at the module's root, `/modules/<id>`, which only the platform owner reaches. The spec page sets no `category`. A sub-page of such a page, by `parent`, sits in the same module. A page that roles other than the owner open goes in the app's sections instead.
 
 A custom module is built as the local module `modules/<id>`: one `CreateLocalModule` step of `builder_configure_project` registers its root, and each page built under the category `modules.<id>` is written there.
 
@@ -430,7 +430,7 @@ Name every child with an `id`: the builder and the roles editor key blocks by na
 - **Fixture reference.** Any string option of the form `fixture:<key>`, at any depth, reads that key of the page's `fixtures`. Use it for every `fetchUrl`, so the block draws data with no route.
 - **Page link.** Any string option of the form `page:<id>`, at any depth, links to that spec page, as _Links and sub-pages_ says.
 - **`TableView`** takes the options of `TableView.fromSource`: `fetchUrl: "fixture:<key>"` naming an array of rows, a `caption`, and `columns` keyed by row field, each with its `name` and its `type`, a data type id (`string`, `number`, `date`, `boolean`, `select`, …). Paging, search, sort, tabs, quick filters, views and the board work over the fixture. A table with no `caption`, or a blank one, is an issue and its write is refused, except on a page with `livePage`. A column takes a `display`, and the table its board, tabs and views, as _Tables_ says. On a page with a `route`, a table lists the rows that belong to the open row with `routeParamFilters`, as _Tables on a record page_ says. A table with tabs, `quickFilters`, `routeParamFilters` or `queryParamFilters` needs `capabilities.filter` when you write `capabilities` explicitly (the rule of `assertSourceFilters`, interface-dms `base/table-view/source.ts`); without `capabilities` the mockup compiler sets `filter: true` and validation passes.
-- **`ResourceForm`** takes its `mode`, its `fields` and `fetchUrl: "fixture:<key>"` naming the record object, with no `submitUrl`. `mode` is `view` on a detail page, which shows the record read-only, `edit` on an edit page and `new` on a new page. On a table's row pages (`formContainer.pages`), a details page whose form is not in `mode: "view"`, or an edit page whose form is, is an issue.
+- **`ResourceForm`** takes its `mode`, its `fields` and `fetchUrl: "fixture:<key>"` naming the record object or an entity fixture, with no `submitUrl`. The spec check reads an entity fixture as the form's record: its first row, or an empty record while it holds none, so a `new` form needs no row. `mode` is `view` on a detail page, which shows the record read-only, `edit` on an edit page and `new` on a new page. On a table's row pages (`formContainer.pages`), a details page whose form is not in `mode: "view"`, or an edit page whose form is, is an issue.
 - **Sketch.** `{ "type": "sketch", "options": { "html", "css"?, "height"?, "caption"?, "states"? } }`, with no children, as _Sketches_ says.
 
 ## Tables
@@ -953,6 +953,14 @@ Every Account page opens to every member with no role (`memberAccess`), so file 
 ```json
 {
   "version": 1,
+  "entities": {
+    "notificationPrefs": {
+      "fields": {
+        "email": { "type": "boolean" },
+        "digest": { "type": "string" }
+      }
+    }
+  },
   "pages": [
     {
       "id": "notifications",
@@ -960,7 +968,12 @@ Every Account page opens to every member with no role (`memberAccess`), so file 
       "icon": "i-ph-bell",
       "description": "Choose which alerts the team gets.",
       "settings": "workspace",
-      "fixtures": { "prefs": { "email": true, "digest": "daily" } },
+      "fixtures": {
+        "prefs": {
+          "entity": "notificationPrefs",
+          "rows": [{ "id": "prefs", "email": true, "digest": "daily" }]
+        }
+      },
       "tree": [
         {
           "id": "prefs-form",
@@ -1123,7 +1136,7 @@ A block reads the value of its `fixture:<key>` as written, so the value has the 
 | `TopListCard`                                                                   | `{ items }`, each `{ id, title, value, description?, valueLabel?, delta?, sparkline?, icon?, avatar?, to? }`                                                                                         | `{ "items": [{ "id": "p1", "title": "Pro plan", "value": 320, "description": "Subscriptions" }] }`                         |
 | `StatGroup`                                                                     | `{ items }`, each `{ eyebrow, value, detail?, detailTone?, icon?, tone?, to? }`                                                                                                                      | `{ "items": [{ "eyebrow": "Open orders", "value": 42, "detail": "+5 today", "icon": "i-ph-receipt" }] }`                   |
 | `TableView`                                                                     | an array of rows keyed by the column fields, each with an `_id` (or `id`); `$generate` and an entity fixture fit                                                                                     | `[{ "_id": "o1", "customer": "Acme", "total": 120, "status": "paid" }]`                                                    |
-| `ResourceForm`                                                                  | one record object keyed by the form's field ids                                                                                                                                                      | `{ "customer": "Acme", "total": 120, "status": "paid" }`                                                                   |
+| `ResourceForm`                                                                  | one record object keyed by the form's field ids, or an entity fixture, whose first row the spec check reads as the record                                                                            | `{ "customer": "Acme", "total": 120, "status": "paid" }`                                                                   |
 | `ActivityFeed`                                                                  | `{ items, count? }`, each `{ title, date?, time?, meta?, detail?, icon?, tone?, unread?, to? }`                                                                                                      | `{ "items": [{ "title": "Order paid", "date": "2026-01-06T09:30:00Z", "icon": "i-ph-check" }] }`                           |
 | `KeyValueList`                                                                  | `{ items }`, each `{ label, value, type?, detail?, tone?, to?, currency? }`                                                                                                                          | `{ "items": [{ "label": "Plan", "value": "Pro" }] }`                                                                       |
 | `NavCardGrid`                                                                   | `{ items }`, each `{ title, icon, to, description?, state?, stateTone?, tag?, readout? }`                                                                                                            | `{ "items": [{ "title": "Orders", "icon": "i-ph-receipt", "to": "page:orders" }] }`                                        |

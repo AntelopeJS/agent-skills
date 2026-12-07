@@ -2,6 +2,12 @@
 
 Releases of the `antelopejs` plugin for Claude Code and OpenAI Codex. The `@antelopejs/agent-skills` npm package has its own releases, tagged `agent-skills-v<version>`.
 
+## 0.13.1
+
+- `dms-best-practices` says the DMS audits every write, not only a table view's: a member's request records the fields it changed, and a cron or an automation procedure is recorded inside `runAsCron` or `runAsAutomation`. An event that is no write is a `recordBusinessEvent` named action, and `RecordAuditEvent` adds only a write's values, its actor and origin spread from `currentAuditSource()`.
+- `dms-mockup` points a settings form at an entity fixture, whose first row the spec check reads as the form's record, gives a one-record settings entity its one row, and lists every table option that writes rows (duplicate, restore, `archiveMode` and `kanban.draggable` included). The mockup `SPEC.md` settings example declares the entity its form writes to, and a page of a module is built under the category `modules.<id>`.
+- `dms-mockup-build` files a settings page under `accountSettingsCategory`, `workspaceSettingsCategory` or `settingsCategory` from its `settings` value everywhere, and `dms-builder-mcp` documents `placement: "footer"` on `builder_create_category`.
+
 ## 0.13.0
 
 - `dms-mockup` gives every declared entity 6 to 8 rows, in its own `rows` when no page fixture points at it, and declares the entity each writing form or table writes to. It extends a real settings page (the Profile page, `settings.user.profile`) instead of copying it, and files a new settings page in its section with `settings: "account"` or `"workspace"`. A page the user asks for in a new module creates that custom module with no question. It reads project files with the file tools, never with chained shell commands.
