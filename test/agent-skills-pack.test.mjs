@@ -153,7 +153,7 @@ void test("agent-skills sync warns and still exits 0 when the sync throws (a bin
 
   assert.equal(result.status, 0);
   assert.match(result.stderr, /warning: /);
-  assert.match(result.stderr, /npx agent-skills sync/);
+  assert.match(result.stderr, /agent-skills sync/);
   removeDir(project);
 });
 

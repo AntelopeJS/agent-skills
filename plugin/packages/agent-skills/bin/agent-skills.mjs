@@ -9,7 +9,7 @@ const WARNINGS = {
   notProject:
     "warning: not an AntelopeJS project (no antelope.config.* and no @antelopejs/core dependency), so no skills were synced.\n",
   failed:
-    "warning: the AntelopeJS skill sync failed; run `npx agent-skills sync` to retry.\n",
+    "warning: the AntelopeJS skill sync failed; run `agent-skills sync` again to retry.\n",
 };
 
 /**
