@@ -9,5 +9,10 @@
     "strict": true,
     "types": ["node"]
   },
-  "include": ["index.mjs", "index.d.ts", "scripts/pack-skills.mjs"]
+  "include": [
+    "index.mjs",
+    "index.d.ts",
+    "bin/agent-skills.mjs",
+    "scripts/pack.mjs"
+  ]
 }
