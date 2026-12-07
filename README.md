@@ -36,7 +36,7 @@ Or from inside a Claude Code session:
 
 `antelopejs@antelopejs` is the plugin `antelopejs` from the marketplace `antelopejs` (this repository). The install lands in your user scope, so every project sees it. Restart the session (or run `/reload-plugins`) to load it. To install it for one repository only, recorded in that repository's `.claude/settings.json`, add `--scope project` to both commands.
 
-Then sync the project's package-shipped skills into `.claude/skills/`: run `/antelopejs:sync-skills` in the project, and again after installing or upgrading packages. In Claude Code the plugin has no hooks, so nothing syncs on its own: the Claude plugin directory accepts hooks only from Verified organizations.
+Then sync the project's package-shipped skills into `.claude/skills/`. In Claude Code the plugin has no hooks, so nothing syncs on its own: the Claude plugin directory accepts hooks only from Verified organizations. Either have the project sync on every install, through the [`postinstall` script](#sync-on-install), or run `/antelopejs:sync-skills` in the project, and again after installing or upgrading packages.
 
 ### Codex
 
@@ -56,6 +56,18 @@ Until the hooks are trusted, sync by hand from the project root, and again after
 ```bash
 npx -y github:AntelopeJS/agent-skills sync --target codex
 ```
+
+### Sync on install
+
+A project can sync on every install, with no plugin: add [`@antelopejs/agent-skills`](plugin/packages/agent-skills) as a dev dependency (`pnpm add -D @antelopejs/agent-skills`) and call its `agent-skills sync` from `postinstall` in the project's `package.json`:
+
+```json
+{
+  "scripts": { "postinstall": "agent-skills sync" }
+}
+```
+
+It links the package-shipped skills into both `.claude/skills/` and `.agents/skills/` and prints nothing on success. It never fails the install: outside an AntelopeJS project, or when the sync fails, it prints a warning and exits 0.
 
 ### Without a plugin
 
@@ -96,7 +108,7 @@ The DMS workflow skills work in any DMS project, with no module to install. Each
 
 Packages ship their own skills: a package declares `antelopeJs.skills` in its `package.json` (directories whose subdirectories each hold a `SKILL.md`). The sync links every such skill as `<package-short-name>--<skill>` into the open project's `.claude/skills/` (Claude Code) and `.agents/skills/` (Codex):
 
-- **When**: in Codex, through the hooks, at session start and after every Bash command (so `pnpm install`, `ajs project dev`, or `ajs project modules add` that bring new packages are picked up); in Claude Code, and whenever the hooks are not trusted, when you run `antelopejs:sync-skills` or the sync command. Claude Code loads the new skills in the running session; if `.claude/skills/` did not exist when the session started, run `/reload-skills` once. Codex detects skill changes on its own; restart it if a skill does not appear.
+- **When**: in Codex, through the hooks, at session start and after every Bash command (so `pnpm install`, `ajs project dev`, or `ajs project modules add` that bring new packages are picked up); on every install when the project calls `agent-skills sync` from `postinstall`; otherwise, in Claude Code and whenever the hooks are not trusted, when you run `antelopejs:sync-skills` or the sync command. Claude Code loads the new skills in the running session; if `.claude/skills/` did not exist when the session started, run `/reload-skills` once. Codex detects skill changes on its own; restart it if a skill does not appear.
 - **Where it looks**, first hit per package wins:
   1. the **workspace**: the current package, its parents up to the repository root, and the packages listed in that root's `pnpm-workspace.yaml` or package.json `workspaces` (source checkouts and module playgrounds);
   2. **`.antelope/cache`**, where `ajs` downloads the modules declared in `antelope.config.ts` on `ajs project dev`, `build`, or `modules add`, so the skills match the module version that runs;
@@ -108,9 +120,9 @@ Packages ship their own skills: a package declares `antelopeJs.skills` in its `p
 - **Which projects**: a directory holding `antelope.config.*`, or an app whose `package.json` depends on `@antelopejs/core` (an embedded runtime, like the AdonisJS DMS template). Anywhere else the sync does nothing.
 - **Safety**: only the entries the sync created are touched. Each skills directory tracks them in its own `.ajs-managed.json` and lists them in a generated `.gitignore`, so your repository stays clean; a skill of yours with the same entry name is skipped, never overwritten; entries whose package disappeared are removed.
 
-Every AntelopeJS project gets the framework skills this way (`core--antelopejs`, `core--ajs-cli`, `core--ajs-consume-interface`, `core--ajs-author-interface` from `@antelopejs/core`, a dependency of every project the sync acts on). In a **DMS project** it also brings the DMS suite: `dms` (the DMS router, start there), `dms-project`, `dms-module` and `dms-auth` from `@antelopejs/dms` (which still ships its own `dms-pages` and `dms-best-practices` until it drops them for the plugin's copies), `dms-frontend` from `@antelopejs/dms-frontend`, plus one skill per installed `dms-*` module. Run the `antelopejs:skills` skill (or `npx -y github:AntelopeJS/agent-skills list`) to see them; the [skill catalog](https://dms.antelopejs.com/docs/ai-and-claude-code/skill-catalog) lists the whole suite, the package that ships each skill and when it triggers.
+Every AntelopeJS project gets the framework skills this way (`core--antelopejs`, `core--ajs-cli`, `core--ajs-consume-interface`, `core--ajs-author-interface` from `@antelopejs/core`, a dependency of every project the sync acts on). In a **DMS project** it also brings the DMS suite: `dms` (the DMS router, start there), `dms-project`, `dms-module` and `dms-auth` from `@antelopejs/dms`, `dms-frontend` from `@antelopejs/dms-frontend`, plus one skill per installed `dms-*` module. Run the `antelopejs:skills` skill (or `npx -y github:AntelopeJS/agent-skills list`) to see them; the [skill catalog](https://dms.antelopejs.com/docs/ai-and-claude-code/skill-catalog) lists the whole suite, the package that ships each skill and when it triggers.
 
-**dms-assistant** (the DMS assistant) needs none of this: it loads by itself the skills of every loaded module, of their dependencies, and of the project's own dependencies (the framework skills included). The plugin is for the coding agent working on the project's code.
+**dms-assistant** (the DMS assistant) needs none of this and never reads `.claude/skills/` or `.agents/skills/`. It calls `@antelopejs/agent-skills` with the modules the runtime loaded and the project root, so it gets the skills of those modules, of their dependencies and of the project's dependencies (the framework skills included), and adds the DMS workflow skills that package carries. The plugin and the sync are for the coding agent working on the project's code.
 
 ## Prompt every contributor to install it
 
@@ -179,15 +191,15 @@ To drop the synced skills from a project, delete the entries listed in `.claude/
 
 ## Troubleshooting
 
-| Symptom                                        | Fix                                                                                                                                                                                          |
-| ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| The Claude Code project settings do not prompt | The folder is not trusted yet: restart Claude Code in it and accept the trust dialog. In `-p` runs the entries apply only in folders trusted interactively before.                           |
-| No DMS skills in `antelopejs:skills` or `list` | The packages are not installed: run `pnpm install`; modules declared in `antelope.config.ts` arrive in `.antelope/cache` on the first `ajs project dev`. Then sync again.                    |
-| No `core--*` skills                            | The installed `@antelopejs/core` predates the framework skills: upgrade it (`pnpm add @antelopejs/core@latest`), then sync again.                                                            |
-| "Not an AntelopeJS project"                    | Run the agent (or the sync) in the directory holding `antelope.config.*` (or the app depending on `@antelopejs/core`), not in a parent folder.                                               |
-| A synced skill does not show up                | Claude Code: run `/reload-skills`; `.claude/skills/` did not exist when the session started. Codex: restart it.                                                                              |
-| An entry is reported `skipped`                 | A file or folder of yours already uses that name in the skills directory; rename or remove it.                                                                                               |
-| Skills do not sync on their own                | Claude Code: the plugin has no hooks; run `/antelopejs:sync-skills` after installing packages. Codex: trust the hooks in `/hooks` (again after each plugin update), or run the sync command. |
+| Symptom                                        | Fix                                                                                                                                                                                                                                       |
+| ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The Claude Code project settings do not prompt | The folder is not trusted yet: restart Claude Code in it and accept the trust dialog. In `-p` runs the entries apply only in folders trusted interactively before.                                                                        |
+| No DMS skills in `antelopejs:skills` or `list` | The packages are not installed: run `pnpm install`; modules declared in `antelope.config.ts` arrive in `.antelope/cache` on the first `ajs project dev`. Then sync again.                                                                 |
+| No `core--*` skills                            | The installed `@antelopejs/core` predates the framework skills: upgrade it (`pnpm add @antelopejs/core@latest`), then sync again.                                                                                                         |
+| "Not an AntelopeJS project"                    | Run the agent (or the sync) in the directory holding `antelope.config.*` (or the app depending on `@antelopejs/core`), not in a parent folder.                                                                                            |
+| A synced skill does not show up                | Claude Code: run `/reload-skills`; `.claude/skills/` did not exist when the session started. Codex: restart it.                                                                                                                           |
+| An entry is reported `skipped`                 | A file or folder of yours already uses that name in the skills directory; rename or remove it.                                                                                                                                            |
+| Skills do not sync on their own                | Claude Code: the plugin has no hooks; add `agent-skills sync` to `postinstall`, or run `/antelopejs:sync-skills` after installing packages. Codex: trust the hooks in `/hooks` (again after each plugin update), or run the sync command. |
 
 ## Design: three layers of knowledge
 
@@ -200,7 +212,7 @@ AntelopeJS's own architecture dictates how the knowledge is organized. The stabl
 | **3. Contracts** | The actual interface APIs, per name@version                             | `plugin/scripts/resolve-interface.mjs` — reads the `@antelopejs/interface-*` packages live                              |
 | **Products**     | DMS, dms-* modules, interface packages                                  | Skills shipped in each package                                                                                          |
 
-Every skill lives in the package whose version it describes and reaches the agent through `plugin/scripts/sync-skills.mjs` (or dms-assistant's own loader); the plugin keeps what no package can carry: the sync, the resolver, the four skills that drive them, and the DMS workflow skills, which span modules and must work before any is installed.
+Every skill lives in the package whose version it describes and reaches the agent through `plugin/scripts/sync-skills.mjs` (or, in dms-assistant, through `@antelopejs/agent-skills`); the plugin keeps what no package can carry: the sync, the resolver, the four skills that drive them, and the DMS workflow skills, which span modules and must work before any is installed.
 
 Skills are split by **intent**, not audience: a framework user asking "how do I import the database interface" hits `ajs-consume-interface`; a core dev asking "how do I version this contract" hits `ajs-author-interface`. The router skill sends each to the right place and keeps context lean (progressive disclosure).
 
@@ -231,7 +243,7 @@ agent-skills/
       resolve-interface.mjs  # Layer 3: live contract resolver
       sync-skills.mjs      # syncs package-shipped skills into .claude/skills and .agents/skills
       lib/                 # the modules those two import; resolver/ holds the resolver's
-    packages/agent-skills/ # @antelopejs/agent-skills: shared skill discovery for the plugin and dms-assistant, published on its own
+    packages/agent-skills/ # @antelopejs/agent-skills: shared skill discovery for the plugin and dms-assistant, and the agent-skills sync bin, published on its own
   bin/
     agent-skills.mjs       # npx entry: sync, list, interface, verify, evals
   scripts/
