@@ -2,6 +2,12 @@
 
 Releases of the `antelopejs` plugin for Claude Code and OpenAI Codex. The `@antelopejs/agent-skills` npm package has its own releases, tagged `agent-skills-v<version>`.
 
+## 0.13.2
+
+- `dms-mockup` says a converted page's preview draws its fixtures only and never live data, and the `SPEC.md` Entities example gives `customers` its rows.
+- `dms-mockup-build` says the builder knows the account and workspace settings categories only once a project page imports them.
+- `dms-best-practices` says a cron records a workspace record's audit event with that record's `tenantId`, and that `runWithRequestPrincipal` needs a guard since `principal` is optional.
+
 ## 0.13.1
 
 - `dms-best-practices` says the DMS audits every write, not only a table view's: a member's request records the fields it changed, and a cron or an automation procedure is recorded inside `runAsCron` or `runAsAutomation`. An event that is no write is a `recordBusinessEvent` named action, and `RecordAuditEvent` adds only a write's values, its actor and origin spread from `currentAuditSource()`.
