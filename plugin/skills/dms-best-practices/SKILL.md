@@ -43,6 +43,32 @@ The DMS already decides who may do what, whose data a request reads and who hear
 - **Business data lives in tenant tables**, registered in the tenant schema (`TENANT_SCHEMA_NAME`, from `@antelopejs/interface-dms/constants`). A request reads them through `@TenantScopedModel(Model)` (`@antelopejs/interface-dms/tenant-scoped-model`), on the route handler or the `DataController`'s model field; a job or a hook with no request through `GetModel(Model, tenantId)`. A model with no tenant reads the default instance, not the request's workspace. A test reads as two tenants, finds only each one's rows, and is refused another tenant's.
 - **One company's data is tenant data**: its clients, numbering, legal notices, bank details and settings live in tenant tables, edited from the app, and the code holds none of them as a constant. With dms-saas, the workspace name and logo are its General settings.
 - **Publish tenant data with the tenant id**: a `PublishMessage` about one workspace's data passes `{ tenantId }`, or it wakes the page of every workspace.
+- **Every write is audited by the DMS**, shown under Settings > Workspace > Audit log, and you add nothing for it. A table view's `new`, `edit`, `delete`, `archive` and `restore` record one event per record, with the values of the fields `audit: { fields: [...] }` on the `TableView` opts in (default: field names only). Every other write a member's request makes (a custom route, a row action) records the names of the fields it changed, once a DMS guard or auth decorator in the route's parameters (`AuthUser`, `AuthTenantMember`, …) verified the member; a route that checks its credential in its body runs the rest under `runWithRequestPrincipal(ctx.principal, …)` (after a guard, since `principal` is optional) from `@antelopejs/interface-api`. A write no member makes is recorded once its code says who runs it: a cron's work runs inside `runAsCron("<cron name>", work)`, and an automation procedure's outside dms-automation inside `runAsAutomation({ procedureId, runId }, work)` (a dms-automation step needs neither). All of these come from `@antelopejs/interface-dms/audit-trail`, and you record only what the DMS cannot see:
+  - an event that is no write (an invoice sent, a contract signed) is `recordBusinessEvent`, a named action with the actor, origin and workspace of the running call, never a made-up update of a field such as `status`;
+  - the values of a write the DMS records by name only are one `RecordAuditEvent` (`RecordAuditEvents` for a bulk write) once the write succeeded, spreading `currentAuditSource()` for its workspace, actor and origin (a cron's source is the default workspace: when it records a workspace record it passes the record's `tenantId` after the spread), with no secret value in `before` or `after`. The DMS still records the write itself, so add only the values.
+
+  ```ts
+  await sendInvoice(invoice);
+  await recordBusinessEvent({
+    table: "invoices",
+    recordId: invoice._id,
+    name: "invoice-sent",
+  });
+
+  const source = await currentAuditSource();
+  if (source) {
+    await RecordAuditEvent({
+      ...source,
+      table: "invoices",
+      recordId: invoice._id,
+      action: "update",
+      changedFields: ["total"],
+      before: { total: 100 },
+      after: { total: 120 },
+    });
+  }
+  ```
+
 - **A notification or a mail about an action goes to the people the record names** (the assignee, the owner), the actor left out, through `toUser` / `toUsers`.
 
 ## The rules

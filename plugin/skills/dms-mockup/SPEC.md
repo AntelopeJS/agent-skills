@@ -126,7 +126,7 @@ Fallback with no running DMS: `@antelopejs/dms` ships the same files at `node_mo
 ```
 
 - `pages`: 0 to 50 pages. An empty `pages` is valid: it is how a mockup starts. `options` is optional: `theme` (`light` or `dark`), `locale`, `padding` (default `true`).
-- `categories` (optional): the menu's sections, in menu order, at most 50, each `{ id, title, icon? }` with `id` in the page `id` format. A page's `category` names one; a page without one is in the default section, where the dashboards stay. An unknown or repeated id is an issue. The sections follow **dms-page-design** _Group pages into sections_. The viewer's sidebar draws the app's own menu first, inert, then the spec's sections in order, each a label over its pages, the default section under the dashboard's _Pages_ header, then a _Settings_ header over the settings pages (_Settings pages_). A spec section never merges into an app section, even one with the same title. A section with no page is left out, except while the user edits in the viewer.
+- `categories` (optional): the menu's sections, in menu order, at most 50, each `{ id, title, icon?, placement? }` with `id` in the page `id` format; `placement: "footer"` pins the section in the sidebar footer, above Modules. A page's `category` names one; a page without one is in the default section, where the dashboards stay. An unknown or repeated id is an issue. The sections follow **dms-page-design** _Group pages into sections_. The viewer's sidebar draws the app's own menu first, inert, then the spec's sections in order, each a label over its pages, the default section under the dashboard's _Pages_ header. The sidebar has no Settings group, as the dashboard's has none: the settings pages are in the settings navigation (_Settings pages_). A spec section never merges into an app section, even one with the same title. A section with no page is left out, except while the user edits in the viewer.
 - `modules` (optional): the modules the app installs, as _Modules_ says.
 - `entities` (optional): the app's data model, its tables by name, as _Entities_ says.
 - `fixtures` (optional, top level): `{ tenants }`, the workspaces of SaaS mode, as _Tenants_ says. It takes no other key.
@@ -134,7 +134,7 @@ Fallback with no running DMS: `@antelopejs/dms` ships the same files at `node_mo
 - `layouts` (optional): up to 10 custom layouts drawn from sketches, as _Layouts_ says.
 - `module` (optional, per page): the module the page is added to, as _Pages of a module_ says.
 - `extends`, `before`, `after` and `order` (optional, per page): the page changes a page the app or a module already has, as _Extending a page_ says.
-- `settings` (optional, per page): `true` puts the page in the dashboard's Settings, as _Settings pages_ says.
+- `settings` (optional, per page): `"account"`, `"workspace"` or `true` puts the page in that section of the dashboard's Settings, `true` on the settings root, as _Settings pages_ says.
 - `layout` (optional, per page): the layout the page is drawn and built in, as _Layouts_ says.
 - `data` (optional): the connected database the app reads, `{ connection, access? }`, as _Connection access_ says.
 - `custom`, `html`, `css`, `height` and `states` (optional, per page): a custom page, as _Custom pages_ says.
@@ -142,7 +142,7 @@ Fallback with no running DMS: `@antelopejs/dms` ships the same files at `node_mo
 - `fixtures` (per page): a key (`^[A-Za-z0-9_-]{1,64}$`) to any JSON value, the data the page's blocks read, to a `$generate` object that the server turns into rows ([Generated fixtures](#generated-fixtures)), or to the rows of an entity, `{ entity, rows }` ([Entity fixtures](#entity-fixtures)).
 - `tree`: the page's blocks, top to bottom, in the `DmsBlockPreview` tree format below.
 - `menu`, `parent` and `route` (optional, per page): a sub-page, such as a list's detail page, as _Links and sub-pages_ says.
-- `livePage` and `liveRoutes` (optional, per page): set when the AI converts a live page into a mockup (`mockup_from_page`, with `into` for an existing mockup), which also fills `icon` and `description` from it, `livePage: { ref, version }` and `liveRoutes` a fixture key to the live route it stands for. A converted page's data blocks read samples shaped as each block reads them, and the viewer draws it on live data by default (the _Real data_ switch picks samples). **dms-mockup-build** reads them.
+- `livePage` and `liveRoutes` (optional, per page): set when the AI converts a live page into a mockup (`mockup_from_page`, with `into` for an existing mockup), which also fills `icon` and `description` from it, `livePage: { ref, version }` and `liveRoutes` a fixture key to the live route it stands for. A converted page's data blocks read samples shaped as each block reads them, and the viewer draws it on its fixtures only: the preview never reads live data. **dms-mockup-build** reads them.
 - `source` (optional): what created the spec: `claude-code` or `codex` for the harness, or `chat` for the host's chat. The host can override the value the harness sets.
 - `built` (optional): written by **dms-mockup-build** after a build, `{ at, pages }`: `at` an ISO date, `pages` one `{ path, title? }` per page built, `path` its dashboard path.
 
@@ -153,7 +153,7 @@ The envelope is strict: a key this page does not list is an issue.
 `modules` lists the modules the app installs. A mockup draws only the pages it adds or changes: an installed module's own pages are never drawn. The sidebar's **Modules** button, as on the dashboard, opens a store of them in the viewer, one card per module. An entry is one of:
 
 - **A catalog module**: a string, its id in the module store catalog. `mockup_module_catalog` lists the catalog ids: never write one from memory. The spec never describes it. Once the project runs it, the viewer reads what it registers from the DMS runtime registries, the ones the real menu is built from: its root, its pages, its page extensions, its settings pages, its sidebar widgets, and whether it makes the app multi-tenant (`tenancy`, as `saas` does: _Tenants_). A catalog module the project does not run is a warning at `/modules/<index>` naming the command that adds it, and provides nothing until it is installed (_Installing the modules_).
-- **A custom module**: `{ id, title, icon?, description? }`, a module of the app's own, built as a `RegisterModule`. `id` matches `^[a-z0-9][a-z0-9-]{0,63}$` and is no catalog id, and `icon` defaults to `i-ph-squares-four`. It takes no other key, and no list of pages: each page names its module.
+- **A custom module**: `{ id, title, icon?, description? }`, a module of the app's own, built as the local module `modules/<id>` of the project, which registers its root (_Pages of a module_). `id` matches `^[a-z0-9][a-z0-9-]{0,63}$` and is no catalog id, and `icon` defaults to `i-ph-squares-four`. It takes no other key, and no list of pages: each page names its module.
 
 ```json
 {
@@ -198,7 +198,23 @@ Installing changes the project's `antelope.config.ts` and its dependencies, so i
 
 ### Pages of a module
 
-A page with `module: "<id>"` is added to that module, a catalog or a custom one, as long as `modules` lists it. It is built as a page declared with `module` under `RegisterModule`: at the module's root, `/modules/<id>`, which only the platform owner reaches. It sets no `category`. A sub-page of such a page, by `parent`, sits in the same module. A page that roles other than the owner open goes in the app's sections instead.
+A page with `module: "<id>"` is added to that module, a catalog or a custom one, as long as `modules` lists it. It is built as a page under the category `modules.<id>`: at the module's root, `/modules/<id>`, which only the platform owner reaches. The spec page sets no `category`. A sub-page of such a page, by `parent`, sits in the same module. A page that roles other than the owner open goes in the app's sections instead.
+
+A custom module is built as the local module `modules/<id>`: one `CreateLocalModule` step of `builder_configure_project` registers its root, and each page built under the category `modules.<id>` is written there.
+
+```json
+{
+  "op": "CreateLocalModule",
+  "id": "fleet",
+  "path": "modules/fleet",
+  "root": {
+    "id": "fleet",
+    "title": "Fleet",
+    "icon": "i-ph-truck",
+    "description": "Vehicles and the drivers who use them."
+  }
+}
+```
 
 ### Extending a page
 
@@ -218,7 +234,7 @@ Two warnings say what the viewer could not place, each with its fix:
 | A `before` or `after` naming no block the target declares (the message lists the ones it does): the viewer draws the blocks at the end, and a dotted one is dropped by the built page | `/pages/<index>/before` or `/after` |
 | An `extends` no running module registers: the viewer draws the page's blocks alone. Install the module that registers it, or name a page the project has                              | `/pages/<index>/extends`            |
 
-A target in a catalog module the mockup lists and the project does not run gets no second warning: the module's own warning says so. The menu lists an extended page by its target: one starting with `settings.` under the _Settings_ header, one starting with the id of a listed module in that module, any other in the app's menu under the first extending page's `category`.
+A target in a catalog module the mockup lists and the project does not run gets no second warning: the module's own warning says so. The menu lists an extended page by its target: one starting with `settings.` in the settings navigation, in the place of the entry it extends, one starting with the id of a listed module in that module, any other in the app's menu under the first extending page's `category`.
 
 ### Module issues
 
@@ -240,14 +256,18 @@ A catalog module the project does not run is a warning at `/modules/<index>`, no
 
 ## Entities
 
-`entities` is the app's data model: its tables by name (`^[A-Za-z0-9_-]{1,64}$`, as are field names), each `{ fields, tenantScoped? }` and no other key. Declare an entity, then point fixtures at it. **Database** in the viewer's top bar draws them as a diagram (an arrow per `ref`, labelled with the column) and lists their rows, 25 to 100 per page. Over a `data.connection` it draws that database's tables and columns, read through the DMS's database catalog, with no rows. The viewer draws both itself: a mockup needs no `@antelopejs/dms-database`.
+`entities` is the app's data model: its tables by name (`^[A-Za-z0-9_-]{1,64}$`, as are field names), each `{ fields, tenantScoped?, rows? }` and no other key. Declare an entity, then point fixtures at it, or give it `rows` of its own. **Database** in the viewer's top bar draws them as a diagram (an arrow per `ref`, labelled with the column) and lists their rows, 25 to 100 per page. Over a `data.connection` it draws that database's tables and columns, read through the DMS's database catalog, with no rows. The viewer draws both itself: a mockup needs no `@antelopejs/dms-database`.
 
 ```json
 {
   "version": 1,
   "entities": {
     "customers": {
-      "fields": { "name": { "type": "string" }, "email": { "type": "email" } }
+      "fields": { "name": { "type": "string" }, "email": { "type": "email" } },
+      "rows": [
+        { "id": "c1", "name": "Acme Corp", "email": "billing@acme.example" },
+        { "id": "c2", "name": "Globex", "email": "ap@globex.example" }
+      ]
     },
     "orders": {
       "tenantScoped": true,
@@ -300,7 +320,19 @@ A catalog module the project does not run is a warning at `/modules/<index>`, no
 }
 ```
 
-`id` is every row's key: left out, it is `{ "type": "string" }`; declare it for another type. `tenantScoped: true` gives each tenant its own rows: the entity gets a `tenantId` string field right after `id` unless it declares one.
+`id` is every row's key: left out, it is `{ "type": "string" }`; declare it for another type. `tenantScoped: true` gives each tenant its own rows: the entity gets a `tenantId` string field right after `id` unless it declares one. `rows` is the entity's own rows, checked as a fixture's are and listed first in the viewer's database: no block reads them, since a block reads its page's fixtures. Give them to an entity no page fixture points at, such as a `ref` target no page lists:
+
+```json
+{
+  "customers": {
+    "fields": { "name": { "type": "string" } },
+    "rows": [
+      { "id": "c1", "name": "Acme" },
+      { "id": "c2", "name": "Nordic Tools" }
+    ]
+  }
+}
+```
 
 A field is `{ type }` with exactly the keys its type takes; a missing or extra key is an issue. `null` is a valid value of every type.
 
@@ -323,10 +355,19 @@ A page fixture `{ "entity": "<name>", "rows": [...] }`, both keys and no other, 
 Each check is an issue at its pointer, and the spec still draws:
 
 - a `ref`'s `to`, or a fixture's `entity`, that names no entity;
-- a row field the entity does not declare, or a value of the wrong type;
-- a `ref` value that is no `id` of the target's rows, checked once some fixture gives the target rows (ids compare as text, so `7` and `"7"` match).
+- a row field the entity does not declare, or a value of the wrong type, in a fixture or in the entity's own `rows` (`/entities/<entity>/rows/<n>/<field>`);
+- a `ref` value that is no `id` of the target's rows, checked once the target has rows (ids compare as text, so `7` and `"7"` match).
 
 A `ref` without `to`, an `enum` without `values` or with an empty list, and an entity fixture without `rows` or with another key do not parse.
+
+Two warnings, each with its `fix`, name data the mockup lacks:
+
+| Problem                                                                                                                                               | Pointer              |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------- |
+| An entity with no rows: it holds none and no page fixture points at it, so the viewer's database lists it empty                                       | `/entities/<entity>` |
+| Once the spec has an entity, a block that writes rows (_Connection access_) whose `fetchUrl` names no entity fixture, on its page or an ancestor page | the block's node     |
+
+A `ResourceForm` with no such `fetchUrl` writes to the entity of the `TableView` whose `formContainer.pages` opens its page.
 
 ## Tenants
 
@@ -393,7 +434,7 @@ Name every child with an `id`: the builder and the roles editor key blocks by na
 - **Fixture reference.** Any string option of the form `fixture:<key>`, at any depth, reads that key of the page's `fixtures`. Use it for every `fetchUrl`, so the block draws data with no route.
 - **Page link.** Any string option of the form `page:<id>`, at any depth, links to that spec page, as _Links and sub-pages_ says.
 - **`TableView`** takes the options of `TableView.fromSource`: `fetchUrl: "fixture:<key>"` naming an array of rows, a `caption`, and `columns` keyed by row field, each with its `name` and its `type`, a data type id (`string`, `number`, `date`, `boolean`, `select`, …). Paging, search, sort, tabs, quick filters, views and the board work over the fixture. A table with no `caption`, or a blank one, is an issue and its write is refused, except on a page with `livePage`. A column takes a `display`, and the table its board, tabs and views, as _Tables_ says. On a page with a `route`, a table lists the rows that belong to the open row with `routeParamFilters`, as _Tables on a record page_ says. A table with tabs, `quickFilters`, `routeParamFilters` or `queryParamFilters` needs `capabilities.filter` when you write `capabilities` explicitly (the rule of `assertSourceFilters`, interface-dms `base/table-view/source.ts`); without `capabilities` the mockup compiler sets `filter: true` and validation passes.
-- **`ResourceForm`** takes its `mode`, its `fields` and `fetchUrl: "fixture:<key>"` naming the record object, with no `submitUrl`. `mode` is `view` on a detail page, which shows the record read-only, `edit` on an edit page and `new` on a new page. On a table's row pages (`formContainer.pages`), a details page whose form is not in `mode: "view"`, or an edit page whose form is, is an issue.
+- **`ResourceForm`** takes its `mode`, its `fields` and `fetchUrl: "fixture:<key>"` naming the record object or an entity fixture, with no `submitUrl`. The spec check reads an entity fixture as the form's record: its first row, or an empty record while it holds none, so a `new` form needs no row. `mode` is `view` on a detail page, which shows the record read-only, `edit` on an edit page and `new` on a new page. On a table's row pages (`formContainer.pages`), a details page whose form is not in `mode: "view"`, or an edit page whose form is, is an issue.
 - **Sketch.** `{ "type": "sketch", "options": { "html", "css"?, "height"?, "caption"?, "states"? } }`, with no children, as _Sketches_ says.
 
 ## Tables
@@ -903,19 +944,40 @@ A page with `"custom": true` is one whole-page sketch, drawn inside the real lay
 
 ## Settings pages
 
-A page with `"settings": true` is a page of the dashboard's Settings, not of the app's menu: its full id is `settings.<id>`, its path `/settings/<id>`, and the build puts it under `settingsCategory`. It sets no `category`, `module` or `extends`; each is an issue at `/pages/<i>/settings`. A sub-page of it, by `parent`, sits under the Settings too. A technical setting the app adds beside the DMS's own (notifications, an integration, an API key) goes here. Business settings (the company's details, numbering, taxes, payment terms) are a section of `categories` instead, as **dms-page-design** _Group pages into sections_ says: its `id` is never `settings`, and it comes last in `categories`, since the viewer pins no section to the bottom. A block added to a settings page a module or the DMS already has is an `extends` page on that page's id (`settings.workspace.members`), never a settings page of its own.
+A page with `settings` is a page of the dashboard's Settings, not of the app's menu. `settings` names the section it is filed in, and the build files it under a category of `@antelopejs/interface-dms/page`:
+
+| `settings`    | Section                 | Built under                 | Full id                   | Path                       |
+| ------------- | ----------------------- | --------------------------- | ------------------------- | -------------------------- |
+| `"account"`   | Account, the user's own | `accountSettingsCategory`   | `settings.user.<id>`      | `/settings/user/<id>`      |
+| `"workspace"` | Workspace, the team's   | `workspaceSettingsCategory` | `settings.workspace.<id>` | `/settings/workspace/<id>` |
+| `true`        | The settings root       | `settingsCategory`          | `settings.<id>`           | `/settings/<id>`           |
+
+Every Account page opens to every member with no role (`memberAccess`), so file there only a page of the user's own data; a Workspace page needs a role's grant, as the real ones do. Any other value is an issue. The page sets no `category`, `module` or `extends`; each is an issue at `/pages/<i>/settings`. A sub-page of it, by `parent`, sits in the same section. A technical setting the app adds beside the DMS's own (notifications, an integration, an API key) goes here. Business settings (the company's details, numbering, taxes, payment terms) are a section of `categories` instead, as **dms-page-design** _Group pages into sections_ says: its `id` is never `settings`, and it comes last in `categories`, with `placement: "footer"`. A block added to a settings page a module or the DMS already has is an `extends` page on that page's id (`settings.workspace.members`), never a settings page of its own.
 
 ```json
 {
   "version": 1,
+  "entities": {
+    "notificationPrefs": {
+      "fields": {
+        "email": { "type": "boolean" },
+        "digest": { "type": "string" }
+      }
+    }
+  },
   "pages": [
     {
       "id": "notifications",
       "title": "Notifications",
       "icon": "i-ph-bell",
       "description": "Choose which alerts the team gets.",
-      "settings": true,
-      "fixtures": { "prefs": { "email": true, "digest": "daily" } },
+      "settings": "workspace",
+      "fixtures": {
+        "prefs": {
+          "entity": "notificationPrefs",
+          "rows": [{ "id": "prefs", "email": true, "digest": "daily" }]
+        }
+      },
       "tree": [
         {
           "id": "prefs-form",
@@ -935,9 +997,9 @@ A page with `"settings": true` is a page of the dashboard's Settings, not of the
 }
 ```
 
-A settings page that names no `layout` is drawn in the `settings` layout, beside the **real** settings navigation: the settings root and categories the DMS runtime registers, such as Account and Workspace, with the pages modules file there (dms-saas's Billing under Workspace), then the pages filed directly under the root with the spec's settings pages. A page that extends a real settings page takes that entry's place and is drawn in the layout the real page is served in. A real settings page the mockup does not change, and the Settings overview, draw as the dashboard serves them; they are no page of the spec, so nothing on them is edited or commented. The user menu's **Settings** entry opens the Settings overview. A `layout` the page names wins, as a real settings page that opts out of `SettingsLayout` does.
+A settings page that names no `layout` is drawn in the `settings` layout, beside the **real** settings navigation: a group per category the DMS runtime registers, such as Account and Workspace, with the pages modules file there (dms-saas's Billing under Workspace) and then the spec's pages of that section, then the group of the pages filed directly under the root with the spec's `true` pages. A section the real menu lacks gets its own group. A page that extends a real settings page takes that entry's place and is drawn in the layout the real page is served in. A real settings page the mockup does not change, and the Settings overview, draw as the dashboard serves them; they are no page of the spec, so nothing on them is edited or commented. The user menu's **Settings** entry opens the Settings overview. A `layout` the page names wins, as a real settings page that opts out of `SettingsLayout` does.
 
-Before adding a settings page, read the real settings the project has (`mockup_module_catalog` `provides.settings`, `builder_list_pages`): a setting that belongs on a page there is an `extends` page on it, with the target's title, icon and description, never a new settings page beside it.
+Before adding a settings page, read the real settings the project has (`list_pages`, the ids that start with `settings.`; `mockup_module_catalog` `provides.settings`; `builder_list_pages`): a setting that belongs on a page there is an `extends` page on it, with the target's title, icon and description, never a new settings page beside it. A field added to the user's profile is an `extends` page on `settings.user.profile`, the real Profile page of the Account section, never a second Profile page.
 
 ## Layouts
 
@@ -1078,7 +1140,7 @@ A block reads the value of its `fixture:<key>` as written, so the value has the 
 | `TopListCard`                                                                   | `{ items }`, each `{ id, title, value, description?, valueLabel?, delta?, sparkline?, icon?, avatar?, to? }`                                                                                         | `{ "items": [{ "id": "p1", "title": "Pro plan", "value": 320, "description": "Subscriptions" }] }`                         |
 | `StatGroup`                                                                     | `{ items }`, each `{ eyebrow, value, detail?, detailTone?, icon?, tone?, to? }`                                                                                                                      | `{ "items": [{ "eyebrow": "Open orders", "value": 42, "detail": "+5 today", "icon": "i-ph-receipt" }] }`                   |
 | `TableView`                                                                     | an array of rows keyed by the column fields, each with an `_id` (or `id`); `$generate` and an entity fixture fit                                                                                     | `[{ "_id": "o1", "customer": "Acme", "total": 120, "status": "paid" }]`                                                    |
-| `ResourceForm`                                                                  | one record object keyed by the form's field ids                                                                                                                                                      | `{ "customer": "Acme", "total": 120, "status": "paid" }`                                                                   |
+| `ResourceForm`                                                                  | one record object keyed by the form's field ids, or an entity fixture, whose first row the spec check reads as the record                                                                            | `{ "customer": "Acme", "total": 120, "status": "paid" }`                                                                   |
 | `ActivityFeed`                                                                  | `{ items, count? }`, each `{ title, date?, time?, meta?, detail?, icon?, tone?, unread?, to? }`                                                                                                      | `{ "items": [{ "title": "Order paid", "date": "2026-01-06T09:30:00Z", "icon": "i-ph-check" }] }`                           |
 | `KeyValueList`                                                                  | `{ items }`, each `{ label, value, type?, detail?, tone?, to?, currency? }`                                                                                                                          | `{ "items": [{ "label": "Plan", "value": "Pro" }] }`                                                                       |
 | `NavCardGrid`                                                                   | `{ items }`, each `{ title, icon, to, description?, state?, stateTone?, tag?, readout? }`                                                                                                            | `{ "items": [{ "title": "Orders", "icon": "i-ph-receipt", "to": "page:orders" }] }`                                        |

@@ -2,6 +2,28 @@
 
 Releases of the `antelopejs` plugin for Claude Code and OpenAI Codex. The `@antelopejs/agent-skills` npm package has its own releases, tagged `agent-skills-v<version>`.
 
+## 0.13.2
+
+- `dms-mockup` says a converted page's preview draws its fixtures only and never live data, and the `SPEC.md` Entities example gives `customers` its rows.
+- `dms-mockup-build` says the builder knows the account and workspace settings categories only once a project page imports them.
+- `dms-best-practices` says a cron records a workspace record's audit event with that record's `tenantId`, and that `runWithRequestPrincipal` needs a guard since `principal` is optional.
+
+## 0.13.1
+
+- `dms-best-practices` says the DMS audits every write, not only a table view's: a member's request records the fields it changed, and a cron or an automation procedure is recorded inside `runAsCron` or `runAsAutomation`. An event that is no write is a `recordBusinessEvent` named action, and `RecordAuditEvent` adds only a write's values, its actor and origin spread from `currentAuditSource()`.
+- `dms-mockup` points a settings form at an entity fixture, whose first row the spec check reads as the form's record, gives a one-record settings entity its one row, and lists every table option that writes rows (duplicate, restore, `archiveMode` and `kanban.draggable` included). The mockup `SPEC.md` settings example declares the entity its form writes to, and a page of a module is built under the category `modules.<id>`.
+- `dms-mockup-build` files a settings page under `accountSettingsCategory`, `workspaceSettingsCategory` or `settingsCategory` from its `settings` value everywhere, and `dms-builder-mcp` documents `placement: "footer"` on `builder_create_category`.
+
+## 0.13.0
+
+- `dms-mockup` gives every declared entity 6 to 8 rows, in its own `rows` when no page fixture points at it, and declares the entity each writing form or table writes to. It extends a real settings page (the Profile page, `settings.user.profile`) instead of copying it, and files a new settings page in its section with `settings: "account"` or `"workspace"`. A page the user asks for in a new module creates that custom module with no question. It reads project files with the file tools, never with chained shell commands.
+- `dms-mockup-build` creates a custom module as the local module `modules/<id>` with one `builder_configure_project` `CreateLocalModule` step, then builds its pages under the category `modules.<id>`; MCP mode refuses that step, so there the module is a question. It builds a settings page under `accountSettingsCategory`, `workspaceSettingsCategory` or `settingsCategory`, from its section, an Account or Workspace page in code.
+- `dms-page-design` and `dms-mockup-build` pin the business settings section with `builder_create_category` and `placement: "footer"`, in MCP mode too, and the mockup `SPEC.md` documents `placement` on `categories` and no longer names the removed _Real data_ switch.
+
+## 0.12.3
+
+- `dms-best-practices` explains that every table-view write is audited automatically, how `audit.fields` adds values, and when to call `RecordAuditEvent` and `RecordAuditEvents` for writes and business events outside a table view, with one example.
+
 ## 0.12.2
 
 - `dms-builder-mcp` and the other DMS skills say "MCP mode" where they said "Safe mode" (`mcp.access: "safe"` is unchanged).
