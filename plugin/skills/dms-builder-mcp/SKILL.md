@@ -1,6 +1,6 @@
 ---
 name: dms-builder-mcp
-description: Drives the AntelopeJS DMS builder MCP tools (builder_catalog, builder_add_block, builder_compose_page, …), whose typechecked operations change a project's pages, and detects whether the project has them. Use when adding, configuring, moving or removing DMS blocks, pages or categories through the builder, changing the dashboard's brand colours, logo or theme, when MCP mode is on, or when a builder tool answers an error.
+description: Drives the AntelopeJS DMS builder MCP tools (builder_catalog, builder_add_block, builder_compose_page, …), whose typechecked operations change a project's pages, and detects whether the project has them. Use when adding, configuring, moving or removing DMS blocks, pages or categories through the builder, changing the dashboard's brand colours, logo, fonts, corner radius or design system, when MCP mode is on, or when a builder tool answers an error.
 ---
 
 # Building DMS pages through the builder MCP
@@ -62,11 +62,35 @@ A KPI that is a share or a rate (a ratio of two counts or two sums: utilisation 
 
 Fields take per-column presentation (`display`, `group`, `isVisible`, `size`, `cellWrap`, `description`) and `builder_configure_column_groups` writes form groups, in MCP mode too: see REFERENCE.md _Column presentation_. [REFERENCE.md](REFERENCE.md) has the resource and query workflows, field rules, `$param` binding and opaque queries.
 
-## Theme and branding
+## Design system
 
-Brand colours, logos and the other design tokens belong to the theme, never to a page's blocks. `builder_get_theme` reads it; `builder_set_theme` changes it; `builder_create_theme_layer` first makes the frontend layer that holds it when the project has none. All three work in MCP mode. Read the theme before you set it, and change only what the user asked.
+Brand colours, logos, fonts, corner radius, shadows and the other design tokens belong to the project's design system in `design/`, never to a page's blocks, a component's CSS or the frontend layer's `app.config.ts`. A request for one of them goes through `design_get` and `design_update` only, in MCP mode too. Write no colour the user did not give: a colour they name is a palette name, a colour they give anchors its palette.
 
-On the code path, edit the theme yourself in the `app/app.config.ts` of the project's frontend layer: `branding.logo` for the logos (files in the layer's `public/`), `ui.colors` for the palette (`primary: "violet"`, or a brand palette declared in a stylesheet of the layer), as https://dms.antelopejs.com/docs/extending-the-dashboard/theming-and-branding says.
+1. **Read** with `design_get`, naming in `variables` those you will change (`--ui-radius`, `--font-sans`). Pass its `version` back as `expectedVersion`.
+2. **Change** only what the user asked, in one `design_update` whose `action` is the request in a few words:
+   - A colour by name: `theme.roles.primary: "violet"`, a Tailwind palette. Never write out its shades.
+   - An exact brand colour the user gives as a value: `color` tokens `color.brand.50` to `color.brand.950` in `tokens.base`, the user's value at the step nearest its lightness and the others lighter and darker in its hue, and `theme.roles.primary: "brand"`.
+   - A logo: the user's file in `uploads`, one per slot (`default`, `collapsed`, `favicon`, `email`) and mode.
+   - A font: `tokens.base.font.sans`, a `fontFamily` token with its `$type`, the family first: `font: { sans: { "$type": "fontFamily", "$value": ["Inter", "sans-serif"] } }`. A bare string or a token with no `$type` is refused. `design_update` downloads a family the builder hosts and fetches another from Google Fonts. Add no font package, `<link>` or `@font-face`. Prefer a family the builder hosts.
+   - Corner radius: `tokens.base.ui.radius`, a `dimension` token in `rem`: `ui: { radius: { "$type": "dimension", "$value": { "value": 0.75, "unit": "rem" } } }`.
+   - A shadow: the elevation scale `shadow.xs` to `shadow.xl`, and `dms.shadow-card` (cards), `dms.shadow-pop` (menus, popovers, toasts), `dms.shadow-modal` (modals and drawers) and `dms.shadow-cmdk` (the command palette), each in `tokens.light` and `tokens.dark`. A softer or stronger shadow points the token at another step of the scale, in both modes: `dms: { "shadow-card": { "$value": "{shadow.xs}" } }`. Write no shadow value of your own. `shadow.edge` and `shadow.edge-end` (the edge a pinned table column casts) are tokens of the same scale. The status halo and glow (`shadow-halo`, `shadow-glow`) are formulas in the dot's text colour, which a token would freeze.
+   - A series, channel or segment colour: `dms.data.1` to `dms.data.8`, the data palette in its order, as `color` tokens in `tokens.light` and `tokens.dark`.
+   - A third-party mark (a provider's or a partner's colour, apart from the app's brand, which is the `primary` role): a brand declaration, the `color` token `color.brand.<name>` in `tokens.base` with `"$extensions": { "com.antelopejs.dms": { "public": true } }`, which puts it in the design contract agents and sketches read; custom Vue writes it as `text-brand-<name>`. `brand.claude` and `brand.openai` ship.
+3. **Report** from the answer's `changed`, the variables whose value moved, and from the dashboard, which follows without a reload: look at it as _Verify_ says before you say it changed.
+
+Spacing has no token. The space between blocks is the `gap` of a `Grid` (default `"1rem"`) or the `spacing` of an `HStack` or `VStack` (default `"8px"`), each a CSS length such as `"1.5rem"`, set with `builder_configure_block`. Inside a custom block it is an atom's `spacing` prop, a step the component registry lists, not a length. When neither a token nor a block option holds the value asked for (a card's inner padding, say), tell the user the design system has none, and write no class or stylesheet value for it.
+
+`design_get`'s `edits` says where the mockup editor writes: `draft`, where a design change made for a mockup stays in that mockup's draft until it is applied, or `direct`. A change asked for the dashboard itself, outside a mockup, names no mockup. A brand or theming wish made while the user works on a mockup (one they name, or one in `mockups/` under review) names it:
+
+1. Call `design_get` with `mockup` first. When it answers `not_found`, the mockup does not exist yet: write its spec first (**dms-mockup**), then the wish. Without `design_update` among your tools, list the wish in your report for the build.
+2. While `edits` is `draft`, pass the same `mockup` to `design_update`, so the change stays in the mockup's draft. Tell the user the mockup's previews show it, and the running dashboard keeps `design/` until the mockup is built. With `edits: "direct"`, write without `mockup`, and tell the user the running dashboard changes with the mockup.
+3. Building the mockup applies the draft: `design_update` with `mockup` and `applyDraft: true` writes it to `design/` (each of `draft.overlaps` needs a side in `keep`), as **dms-mockup-build** says. `discardDraft: true` removes it.
+
+`design_get` answers `editable: false` with a `reason` when `design/` is not laid out the way the builder writes it, and `design_update` answers `unsupported`. When the reason is a file `theme.json` does not name, add `"vision": "vision.md"` (for `vision.md`) or `"resolver": "tokens/design.resolver.json"` (for the resolver and `tokens/*.tokens.json`) to `theme.json`; in MCP mode, ask the user to.
+
+A `themeLayer` in `design_get`'s answer is a theme the frontend layer still holds from before `design/`, and it wins over `design/`. Show the user what it moves and keeps; once they agree, send `migrateThemeLayer: true` with the change, and report what its answer's `themeLayer.kept` left in the layer.
+
+`builder_create_frontend_layer` makes a frontend layer for the project's own Vue code; the design system needs none. On the code path, edit `design/` as https://dms.antelopejs.com/docs/extending-the-dashboard/theming-and-branding says.
 
 ## Errors
 

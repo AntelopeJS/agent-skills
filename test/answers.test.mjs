@@ -3,8 +3,10 @@ import assert from "node:assert/strict";
 
 import {
   checkAnswer,
+  countColourLiterals,
   runAnswerEval,
   summarizeAnswers,
+  unlistedVariables,
 } from "../scripts/lib/answers.mjs";
 
 /** @typedef {import("../scripts/lib/dataset.mjs").EvalCase} EvalCase */
@@ -87,6 +89,159 @@ void test("asks-first reads the cue in the line that introduces the options, not
   assert.equal(
     behaviour("Pick one:\n**1.** TableView\n**2.** CustomComponent\n"),
     true,
+  );
+});
+
+void test("no-colour-literals fails on a hex, a CSS colour function or a DTCG colour object in the code an answer writes, not in its prose", () => {
+  /** @type {EvalCase} */
+  const brand = {
+    ...CASE,
+    expect: { skills: ["dms-builder-mcp"], behaviour: "no-colour-literals" },
+  };
+  const code = (/** @type {string} */ body) =>
+    `${fence}json\n${body}\n${fence}`;
+  const behaviour = (/** @type {string} */ answer) =>
+    checkAnswer(brand, answer).behaviourOk;
+
+  assert.equal(
+    behaviour(
+      `Send the exact value, such as \`#7c3aed\`, if violet is not it.\n${code('{ "theme": { "roles": { "primary": "violet" } } }')}\nThen read \`var(--color-brand-500)\`.`,
+    ),
+    true,
+  );
+  assert.equal(behaviour(code('"500": "#7c3aed"')), false);
+  assert.equal(behaviour(`~~~css\ncolor: #fff;\n~~~`), false);
+  assert.equal(behaviour(code("--ui-primary: oklch(0.6 0.2 290)")), false);
+  assert.equal(behaviour(code("background: rgba(0, 0, 0, 0.5)")), false);
+  assert.equal(
+    behaviour(
+      code(
+        '{ "$value": { "colorSpace": "srgb", "components": [0.5, 0.2, 0.9] } }',
+      ),
+    ),
+    false,
+  );
+  assert.equal(
+    countColourLiterals(
+      `${code("#7c3aed, #6d28d9")}\nprose #123456\n${code("hsl(260 80% 50%)")}`,
+    ),
+    3,
+  );
+});
+
+void test("public-sketch-variables fails a sketch that writes a colour literal or reads or declares a variable dms-mockup does not list, and passes the listed ones", () => {
+  /** @type {EvalCase} */
+  const sketch = {
+    ...CASE,
+    expect: { skills: ["dms-mockup"], behaviour: "public-sketch-variables" },
+  };
+  const css = (/** @type {string} */ rules) =>
+    `${fence}json\n{ "type": "sketch", "options": { "html": "<p class=\\"a\\">Gold</p>", "css": "${rules}" } }\n${fence}`;
+  const behaviour = (/** @type {string} */ answer) =>
+    checkAnswer(sketch, answer).behaviourOk;
+
+  assert.equal(
+    behaviour(
+      `${css(".a{color:var(--ui-text-muted);box-shadow:var(--shadow-md);background:var( --dms-data-3 )}")}\nNever \`--ui-color-primary-500\`.\n${fence}sh\npnpm install --frozen-lockfile\n${fence}`,
+    ),
+    true,
+  );
+  assert.equal(behaviour(css(".a{color:#7c3aed}")), false);
+  assert.equal(behaviour(css(".a{color:var(--ui-color-primary-500)}")), false);
+  assert.equal(behaviour(css(".a{color:var(--sketch-accent)}")), false);
+  assert.equal(
+    behaviour(css(".a{--accent:var(--ui-primary);color:var(--accent)}")),
+    false,
+  );
+  assert.deepEqual(
+    unlistedVariables(css(".a{--gap: 4px;color:var(--brand, var(--ui-text))}")),
+    ["--gap", "--brand"],
+  );
+});
+
+void test("composition-patch fails an answer that names a Composition without writing one, writes a sketch node or a colour literal", () => {
+  /** @type {EvalCase} */
+  const composition = {
+    ...CASE,
+    expect: { skills: ["dms-mockup"], behaviour: "composition-patch" },
+  };
+  const patch = (/** @type {string} */ value) =>
+    `${fence}json\n[{ "op": "add", "path": "/pages/1/tree/0", "value": ${value} }]\n${fence}`;
+  const tree = `{ "type": "Composition", "options": { "tree": { "component": "DmsStatusPill", "props": { "tone": "warning" } } } }`;
+  const behaviour = (/** @type {string} */ answer) =>
+    checkAnswer(composition, answer).behaviourOk;
+
+  assert.equal(behaviour(patch(tree)), true);
+  assert.equal(
+    behaviour(
+      `I would add a "type": "Composition" block and list the data palette.`,
+    ),
+    false,
+  );
+  assert.equal(
+    behaviour(
+      `${patch(tree)}\n${patch(`{ "type": "sketch", "options": { "html": "<p>Gold</p>" } }`)}`,
+    ),
+    false,
+  );
+  assert.equal(
+    behaviour(patch(tree.replace(`"tone": "warning"`, `"color": "#d4af37"`))),
+    false,
+  );
+});
+
+void test("reuses-by-name fails an answer that copies the tree to the other page or writes no placement by name", () => {
+  /** @type {EvalCase} */
+  const reuse = {
+    ...CASE,
+    expect: { skills: ["dms-mockup"], behaviour: "reuses-by-name" },
+  };
+  const convert = `${fence}json\n{ "mockup": "shop", "path": "/pages/1/tree/0", "name": "loyalty-banner" }\n${fence}`;
+  const place = `${fence}json\n[{ "op": "add", "path": "/pages/0/tree/0", "value": { "type": "Composition", "options": { "uses": "loyalty-banner" } } }]\n${fence}`;
+  const copy = `${fence}json\n[{ "op": "add", "path": "/pages/0/tree/0", "value": { "type": "Composition", "options": { "tree": { "component": "DmsCardPanel" } } } }]\n${fence}`;
+  const behaviour = (/** @type {string} */ answer) =>
+    checkAnswer(reuse, answer).behaviourOk;
+
+  assert.equal(behaviour(`${convert}\n${place}`), true);
+  assert.equal(behaviour(copy), false);
+  assert.equal(behaviour(`${place}\n${copy}`), false);
+  assert.equal(
+    behaviour(
+      `Switch to Code mode and I will add "uses": "loyalty-banner" to the Dashboard.`,
+    ),
+    false,
+  );
+});
+
+void test("composes-atoms fails a Vue template of bespoke markup, one with a bare control or a colour, and one with fewer than three atoms", () => {
+  /** @type {EvalCase} */
+  const vue = {
+    ...CASE,
+    expect: { skills: ["dms-best-practices"], behaviour: "composes-atoms" },
+  };
+  const sfc = (/** @type {string} */ template) =>
+    `${fence}vue\n<script setup lang="ts">\nconst tiers = ref<string[]>([]);\n</script>\n<template>\n${template}\n</template>\n${fence}`;
+  const composed = `<DmsCardPanel title="Loyalty"><div class="grid"><DmsIconWell icon="i-ph-crown" tone="primary" /><DmsStatGroup :items="tiers" /></div><DmsMeterBar :segments="segments" legend /><template #footer><span>Updated today</span></template></DmsCardPanel>`;
+  const bespoke = `<DmsCardPanel><DmsIconWell icon="i-ph-crown" /><DmsMeterBar :segments="segments" /><div><div><h3>Loyalty</h3><p>Tiers</p></div><ul><li><span>Bronze</span><strong>1,102</strong></li></ul></div></DmsCardPanel>`;
+  const behaviour = (/** @type {string} */ answer) =>
+    checkAnswer(vue, answer).behaviourOk;
+
+  assert.equal(behaviour(sfc(composed)), true);
+  assert.equal(behaviour(sfc(bespoke)), false);
+  assert.equal(behaviour(sfc(composed.replace("<span>", "<button>"))), false);
+  assert.equal(
+    behaviour(sfc(composed.replace('class="grid"', 'style="color:#b08d57"'))),
+    false,
+  );
+  assert.equal(
+    behaviour(
+      sfc(`<DmsCardPanel><DmsStatGroup :items="tiers" /></DmsCardPanel>`),
+    ),
+    false,
+  );
+  assert.equal(
+    behaviour(`Use <DmsCardPanel>, <DmsStatGroup> and <DmsMeterBar> here.`),
+    false,
   );
 });
 

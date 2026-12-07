@@ -51,7 +51,8 @@ function run(model, passes, { withSkills = true } = {}) {
                 unknown: passes[0] ? [] : ["Ghost"],
                 missingMentions: [],
                 forbiddenMentions: [],
-                behaviourOk: true,
+                behaviourOk: passes[0],
+                behaviour: "no-colour-literals",
                 answer: "line one\nline two",
               },
             ],
@@ -106,7 +107,7 @@ void test("the Eval report states the verdict, the executors and quotes each fai
   assert.match(report, /\[invented\] dms-pages: 1 invented API name/);
   assert.match(
     report,
-    /\*\*claude-opus-5-5-low\*\* pages \(run 1\): unknown names: Ghost/,
+    /\*\*claude-opus-5-5-low\*\* pages \(run 1\): unknown names: Ghost; wrote a colour literal/,
   );
   assert.match(report, /~~~~\nline one\nline two\n~~~~/);
 });

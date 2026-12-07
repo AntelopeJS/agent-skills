@@ -160,3 +160,29 @@ void test("an API-shaped name used without an import is unverified and does not 
   assert.deepEqual(result.answers[0].runs[0].unverified, ["Warn"]);
   assert.equal(result.answers[0].runs[0].invented, 1);
 });
+
+void test("a colour literal fails a no-colour-literals run, and the run names the behaviour it failed", async () => {
+  const manifest = prepared([
+    caseOf("pages", ["dms-pages"], {
+      expect: { behaviour: "no-colour-literals" },
+    }),
+  ]);
+  for (const task of listTasks(manifest))
+    writeAnswer(
+      dir,
+      task,
+      task.run === 1
+        ? '{"skills":[]} primary: violet'
+        : '{"skills":[]}\n```json\n{ "primary": "#7c3aed" }\n```',
+    );
+
+  const [result] = (await scoreRun(dir, manifest, verifyNone)).models;
+
+  assert.deepEqual(
+    result.answers[0].runs.map((run) => [run.pass, run.behaviour]),
+    [
+      [true, "no-colour-literals"],
+      [false, "no-colour-literals"],
+    ],
+  );
+});

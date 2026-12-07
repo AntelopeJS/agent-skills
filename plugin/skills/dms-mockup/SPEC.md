@@ -436,6 +436,42 @@ Name every child with an `id`: the builder and the roles editor key blocks by na
 - **`TableView`** takes the options of `TableView.fromSource`: `fetchUrl: "fixture:<key>"` naming an array of rows, a `caption`, and `columns` keyed by row field, each with its `name` and its `type`, a data type id (`string`, `number`, `date`, `boolean`, `select`, …). Paging, search, sort, tabs, quick filters, views and the board work over the fixture. A table with no `caption`, or a blank one, is an issue and its write is refused, except on a page with `livePage`. A column takes a `display`, and the table its board, tabs and views, as _Tables_ says. On a page with a `route`, a table lists the rows that belong to the open row with `routeParamFilters`, as _Tables on a record page_ says. A table with tabs, `quickFilters`, `routeParamFilters` or `queryParamFilters` needs `capabilities.filter` when you write `capabilities` explicitly (the rule of `assertSourceFilters`, interface-dms `base/table-view/source.ts`); without `capabilities` the mockup compiler sets `filter: true` and validation passes.
 - **`ResourceForm`** takes its `mode`, its `fields` and `fetchUrl: "fixture:<key>"` naming the record object or an entity fixture, with no `submitUrl`. The spec check reads an entity fixture as the form's record: its first row, or an empty record while it holds none, so a `new` form needs no row. `mode` is `view` on a detail page, which shows the record read-only, `edit` on an edit page and `new` on a new page. On a table's row pages (`formContainer.pages`), a details page whose form is not in `mode: "view"`, or an edit page whose form is, is an issue.
 - **Sketch.** `{ "type": "sketch", "options": { "html", "css"?, "height"?, "caption"?, "states"? } }`, with no children, as _Sketches_ says.
+- **`Composition`.** `{ "type": "Composition", "options": { "tree": <node> } }`, or `{ "type": "Composition", "options": { "uses": "<name>", "props"?: { … } } }` for a named composition, with no children, as _Compositions_ says.
+
+## Compositions
+
+A custom part composed from the project's component registry, which the design context of the first `mockup_*` answer of a session lists, generated from the same contract the validator checks. The project's theme applies to it by itself, light and dark.
+
+```json
+{
+  "id": "loyalty",
+  "type": "Composition",
+  "options": {
+    "tree": {
+      "component": "DmsCardPanel",
+      "props": { "variant": "elevated" },
+      "children": [
+        {
+          "component": "DmsSectionHeader",
+          "props": { "title": "Loyalty programme" }
+        },
+        {
+          "component": "DmsMeterBar",
+          "props": {
+            "segments": [{ "value": 65, "tone": "primary", "label": "Bronze" }],
+            "legend": true
+          }
+        }
+      ]
+    }
+  }
+}
+```
+
+- A node is `{ component, props?, children?, slots? }`: `component` a name of the registry, `props` only the props it lists, each with a value it allows, `children` nodes or plain strings for the `default` slot, and `slots` `{ "<slot>": [nodes] }` for its other slots.
+- No HTML, CSS, colour value or CSS variable: a colour is an atom's `tone`, a gap an atom's `spacing` step from the registry (not the CSS length a stack block's `spacing` takes). A colour no tone gives (a gold tier, a brand illustration) stays out of the tree and goes in the list of what is missing, as SKILL.md step 2 says.
+- A **named composition** of the project (`design/components/<name>.json`, listed in the design context with its props) is reused with `{ "type": "Composition", "options": { "uses": "<name>", "props": { … } } }`, only the props it declares: every block that uses it follows an edit of it. `mockup_convert_to_component` makes a `Composition` drawing its own tree into one, as SKILL.md step 2 says. `options` holds `tree` or `uses`, never both, and `props` only with `uses`.
+- Every write checks the tree: an unknown component, prop, value or slot is an error at its path, and the preview draws a node out of its contract as an issue in its place.
 
 ## Tables
 
