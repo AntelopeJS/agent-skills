@@ -71,6 +71,15 @@ The DMS already decides who may do what, whose data a request reads and who hear
 
 - **A notification or a mail about an action goes to the people the record names** (the assignee, the owner), the actor left out, through `toUser` / `toUsers`.
 
+## Guard every route
+
+DMS guards some entry points itself and leaves the rest to you. An unguarded route answers anyone who calls it, whatever the page hides.
+
+- **Guarded by DMS**: the `TableViewRoutes.*` routes, the page's layout route, and a custom route declared under a page controller, which inherits the page permission.
+- **Guarded by the author**: a `Form`'s `submitUrl`; the `fetchUrl` of a `Chart`, `KpiCard`, `Grid` or `CustomComponent`; the target of a row action, a bulk action or a button; a custom `Controller` route; `DefaultRoutes`; and a custom `DataController` method. Put `@AuthUserWithPermission(<page, block or action>)` on each, or a `RegisterPermission` id checked with `HasPermission`.
+- **A `permission` option on an action only hides it** in the UI. The route it calls stays open until it carries the guard.
+- **Tenant data needs `@TenantScopedModel`** on the route handler or the `DataController`'s model field, so a guarded route still reads only the caller's workspace.
+
 ## The rules
 
 1. **A page is always blocks.** Describe every page on the backend as a tree of DMS blocks: `PeriodSelector`, `Grid` / `GridRow`, `KpiCard`, `TableView`, `Form`, … Each static field and each `.child()` is a line in the roles editor, a `.watch()` target, a `periodScope` subscriber and a node the builder can move. One block that draws the whole screen loses all of that.

@@ -2,6 +2,10 @@
 
 Releases of the `antelopejs` plugin for Claude Code and OpenAI Codex. The `@antelopejs/agent-skills` npm package has its own releases, tagged `agent-skills-v<version>`.
 
+## 0.13.3
+
+- `dms-best-practices` lists the routes DMS guards itself (`TableViewRoutes.*`, the page layout route, custom routes under a page controller) and those the author must guard (a Form `submitUrl`, the `fetchUrl` of a Chart, KpiCard, Grid or CustomComponent, row, bulk and button action targets, custom Controller routes, `DefaultRoutes`, custom DataController methods), says a `permission` option on an action only hides it, and requires `@TenantScopedModel` for tenant data.
+
 ## 0.13.2
 
 - `dms-mockup` says a converted page's preview draws its fixtures only and never live data, and the `SPEC.md` Entities example gives `customers` its rows.
