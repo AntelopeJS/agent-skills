@@ -13,7 +13,7 @@ Three facts about the project change the steps below. **dms-builder-mcp** _Detec
 - **MCP mode** is on (the builder tools are the only way to write), or not.
 - **The asking tool**: `ask_user` in the dms-assistant chat, your harness's question tool elsewhere, else one closed question in chat.
 
-With mockup tooling, a request that covers several pages, or pages over an existing database, starts with a mockup: propose **dms-mockup**, and build directly when the user declines. One page or a targeted change is built directly.
+With mockup tooling, a request that covers several pages, or pages over an existing database, starts with a mockup: propose **dms-mockup**, and build directly when the user declines. The mockup starts from the current app, reads the files and images the user attached (`mockups/<name>/references/`), and carries a database connection that came with the request (the spec's `data` field). One page or a targeted change is built directly.
 
 ## Before you build
 

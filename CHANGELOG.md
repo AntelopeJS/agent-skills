@@ -2,6 +2,11 @@
 
 Releases of the `antelopejs` plugin for Claude Code and OpenAI Codex. The `@antelopejs/agent-skills` npm package has its own releases, tagged `agent-skills-v<version>`.
 
+## 0.19.0
+
+- `dms-external-database` starts with a mockup for a request over several pages or over an existing database: it proposes `dms-mockup` and builds directly when the user declines, and a single page or a targeted change goes straight to building. Its mapping, naming, dashboard-first and access rules stay the build itself.
+- `dms-mockup` says a mockup always starts from the current app (no template), reads the files and images attached under `mockups/<name>/references/`, and takes a database connection that came with the request as the spec's `data` field. `dms-best-practices` says the same where it states the mockup-first rule.
+
 ## 0.18.0
 
 - `dms-best-practices` gives a custom block's Vue the classes of the DMS default for what markup used to hard-code: the halos (`shadow-halo-sm` on a status dot, `shadow-halo` on a badge or an active step, `shadow-halo-lg` on a drop zone, `shadow-halo-xl` on a completed state) and `shadow-glow`, `shadow-edge` and `shadow-edge-end` on a pinned table column, the `media-overlay` role over a photo (`bg-media-overlay/60`, `text-on-media-overlay`), the data palette for a channel or a series (`bg-data-1` to `bg-data-8`), and `text-brand-<name>` for a third-party mark. A bare row button, file drop zone or radio row is `DmsRowButton`, `DmsDropZone` or `DmsRadioRow`. A lint finding is fixed in the code: a DMS layer keeps no `eslint-suppressions.json` and allows no lint directive.
