@@ -163,6 +163,17 @@
       }
     },
     {
+      "id": "custom-action-route-guard",
+      "area": "dms",
+      "style": "clean",
+      "prompt": "I added a custom row action on the orders TableView with a permission option, and it calls my own route /api/orders/refund. Is that route protected, and what do I add?",
+      "expect": {
+        "skills": ["dms-best-practices"],
+        "acceptable": ["dms-auth", "dms-pages", "dms"],
+        "mustMention": ["AuthUserWithPermission"]
+      }
+    },
+    {
       "id": "dms-best-practices-not-data-controller",
       "area": "dms",
       "style": "clean",

@@ -1,6 +1,6 @@
 # dms-best-practices reference
 
-Material for [SKILL.md](SKILL.md): mapping design elements to DMS blocks, the mockup comparison, the Safe mode question, and the text fallback. The block catalog is the source of truth: `builder_catalog` with the builder MCP, `ListBlockTypes()` from `@antelopejs/interface-dms/base/block-types`, or https://dms.antelopejs.com/docs/components (one page per block).
+Material for [SKILL.md](SKILL.md): mapping design elements to DMS blocks, the mockup comparison, the MCP mode question, and the text fallback. The block catalog is the source of truth: `builder_catalog` with the builder MCP, `ListBlockTypes()` from `@antelopejs/interface-dms/base/block-types`, or https://dms.antelopejs.com/docs/components (one page per block).
 
 ## Design element → DMS block
 
@@ -19,7 +19,7 @@ Material for [SKILL.md](SKILL.md): mapping design elements to DMS blocks, the mo
 | Recent events, audit log                         | `ActivityFeed`                                                                                                                                                                                                | Day separators vs relative times                 |
 | Usage bar, quota                                 | `Meter`                                                                                                                                                                                                       | Bar thickness (`size`)                           |
 | Notice, alert strip                              | `Banner`                                                                                                                                                                                                      | Wash vs flat background                          |
-| Strip under the dashboard header, across pages   | `RegisterLayoutBanner` (backend): the app's pages by default, `scope: "everywhere"` for a workspace-wide state                                                                                                | Not inside `/modules` unless scoped `everywhere` |
+| Strip under the dashboard header, across pages   | `RegisterLayoutBanner` (backend), `scope: "everywhere"` for a workspace-wide state                                                                                                                            | Not inside `/modules` unless scoped `everywhere` |
 | Empty / first-run screen                         | `EmptyState` (or `Guard` around blocks)                                                                                                                                                                       | Illustration vs icon well                        |
 | Links to sub-pages as cards                      | `NavCardGrid`                                                                                                                                                                                                 | Card height                                      |
 | Code snippet                                     | `CodeBlock`                                                                                                                                                                                                   | Theme of the highlighting                        |
@@ -63,7 +63,7 @@ ask_user({
 });
 ```
 
-## Safe mode: a custom block is out of reach
+## MCP mode: a custom block is out of reach
 
 The builder tools cannot write Vue. Show the closest composition in a mockup through **dms-mockup** (the text table when there is no mockup tooling), then:
 
@@ -73,16 +73,16 @@ ask_user({
     {
       header: "Seat map",
       question:
-        "Safe mode cannot build a custom block. Use the closest DMS composition, or turn Safe mode off for this block only?",
+        "MCP mode cannot build a custom block. Use the closest DMS composition, or turn MCP mode off for this block only?",
       options: [
         {
           label: "Use the DMS composition",
           description: "A Grid of KpiCard per zone, as mocked up",
         },
         {
-          label: "Turn Safe mode off for this block",
+          label: "Turn MCP mode off for this block",
           description:
-            "Only the seat map becomes custom, with .meta(); then Safe mode again",
+            "Only the seat map becomes custom, with .meta(); then MCP mode again",
         },
       ],
     },

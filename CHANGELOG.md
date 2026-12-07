@@ -37,17 +37,54 @@ Releases of the `antelopejs` plugin for Claude Code and OpenAI Codex. The `@ante
 - `dms-mockup` makes a section reusable when the user asks or when it repeats across pages: `mockup_convert_to_component` moves a `Composition`'s tree to `design/components/<name>.json`, then `mockup_patch_spec` places it elsewhere with `uses`. A sketch is composed from the registry first. It never copies the tree or sends the user to Code mode for this. Needs the DMS release that ships `mockup_convert_to_component`.
 - `dms-best-practices` writes a custom block's Vue from the registry atoms the design context lists (`DmsCardPanel`, `DmsStatGroup`, `DmsMeterBar`, …), with markup of its own only as layout glue, no colour, size, radius or shadow of its own, no bare control, and the project's lint run after it. `dms-mockup-build` builds a sketch that way, and a mockup `Composition` as the same block, or as a custom block of the same atoms when its figures come from data, linked to the `Composition` with `mockup_link_component` so `page_verify` pairs them. Needs the DMS release that ships `mockup_link_component`.
 - The answers eval has a `composition-patch` behaviour: the code an answer writes must add a `Composition` node, and no `sketch` node or colour literal. A `reuses-by-name` behaviour: the code must place a component with `uses` and copy no `tree`. A `composes-atoms` behaviour: the Vue template must draw with at least three `Dms*` atoms, at most six elements of its own, no bare control and no colour literal.
-
-## 0.13.0
-
 - `dms-mockup` lists the public variables a sketch receives, generated from the DMS default design, and tells sketches to use only those: no colour literal, palette step or custom property of their own, `--dms-data-1` to `--dms-data-8` for series and tiers, and `data-fixture` on each invented value. Needs the DMS release whose sketches receive these variables.
 - The answers eval has a `public-sketch-variables` behaviour: a colour literal, or a custom property `dms-mockup` does not list, in the code an answer writes fails the run.
-
-## 0.12.0
-
 - `dms-builder-mcp` changes a project's design system through `design_get` and `design_update`, which replace `builder_get_theme`, `builder_set_theme` and `builder_create_theme_layer`: a colour by palette name, an exact brand colour as a `brand` palette, logos as `uploads`, fonts and radius as tokens, a `design/` the builder cannot edit, and the move of a frontend layer's theme with `migrateThemeLayer`. `builder_create_frontend_layer` makes the frontend layer for Vue code only. Needs the DMS release that ships these tools.
 - `dms-mockup` applies a brand wish to the design system, and `dms-mockup-build` draws custom components with theme variables only.
 - The answers eval has a `no-colour-literals` behaviour: a hex, a CSS colour function or a DTCG colour object in the code an answer writes fails the run.
+
+## 0.13.3
+
+- `dms-best-practices` lists the routes DMS guards itself (`TableViewRoutes.*`, the page layout route, custom routes under a page controller) and those the author must guard (a Form `submitUrl`, the `fetchUrl` of a Chart, KpiCard, Grid or CustomComponent, row, bulk and button action targets, custom Controller routes, `DefaultRoutes`, custom DataController methods), says a `permission` option on an action only hides it, and requires `@TenantScopedModel` for tenant data.
+
+## 0.13.2
+
+- `dms-mockup` says a converted page's preview draws its fixtures only and never live data, and the `SPEC.md` Entities example gives `customers` its rows.
+- `dms-mockup-build` says the builder knows the account and workspace settings categories only once a project page imports them.
+- `dms-best-practices` says a cron records a workspace record's audit event with that record's `tenantId`, and that `runWithRequestPrincipal` needs a guard since `principal` is optional.
+
+## 0.13.1
+
+- `dms-best-practices` says the DMS audits every write, not only a table view's: a member's request records the fields it changed, and a cron or an automation procedure is recorded inside `runAsCron` or `runAsAutomation`. An event that is no write is a `recordBusinessEvent` named action, and `RecordAuditEvent` adds only a write's values, its actor and origin spread from `currentAuditSource()`.
+- `dms-mockup` points a settings form at an entity fixture, whose first row the spec check reads as the form's record, gives a one-record settings entity its one row, and lists every table option that writes rows (duplicate, restore, `archiveMode` and `kanban.draggable` included). The mockup `SPEC.md` settings example declares the entity its form writes to, and a page of a module is built under the category `modules.<id>`.
+- `dms-mockup-build` files a settings page under `accountSettingsCategory`, `workspaceSettingsCategory` or `settingsCategory` from its `settings` value everywhere, and `dms-builder-mcp` documents `placement: "footer"` on `builder_create_category`.
+
+## 0.13.0
+
+- `dms-mockup` gives every declared entity 6 to 8 rows, in its own `rows` when no page fixture points at it, and declares the entity each writing form or table writes to. It extends a real settings page (the Profile page, `settings.user.profile`) instead of copying it, and files a new settings page in its section with `settings: "account"` or `"workspace"`. A page the user asks for in a new module creates that custom module with no question. It reads project files with the file tools, never with chained shell commands.
+- `dms-mockup-build` creates a custom module as the local module `modules/<id>` with one `builder_configure_project` `CreateLocalModule` step, then builds its pages under the category `modules.<id>`; MCP mode refuses that step, so there the module is a question. It builds a settings page under `accountSettingsCategory`, `workspaceSettingsCategory` or `settingsCategory`, from its section, an Account or Workspace page in code.
+- `dms-page-design` and `dms-mockup-build` pin the business settings section with `builder_create_category` and `placement: "footer"`, in MCP mode too, and the mockup `SPEC.md` documents `placement` on `categories` and no longer names the removed _Real data_ switch.
+
+## 0.12.3
+
+- `dms-best-practices` explains that every table-view write is audited automatically, how `audit.fields` adds values, and when to call `RecordAuditEvent` and `RecordAuditEvents` for writes and business events outside a table view, with one example.
+
+## 0.12.2
+
+- `dms-builder-mcp` and the other DMS skills say "MCP mode" where they said "Safe mode" (`mcp.access: "safe"` is unchanged).
+- `dms-mockup` knows a mockup made from the Blank template already holds the project's own pages as `livePage` pages, refreshes one with `mockup_from_page` and `replace: true` or **Sync from build**, never redraws one by hand, and adds to module pages with `extends`.
+
+## 0.12.1
+
+- `dms-page-design` counts a `Grid`'s columns from its row with the largest `colSpan` total (1 when unset), not the row with the most children: two `colSpan: 2` blocks above three plain blocks make 4 columns.
+
+## 0.12.0
+
+- `dms-page-design` opens a status list grouped by its status in the badge's order (`grouped.order: "items"`), and keeps the kanban for rows people drag from state to state. It puts business settings in a menu section pinned at the bottom of the sidebar (`placement: "footer"`), one page per subject with the audit log last, and leaves the technical ones in the DMS's Settings. It shows a chosen comparison on every KPI card and top list and never on a chart over time. Analytics pages have 4 KPI cards per row, each with a detail line, and leave no hole in the grid. New rules cover row actions (details, edit and download as row icons), badge colours with one meaning across the app, expandable rows, square company logos, date and time in logs, a many-to-many linked from both sides, an action rather than an automatic record when a person decides, and the words on screen.
+- Vertical bars are a `ChartColumn` everywhere, never a `ChartBar` with `orientation: "vertical"`. The mockup `SPEC.md` examples no longer set `rowClick: "single"` or `currencyCode: "EUR"`, and the skills no longer restate the kanban `draggable`, `showDelta`, `compareLabel` and layout banner defaults. `SPEC.md` documents `grouped.order` and where business settings go.
+- `dms-pages` shows a server-computed default as the field's placeholder, checks that a send goes to the recipients its confirmation showed, and gains a Gotchas section: one writing `TableView` per data controller, the TS2742 `ControllerClass` export alias, and fixtures dated relative to now.
+- `dms-best-practices` proposes `dms-mockup` for a request over several pages or a database, builds the workaround and offers a pull request on the module when the DMS lacks something, translates only UI text, and sets a quality floor for a custom block.
+- `dms-builder-mcp` _Verify_ lists the checks to run where they apply: each role, 360 px, a reload, extreme data and each empty state. `dms-mockup-build` runs them in its verify loop, builds the business settings section pinned at the bottom, and seeds sample data that reruns without duplicates through the app's routes, in development only.
 
 ## 0.11.2
 

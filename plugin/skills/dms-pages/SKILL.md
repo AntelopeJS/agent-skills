@@ -10,7 +10,7 @@ The DMS is backend-driven: you declare a **page** and attach **blocks** to it as
 ## Pick the path
 
 - **The builder MCP answers** (`builder_catalog` is among your tools): build through **dms-builder-mcp**. It writes this same code, typechecked, and keeps the builder's index in step. Use this skill for what the builder reports `opaque_target` or `unsupported`, for routes and DataControllers, and for custom blocks; then call `builder_refresh`.
-- **Safe mode is on**: the builder tools are the only way to write. Follow **dms-builder-mcp**.
+- **MCP mode is on**: the builder tools are the only way to write. Follow **dms-builder-mcp**.
 - **No builder MCP**: write the TypeScript below yourself.
 
 This skill ships with the `antelopejs` plugin, not with the project's DMS. The project's installed `@antelopejs/interface-dms` is the source of truth: when a name below is missing from its types (`node_modules/@antelopejs/interface-dms`, TSDoc and `docs/`), follow the installed version.
@@ -94,6 +94,12 @@ A **`TableView` is normally backed by a `DataController`**: a class `extends Dat
 ## DataTypes
 
 A field's `type` is a **DataType instance**, `new DefaultDataTypes.StringType({ … })`; the same types drive TableView columns and filters. [REFERENCE.md](REFERENCE.md) lists the built-in types and how to register custom ones.
+
+## Gotchas
+
+- **One writing `TableView` per data controller.** A `TableView` writes when any of add, duplicate, edit, delete, archive or restore is on. A second writing one over the same controller, on the same page or another, fails its page's registration at boot (`WritingTableViewConflictError`); read-only ones (every write action `false`, no `archiveMode`) share it. For a second writing screen, derive a controller: `@RegisterDataController() class boardTaskDataAPI extends DataController(Task, {}, Controller("/api/board-tasks", taskDataAPI)) {}`. It inherits the routes, columns, groups, archive field and searchable fields, not the table views, rules or permissions (`docs/components/derived-controller`).
+- **TS2742 on an exported `DataController`.** Exporting the class makes `tsc` emit a `.d.ts` naming types from nested copies of `@antelopejs/interface-core` ("The inferred type of … cannot be named without a reference to …"). Keep the class unexported and export an alias typed `ControllerClass` (from `@antelopejs/interface-api`): `export const productController: ControllerClass = productDataAPI;`. Pass the alias to `TableView`, `RelationType({ dataApiController })` and every other option that takes the controller.
+- **Dates relative to now.** Fixtures, seed rows and test rows compute their dates from the current date, so period-bound blocks, relative views (`{{now-7d}}`) and due dates show data whatever the day.
 
 ## Verify in the browser
 
