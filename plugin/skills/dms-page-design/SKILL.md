@@ -105,7 +105,7 @@ alone is never done.
 
 Leave no hole in the grid. A `Grid` has as many columns as its widest row, the row whose
 children's spans (`colSpan`, 1 when unset) add up to the most, so every `GridRow` fills them:
-its spans add up to that count, and the blocks of one row take equal widths. A row of two
+its spans add up to that count, and each block takes its `colSpan` share of the row (equal widths only when the spans are equal). A row of two
 `colSpan: 2` blocks above a row of three plain blocks makes 4 columns, not 3, and the second
 row leaves a hole. Give every `KpiCard` a detail line, its
 `description` saying what the figure counts ("Paid orders, refunds excluded"), which also
@@ -123,10 +123,9 @@ figure as _KPI cards above the table_ says, a chart with the same `placement: { 
 
 You never read the data's dates: the analysis and the profiles give a time axis, never its
 first or last date. Set the selector to fixed presets, counted from today: `defaultPreset`
-`last-90-days`, `defaultComparison` `previous-period`, `presets` `last-30-days`,
-`last-90-days`, `ytd`, `last-year` and `custom`, and `comparisons` `previous-period`,
-`previous-year` and `none`. Leave `all` out of `presets`: it sends no `from` or `to`, and every
-bound query fails without them.
+`last-90-days` and `defaultComparison` `previous-period`. The selector offers a custom range and
+the comparison with the previous period by default. Leave `all` out of `presets`: it sends no
+`from` or `to`, and every bound query fails without them.
 
 When the preview marks every bound block `empty` over the default window, the data may stop
 earlier: preview again with `last-year` as the default, compared with `none`. When that is
@@ -276,8 +275,8 @@ table otherwise:
   `grouped: { groupByField: "<column>", order: "items" }`. `"items"` needs a single-choice
   `select` column; on another type, list the values in that order
   (`order: ["new", "open", "done"]`). `builder_configure_table_view` and
-  `builder_map_resources` write no `order`: set it in the page class with **dms-pages** (in
-  MCP mode, a question for the user). Rows read by day or week (a log, bookings, events)
+  `builder_map_resources` take `grouped.order` (`"items"`, or 1 to 50 values; `null` removes
+  it). Rows read by day or week (a log, bookings, events)
   group by the main date column with `by: "day"` or `"week"`, and take no `order`.
 - **Kanban** (`kanban.groupBy`) on a status list whose rows people move from state to state by
   dragging, so only on a table that edits that column: the board drags only when the table's
@@ -290,8 +289,7 @@ table otherwise:
 show its `sum`, and a `count` of rows; add a `count` with a `where` on a native enum label when
 that number is what the reader checks ("Refunded"). Never sum a unit price, a rate or a score.
 
-**Row actions.** Details, edit and a download show as icons in the row, each with
-`isVisible: true`. A download is a custom action (`rowActions.custom`) with a `download`
+**Row actions.** Details, edit and a download show as icons in the row by default. A download is a custom action (`rowActions.custom`) with a `download`
 target, `{ type: "download", url, filename? }`. Every other action sits in the row's ⋯ menu.
 An icon shows only where it acts: a `rule` the row fails hides it (leave `disabledReason`
 out), and a custom action's `permission` hides it from a reader whose role lacks it. The
@@ -319,9 +317,9 @@ An app clicks through: from a figure to its rows, from a row to its record, and 
 - **Pick each table's details view and its add and edit forms.** When the user named none,
   pick the most usable one per table from the tables below, and state each choice in your plan
   or summary ("Customers: details, add and edit in a right drawer"). A mockup shows
-  it, so the user can change it. The real `TableView` with no `formContainer` opens a page per
-  form: write the chosen container explicitly, with `builder_configure_block` on the table or
-  in the page class.
+  it, so the user can change it. The real `TableView` opens its forms in a modal by default:
+  set the container with `builder_configure_block` on the table or in the page class only
+  when the chosen one is not the modal.
 
   | Details view                                                | When                                            |
   | ----------------------------------------------------------- | ----------------------------------------------- |

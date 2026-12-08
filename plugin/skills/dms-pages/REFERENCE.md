@@ -187,8 +187,8 @@ A monitoring page, `pageToolbar()`, `LiveToggle`, `liveHold` and pause: see [LIV
 - `forms: { new?, edit?, view? }` hands each generated form's builder to a callback
   (`new: (form) => form.watch(FormEvents.FIELD_CHANGE, …)`) for input comfort only — a value filled
   in from another, a field one table's forms leave out. No data rule there: the routes never see it.
-- A table of more than a few columns that phones will read offers the cards and opens them there:
-  `displays: [{ id: "table" }, { id: "cards" }], mobileDisplay: "cards"`. Only a display the user
+- A table of more than a few columns that phones will read offers the cards: phones open on them
+  by default (`mobileDisplay: "table"` keeps phones on the grid). Only a display the user
   saved or the open view's own `display` overrides it: a `views.defaultView` that sets no display
   still opens phones on the cards.
 - A table ordered by hand (`reorder: { field }`) moves rows on the grid and cards on the `cards`

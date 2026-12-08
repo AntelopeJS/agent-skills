@@ -2,6 +2,10 @@
 
 Releases of the `antelopejs` plugin for Claude Code and OpenAI Codex. The `@antelopejs/agent-skills` npm package has its own releases, tagged `agent-skills-v<version>`.
 
+## 0.19.1
+
+- `dms-page-design`, `dms-pages` and `dms-mockup` follow `@antelopejs/dms` 0.26.0: a `TableView` opens its forms in a modal, phones open on the cards display, and details, edit and download show as icons, all by default; the period selector offers a custom range and the previous-period comparison by default, so only `all` is left out; `builder_configure_table_view` and `builder_map_resources` take `grouped.order`, which the mockup spec maps to `tableOptions.grouped.order`; a block in a `GridRow` takes its `colSpan` share of the row.
+
 ## 0.19.0
 
 - `dms-external-database` starts with a mockup for a request over several pages or over an existing database: it proposes `dms-mockup` and builds directly when the user declines, and a single page or a targeted change goes straight to building. Its mapping, naming, dashboard-first and access rules stay the build itself.
