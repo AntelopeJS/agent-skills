@@ -546,13 +546,13 @@ The Builder's `builder_map_resources` holds the same settings under its own name
 | `tabsFrom: { column }`               | the resource's `tabs: { column }`      |
 | `kanban.groupByField`                | `tableOptions.kanban.groupBy`          |
 | `grouped.groupByField`               | `tableOptions.grouped.groupBy`         |
+| `grouped.order`                      | `tableOptions.grouped.order`           |
 | `cards` in `displays`, `card.fields` | `tableOptions.cards.fields`            |
 | `defaultDisplay`                     | `tableOptions.defaultDisplay`          |
 | a view filter's `accessorKey`        | `tableOptions.views` filter's `column` |
 | a view sort's `field`                | `tableOptions.views` sort's `column`   |
 
 `mobileDisplay`, a cell display and a hand-written `tabs` have no counterpart there.
-`grouped.order` has none either: the build writes it in the page class.
 
 ## Links and sub-pages
 
