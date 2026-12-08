@@ -1,6 +1,18 @@
 # Changelog
 
 
+## v0.11.3
+
+[compare changes](https://github.com/AntelopeJS/agent-skills/compare/agent-skills-v0.11.2...agent-skills-v0.11.3)
+
+### 🚀 Enhancements
+
+- Promote work/2026-12-07-dms-doctor-and-testing-skills-a-doctor-b427660e to main ([#187](https://github.com/AntelopeJS/agent-skills/pull/187))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
 ## v0.11.2
 
 [compare changes](https://github.com/AntelopeJS/agent-skills/compare/agent-skills-v0.9.8...agent-skills-v0.11.2)
