@@ -31,7 +31,8 @@
     "check:sketch-variables": "node scripts/sketch-variables.mjs --check",
     "sketch-variables": "node scripts/sketch-variables.mjs",
     "suppressions": "antelopejs-suppressions",
-    "suppressions:update": "antelopejs-suppressions --update"
+    "suppressions:update": "antelopejs-suppressions --update",
+    "ci:gates": "npx -y --loglevel=error github:AntelopeJS/.github#v2 docs skills extra module-locks secrets"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.0.0"
