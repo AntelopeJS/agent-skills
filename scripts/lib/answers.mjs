@@ -129,7 +129,7 @@ export function countColourLiterals(answer) {
 
 /**
  * The custom properties the code an answer writes reads or declares that the
- * dms-mockup skill does not list as public variables.
+ * sketch variables list does not hold.
  * @param {string} answer
  * @returns {string[]}
  */

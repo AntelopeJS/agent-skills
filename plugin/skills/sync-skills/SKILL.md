@@ -16,7 +16,7 @@ In Codex, the sandbox keeps `.agents/` read-only, as it does `.git/`, so request
 
 Then report to the person:
 
-- Which skills were added or removed (entry names are `<module>--<skill>`, symlinked into the skills directory), and how many were already up to date. For the full list with each skill's package and source, run the `antelopejs:skills` skill.
+- Which skills were added or removed (an entry is named after its skill directory, prefixed by the module's short name unless it already starts with it, such as `dms-pages` or `core-antelopejs`, and symlinked into the skills directory), and how many were already up to date. For the full list with each skill's package and source, run the `antelopejs:skills` skill.
 - Any warnings (e.g. a name collision with an entry the script does not manage: those are skipped, never overwritten).
 - If the script prints "Not an AntelopeJS project", explain that skills are synced per project: run it from a directory holding `antelope.config.*`, or from an app that depends on `@antelopejs/core`.
 

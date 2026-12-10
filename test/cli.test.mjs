@@ -264,6 +264,30 @@ void test("check passes the committed case files and fails a skill below the min
   assert.match(minimum.stderr, /dms-pages lacks a casual should-trigger case/);
 });
 
+void test("check --skills fails a skill whose rubric suite is broken and names it (a check that ignores skills/<name>/rubric fails)", () => {
+  const project = makeTempDir();
+  writeFile(
+    join(project, "skills", "dms-demo", "SKILL.md"),
+    "---\nname: dms-demo\ndescription: Demo skill.\n---\nBody.\n",
+  );
+  writeJson(join(project, "skills", "dms-demo", "rubric", "cases.json"), {
+    cases: [],
+  });
+
+  const result = spawnSync(
+    process.execPath,
+    [BIN, "evals", "check", "--skills", "skills"],
+    { cwd: project, encoding: "utf8" },
+  );
+
+  assert.equal(result.status, 1);
+  assert.match(
+    result.stderr,
+    /^dms-demo\/rubric: needs at least 3 behaviour cases$/m,
+  );
+  removeDir(project);
+});
+
 void test("score --only limits the report to the named cases", () => {
   const score = run([
     "evals",

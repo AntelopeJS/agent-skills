@@ -12,6 +12,7 @@ import {
   writeFile,
   writeSkillPackage,
 } from "./helpers.mjs";
+import { listDir } from "./helpers/read.mjs";
 import { fieldOf } from "../plugin/scripts/lib/safe-read.mjs";
 import { isText } from "../plugin/scripts/lib/values.mjs";
 
@@ -22,21 +23,7 @@ const PACKAGE_DIR = join(
   "packages",
   "agent-skills",
 );
-const WORKFLOW_SKILLS = [
-  "dms-best-practices",
-  "dms-builder-mcp",
-  "dms-external-database",
-  "dms-mockup",
-  "dms-mockup-build",
-  "dms-page-design",
-  "dms-pages",
-];
-const OTHER_PLUGIN_SKILLS = [
-  "interface",
-  "new-module",
-  "skills",
-  "sync-skills",
-];
+const PLUGIN_SKILLS_DIR = join(PACKAGE_DIR, "..", "..", "skills");
 const work = makeTempDir();
 
 after(() => removeDir(work));
@@ -97,17 +84,18 @@ function makeSkillProject() {
   return project;
 }
 
-void test("the published package's workflowSkillsDir holds the plugin's DMS workflow skills and no other plugin skill", async () => {
+void test("the published package's pluginSkillsDir holds every skill of the plugin and nothing else, and workflowSkillsDir is gone", async () => {
   /** @type {unknown} */
   const published = await import(
     pathToFileURL(join(packageDir, "index.mjs")).href
   );
-  const dir = textField(published, "workflowSkillsDir");
+  const dir = textField(published, "pluginSkillsDir");
 
-  for (const name of WORKFLOW_SKILLS)
+  const packed = listDir(dir).sort();
+  assert.deepEqual(packed, listDir(PLUGIN_SKILLS_DIR).sort());
+  for (const name of packed)
     assert.ok(existsSync(join(dir, name, "SKILL.md")), name);
-  for (const name of OTHER_PLUGIN_SKILLS)
-    assert.equal(existsSync(join(dir, name)), false, name);
+  assert.equal(fieldOf(published, "workflowSkillsDir"), undefined);
 });
 
 void test("packing leaves no copied skills or sync scripts in the source checkout", () => {
@@ -126,7 +114,7 @@ void test("agent-skills sync links the skill into both targets and prints nothin
   for (const target of [".claude", ".agents"])
     assert.ok(
       existsSync(
-        join(project, target, "skills", "shipper--shipped-skill", "SKILL.md"),
+        join(project, target, "skills", "shipper-shipped-skill", "SKILL.md"),
       ),
       target,
     );

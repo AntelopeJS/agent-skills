@@ -129,7 +129,7 @@ void test("no-colour-literals fails on a hex, a CSS colour function or a DTCG co
   );
 });
 
-void test("public-sketch-variables fails a sketch that writes a colour literal or reads or declares a variable dms-mockup does not list, and passes the listed ones", () => {
+void test("public-sketch-variables fails a sketch that writes a colour literal or reads or declares a variable the sketch variables list does not hold, and passes the listed ones", () => {
   /** @type {EvalCase} */
   const sketch = {
     ...CASE,

@@ -2,7 +2,11 @@ import { test, beforeEach, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { join } from "node:path";
 
-import { rubricErrorsOf, suiteErrors } from "../scripts/lib/rubric.mjs";
+import {
+  rubricErrorsOf,
+  skillRubricErrors,
+  suiteErrors,
+} from "../scripts/lib/rubric.mjs";
 import { makeTempDir, removeDir, writeFile, writeJson } from "./helpers.mjs";
 
 /** @type {string} */
@@ -102,6 +106,41 @@ void test("a suite directory must belong to a plugin skill and hold a cases file
   assert.deepEqual(rubricErrorsOf(["new-module"], root), [
     "evals/commands/new-module: cases.json is missing",
     "evals/commands/unknown: not a skill of the plugin",
+  ]);
+});
+
+/**
+ * @param {string} name
+ * @param {unknown} [suite]
+ * @returns {{ name: string, dir: string }}
+ */
+function skillWithRubric(name, suite) {
+  const dir = join(root, name);
+  writeFile(join(dir, "SKILL.md"), `---\nname: ${name}\n---\n`);
+  writeFile(join(dir, "rubric", "fixtures", "empty", "package.json"), "{}\n");
+  if (suite !== undefined) writeJson(join(dir, "rubric", "cases.json"), suite);
+  return { name, dir };
+}
+
+void test("a skill's rubric suite is validated against its own fixtures and its errors name the skill (a check that skips rubric/ or resolves fixtures elsewhere fails)", () => {
+  const good = skillWithRubric("good", {
+    cases: ["a", "b", "c"].map((id) => rubricCase(id)),
+  });
+  const short = skillWithRubric("short", { cases: [rubricCase("a")] });
+
+  assert.deepEqual(skillRubricErrors([good]), []);
+  assert.deepEqual(skillRubricErrors([good, short]), [
+    "short/rubric: needs at least 3 behaviour cases",
+  ]);
+});
+
+void test("a skill with a rubric directory but no cases file is an error, and a skill without a rubric directory is not", () => {
+  const empty = skillWithRubric("empty");
+  const plain = { name: "plain", dir: join(root, "plain") };
+  writeFile(join(plain.dir, "SKILL.md"), "---\nname: plain\n---\n");
+
+  assert.deepEqual(skillRubricErrors([empty, plain]), [
+    "empty/rubric: cases.json is missing",
   ]);
 });
 

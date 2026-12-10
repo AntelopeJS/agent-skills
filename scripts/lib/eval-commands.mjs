@@ -17,7 +17,7 @@ import {
   writeRun,
 } from "./requests.mjs";
 import { scoreRun } from "./run-score.mjs";
-import { rubricErrorsOf } from "./rubric.mjs";
+import { rubricErrorsOf, skillRubricErrors } from "./rubric.mjs";
 import { verifyText } from "./verify.mjs";
 import {
   EXIT,
@@ -245,6 +245,7 @@ export async function check(values) {
   );
   if (hasCorpusOption(values)) {
     const skills = await loadSkills(values, { defaultProject: false });
+    problems.push(...skillRubricErrors(skills));
     try {
       const { cases } = loadCases({
         skills,
