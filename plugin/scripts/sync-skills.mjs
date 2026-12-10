@@ -150,7 +150,7 @@ const STATUS = { linked: "linked", added: "added", skipped: "skipped" };
  * Flags:
  *   --target claude|codex|all
  *              Which skills directories to sync (default: all).
- *   --quiet    No output but errors, warnings included (hook mode).
+ *   --quiet    Errors only: no summary and no warnings (hook mode).
  *   --json     Machine-readable summary on stdout.
  *   --dry-run  Report what would change without touching the filesystem.
  *   --list     Show every package-shipped skill, its source and its status;

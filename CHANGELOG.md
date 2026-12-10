@@ -5,7 +5,7 @@ Releases of the `antelopejs` plugin for Claude Code and OpenAI Codex. The `@ante
 ## 0.20.0
 
 - The seven DMS workflow skills left the plugin: `dms-best-practices`, `dms-builder-mcp`, `dms-external-database`, `dms-mockup`, `dms-mockup-build`, `dms-page-design` and `dms-pages` now ship in `@antelopejs/dms`. The sync links them like any package skill, under the names `dms-pages`, `dms-mockup`, … with no `antelopejs:` prefix. Update `@antelopejs/dms` to the release that ships them; the sync prints `update @antelopejs/dms to get the DMS skills` while the installed one does not. The plugin keeps `interface`, `new-module`, `skills` and `sync-skills`.
-- Synced skills lose the double dash in their names: a skill whose directory is the package's short name or starts with it and a dash keeps its name (`dms`, `dms-project`), any other is prefixed with a single dash (`core-antelopejs`, `api-apikeys`). The next sync replaces the old `core--antelopejs`-style entries.
+- Synced skills lose the double dash in their names: a skill whose directory is the package's short name or starts with it and a dash keeps its name (`dms`, `dms-project`), any other is prefixed with a single dash (`core-antelopejs`). The next sync replaces the old `core--antelopejs`-style entries.
 - A name two packages produce fails the sync: it prints an `error:` line per clash naming both packages and their skill directories, changes nothing and exits 1, instead of keeping one of them with a warning.
 - `@antelopejs/agent-skills` exports `pluginSkillsDir`, the directory of every skill of the plugin, in place of `workflowSkillsDir`.
 - `evals check --skills <dir>` validates the `rubric/cases.json` of each skill it reads.
