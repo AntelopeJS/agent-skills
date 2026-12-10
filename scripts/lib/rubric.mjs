@@ -168,7 +168,6 @@ function isDirectory(path) {
 }
 
 /**
- * Problems of the suite a directory holds, each prefixed by `label`.
  * @param {string} suiteDir
  * @param {string} label
  * @returns {string[]}

@@ -72,7 +72,6 @@ export function withVariablesList(text, list) {
 }
 
 /**
- * The public variable names the file lists.
  * @param {string} [text]
  * @returns {Set<string>}
  */

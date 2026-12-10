@@ -111,7 +111,7 @@ void test("a suite directory must belong to a plugin skill and hold a cases file
 
 /**
  * @param {string} name
- * @param {unknown} [suite] Written as `rubric/cases.json` when given.
+ * @param {unknown} [suite]
  * @returns {{ name: string, dir: string }}
  */
 function skillWithRubric(name, suite) {

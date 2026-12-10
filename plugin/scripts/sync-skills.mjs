@@ -213,8 +213,6 @@ function isAntelopeProject(dir) {
 }
 
 /**
- * Every skill declared by the discovered packages, keyed by entry name, and the
- * entry names two packages both produce.
  * @param {string[]} warnings
  * @returns {Discovery}
  */
@@ -245,9 +243,6 @@ function shipsNoDmsSkills(sources) {
 }
 
 /**
- * The entry name of a package's skill: the skill's directory name when it
- * already starts with the package's short name as a whole word, else the short
- * name and the directory name joined by a dash.
  * @param {string} moduleShort
  * @param {string} sub
  * @returns {string}
@@ -465,8 +460,6 @@ function syncTarget(target, desired, warnings) {
 }
 
 /**
- * Two packages producing one entry name cannot both be linked: report each
- * clash on stderr, whatever the flags, and stop before any target is touched.
  * @param {Clash[]} clashes
  */
 function failOnClashes(clashes) {
