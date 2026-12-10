@@ -2,7 +2,7 @@ import { test, beforeEach, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, lstatSync, readlinkSync, rmSync } from "node:fs";
 import { join } from "node:path";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 
 import {
   makeTempDir,
@@ -22,6 +22,13 @@ import { parseSyncOutput, runSyncJson } from "./helpers/sync-output.mjs";
  */
 
 const SCRIPT = "sync-skills.mjs";
+const SCRIPT_PATH = join(
+  import.meta.dirname,
+  "..",
+  "plugin",
+  "scripts",
+  SCRIPT,
+);
 /** @type {string} */
 let root;
 
@@ -98,16 +105,16 @@ void test("follows pnpm symlinks and links through the stable node_modules path"
   const result = sync(root);
 
   assert.deepEqual(forTarget(result).added.sort(), [
-    "dms--dms",
-    "dms--dms-best-practices",
+    "dms",
+    "dms-best-practices",
   ]);
-  const entry = join(skillsDir(root), "dms--dms");
+  const entry = join(skillsDir(root), "dms");
   assert.ok(lstatSync(entry).isSymbolicLink());
   assert.equal(
     readlinkSync(entry),
     join("..", "..", "node_modules", "@antelopejs", "dms", "skills", "dms"),
   );
-  assert.equal(byName(result)["dms--dms"].origin, "node_modules");
+  assert.equal(byName(result).dms.origin, "node_modules");
 });
 
 void test("links skills of modules installed by ajs in .antelope/cache", () => {
@@ -125,8 +132,8 @@ void test("links skills of modules installed by ajs in .antelope/cache", () => {
 
   const skills = byName(sync(root));
 
-  assert.equal(skills["dms-saas--dms-saas"].origin, "antelope-cache");
-  assert.equal(skills["local-mod--local-mod"].package, "local-mod");
+  assert.equal(skills["dms-saas"].origin, "antelope-cache");
+  assert.equal(skills["local-mod"].package, "local-mod");
 });
 
 void test("links skills of modules ajs installed in name@version cache folders", () => {
@@ -144,8 +151,8 @@ void test("links skills of modules ajs installed in name@version cache folders",
 
   const skills = byName(sync(root));
 
-  assert.equal(skills["dms-saas--dms-saas"].origin, "antelope-cache");
-  assert.equal(skills["local-mod--local-mod"].package, "local-mod");
+  assert.equal(skills["dms-saas"].origin, "antelope-cache");
+  assert.equal(skills["local-mod"].package, "local-mod");
 });
 
 void test("links the skills of a cached module's own dependencies", () => {
@@ -164,7 +171,7 @@ void test("links the skills of a cached module's own dependencies", () => {
   );
 
   assert.equal(
-    byName(sync(root))["interface-mongodb--mongodb-interface"].origin,
+    byName(sync(root))["interface-mongodb-mongodb-interface"].origin,
     "dependency",
   );
 });
@@ -184,7 +191,7 @@ void test("prefers the module ajs runs from .antelope/cache over the project's i
     "1.0.0",
   );
 
-  assert.equal(byName(sync(root))["dms--dms"].version, "2.0.0");
+  assert.equal(byName(sync(root)).dms.version, "2.0.0");
 });
 
 void test("detects an embedded runtime project without antelope.config", () => {
@@ -201,7 +208,7 @@ void test("detects an embedded runtime project without antelope.config", () => {
   const result = sync(root);
 
   assert.equal(result.project, true);
-  assert.deepEqual(forTarget(result).added, ["dms--dms"]);
+  assert.deepEqual(forTarget(result).added, ["dms"]);
 });
 
 void test("links workspace packages of a monorepo before installed copies", () => {
@@ -232,9 +239,9 @@ void test("links workspace packages of a monorepo before installed copies", () =
 
   const skills = byName(sync(playground));
 
-  assert.equal(skills["dms--dms"].origin, "workspace");
-  assert.equal(skills["dms--dms"].version, "2.0.0-dev");
-  assert.equal(skills["interface-dms--dms-interface"].origin, "workspace");
+  assert.equal(skills.dms.origin, "workspace");
+  assert.equal(skills.dms.version, "2.0.0-dev");
+  assert.equal(skills["interface-dms-dms-interface"].origin, "workspace");
 });
 
 void test("prunes skills whose package disappeared and never touches user entries", () => {
@@ -242,19 +249,19 @@ void test("prunes skills whose package disappeared and never touches user entrie
   const pkg = join(root, "node_modules", "mod-a");
   writeSkillPackage(pkg, "mod-a", ["alpha"]);
   writeSkillPackage(join(root, "node_modules", "mod-b"), "mod-b", ["beta"]);
-  writeFile(join(skillsDir(root), "mod-b--beta", "SKILL.md"), "user-owned\n");
+  writeFile(join(skillsDir(root), "mod-b-beta", "SKILL.md"), "user-owned\n");
   sync(root);
 
   rmSync(pkg, { recursive: true });
   const result = sync(root);
 
-  assert.deepEqual(forTarget(result).removed, ["mod-a--alpha"]);
-  assert.equal(existsSync(join(skillsDir(root), "mod-a--alpha")), false);
+  assert.deepEqual(forTarget(result).removed, ["mod-a-alpha"]);
+  assert.equal(existsSync(join(skillsDir(root), "mod-a-alpha")), false);
   assert.equal(
-    readText(join(skillsDir(root), "mod-b--beta", "SKILL.md")),
+    readText(join(skillsDir(root), "mod-b-beta", "SKILL.md")),
     "user-owned\n",
   );
-  assert.equal(byName(result)["mod-b--beta"].status.claude, "skipped");
+  assert.equal(byName(result)["mod-b-beta"].status.claude, "skipped");
 });
 
 void test("keeps managed entries out of git and stays idempotent", () => {
@@ -266,11 +273,11 @@ void test("keeps managed entries out of git and stays idempotent", () => {
 
   for (const target of Object.keys(TARGET_DIRS)) {
     assert.deepEqual(forTarget(second, target).added, []);
-    assert.deepEqual(forTarget(second, target).kept, ["mod-a--alpha"]);
+    assert.deepEqual(forTarget(second, target).kept, ["mod-a-alpha"]);
     const gitignore = readText(
       join(skillsDir(root, target), ".gitignore"),
     ).split("\n");
-    assert.ok(gitignore.includes("mod-a--alpha"));
+    assert.ok(gitignore.includes("mod-a-alpha"));
     assert.ok(gitignore.includes(".ajs-managed.json"));
   }
 });
@@ -284,7 +291,7 @@ void test("--list reports skills with their source and changes nothing", () => {
   assert.match(output, /FROM\s+CLAUDE\s+CODEX\s+SOURCE/);
   assert.match(
     output,
-    /mod-a--alpha\s+alpha\s+mod-a@1\.0\.0\s+node_modules\s+not synced yet\s+not synced yet/,
+    /mod-a-alpha\s+alpha\s+mod-a@1\.0\.0\s+node_modules\s+not synced yet\s+not synced yet/,
   );
   assert.equal(existsSync(join(root, ".claude")), false);
   assert.equal(existsSync(join(root, ".agents")), false);
@@ -315,8 +322,8 @@ void test("links the same entries into .claude/skills and .agents/skills by defa
   const result = sync(root);
 
   for (const target of Object.keys(TARGET_DIRS)) {
-    assert.deepEqual(forTarget(result, target).added, ["dms--dms"]);
-    const entry = join(skillsDir(root, target), "dms--dms");
+    assert.deepEqual(forTarget(result, target).added, ["dms"]);
+    const entry = join(skillsDir(root, target), "dms");
     assert.equal(
       readlinkSync(entry),
       join("..", "..", "node_modules", "@antelopejs", "dms", "skills", "dms"),
@@ -328,7 +335,7 @@ void test("--target syncs one directory and leaves the other untouched", () => {
   writeAntelopeConfig(root);
   writeSkillPackage(join(root, "node_modules", "mod-a"), "mod-a", ["alpha"]);
   writeFile(
-    join(skillsDir(root, "claude"), "mod-a--alpha", "SKILL.md"),
+    join(skillsDir(root, "claude"), "mod-a-alpha", "SKILL.md"),
     "user-owned\n",
   );
 
@@ -339,14 +346,14 @@ void test("--target syncs one directory and leaves the other untouched", () => {
     result.targets.map((t) => t.target),
     ["codex"],
   );
-  assert.deepEqual(forTarget(result, "codex").added, ["mod-a--alpha"]);
-  assert.deepEqual(forTarget(inline, "codex").kept, ["mod-a--alpha"]);
+  assert.deepEqual(forTarget(result, "codex").added, ["mod-a-alpha"]);
+  assert.deepEqual(forTarget(inline, "codex").kept, ["mod-a-alpha"]);
   assert.equal(
     existsSync(join(skillsDir(root, "claude"), ".ajs-managed.json")),
     false,
   );
   assert.ok(
-    lstatSync(join(skillsDir(root, "codex"), "mod-a--alpha")).isSymbolicLink(),
+    lstatSync(join(skillsDir(root, "codex"), "mod-a-alpha")).isSymbolicLink(),
   );
 });
 
@@ -371,7 +378,7 @@ void test("the agent-skills bin forwards sync to the sync script", () => {
   );
 
   assert.deepEqual(forTarget(parseSyncOutput(output), "codex").added, [
-    "mod-a--alpha",
+    "mod-a-alpha",
   ]);
 });
 
@@ -396,7 +403,107 @@ void test("links the framework skills @antelopejs/core ships into an embedded-ru
 
   assert.deepEqual(
     forTarget(result).added.sort(),
-    frameworkSkills.map((skill) => `core--${skill}`),
+    frameworkSkills.map((skill) => `core-${skill}`),
   );
-  assert.equal(byName(result)["core--antelopejs"].skill, "antelopejs");
+  assert.equal(byName(result)["core-antelopejs"].skill, "antelopejs");
+});
+
+void test("names a skill by its directory when that starts with the package's short name as a whole word, else prefixes the short name (a prefix test without the dash, or one that always prefixes, fails)", () => {
+  writeAntelopeConfig(root);
+  const modules = join(root, "node_modules");
+  writeSkillPackage(join(modules, "@antelopejs", "dms"), "@antelopejs/dms", [
+    "dms",
+    "dms-pages",
+    "dms-project",
+    "extras",
+  ]);
+  writeSkillPackage(join(modules, "@antelopejs", "core"), "@antelopejs/core", [
+    "antelopejs",
+  ]);
+  writeSkillPackage(join(modules, "api"), "api", ["apikeys", "api-docs"]);
+
+  const names = Object.keys(byName(sync(root))).sort();
+
+  assert.deepEqual(names, [
+    "api-apikeys",
+    "api-docs",
+    "core-antelopejs",
+    "dms",
+    "dms-extras",
+    "dms-pages",
+    "dms-project",
+  ]);
+});
+
+void test("fails on a name two packages produce, names both and touches no target (a warning that keeps the first package fails)", () => {
+  writeAntelopeConfig(root);
+  const modules = join(root, "node_modules");
+  writeSkillPackage(join(modules, "@a", "dms"), "@a/dms", ["pages"]);
+  writeSkillPackage(join(modules, "@b", "dms"), "@b/dms", ["pages"]);
+
+  const run = spawnSync(process.execPath, [SCRIPT_PATH, "--quiet", "--json"], {
+    cwd: root,
+    encoding: "utf8",
+  });
+
+  assert.equal(run.status, 1);
+  assert.match(run.stderr, /^error: dms-pages: /m);
+  assert.match(run.stderr, /@a\/dms/);
+  assert.match(run.stderr, /@b\/dms/);
+  assert.match(run.stderr, /nothing was synced/);
+  assert.equal(existsSync(join(root, ".claude")), false);
+  assert.equal(existsSync(join(root, ".agents")), false);
+});
+
+void test("a clash leaves existing targets unchanged, no pruning included", () => {
+  writeAntelopeConfig(root);
+  const modules = join(root, "node_modules");
+  writeSkillPackage(join(modules, "mod-a"), "mod-a", ["alpha"]);
+  sync(root);
+  const manifest = readText(join(skillsDir(root), ".ajs-managed.json"));
+  rmSync(join(modules, "mod-a"), { recursive: true });
+  writeSkillPackage(join(modules, "@a", "x"), "@a/x", ["x-one"]);
+  writeSkillPackage(join(modules, "@b", "x"), "@b/x", ["x-one"]);
+
+  assert.throws(() => runScript(SCRIPT, root), /nothing was synced/);
+
+  assert.equal(readText(join(skillsDir(root), ".ajs-managed.json")), manifest);
+  assert.ok(lstatSync(join(skillsDir(root), "mod-a-alpha")).isSymbolicLink());
+});
+
+void test("two skill directories of one package producing a name keep the first without an error", () => {
+  writeAntelopeConfig(root);
+  const pkg = join(root, "node_modules", "mod-a");
+  writeJson(join(pkg, "package.json"), {
+    name: "mod-a",
+    antelopeJs: { skills: ["./one", "./two"] },
+  });
+  writeFile(join(pkg, "one", "alpha", "SKILL.md"), "---\nname: one\n---\n");
+  writeFile(join(pkg, "two", "alpha", "SKILL.md"), "---\nname: two\n---\n");
+
+  const result = sync(root);
+
+  assert.equal(byName(result)["mod-a-alpha"].skill, "one");
+  assert.deepEqual(result.warnings, []);
+});
+
+void test("asks for an update when @antelopejs/dms ships no dms-pages skill, and stays silent when it does (a line that always prints, or never, fails)", () => {
+  writeAntelopeConfig(root);
+  const dms = join(root, "node_modules", "@antelopejs", "dms");
+  writeSkillPackage(dms, "@antelopejs/dms", ["dms", "dms-project"]);
+
+  assert.deepEqual(sync(root).warnings, [
+    "update @antelopejs/dms to get the DMS skills",
+  ]);
+
+  writeSkillPackage(dms, "@antelopejs/dms", ["dms", "dms-pages"]);
+
+  assert.deepEqual(sync(root).warnings, []);
+});
+
+void test("asks for no dms update in a project without @antelopejs/dms", () => {
+  writeAntelopeConfig(root);
+  writeSkillPackage(join(root, "node_modules", "mod-a"), "mod-a", ["alpha"]);
+
+  assert.deepEqual(sync(root).warnings, []);
 });

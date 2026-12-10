@@ -60,6 +60,19 @@ import { candidatePackages } from "./lib/skill-packages.mjs";
  */
 
 /**
+ * @typedef {object} Clash
+ * @property {string} entry
+ * @property {Pick<SkillInfo, "package" | "target">} first
+ * @property {Pick<SkillInfo, "package" | "target">} second
+ */
+
+/**
+ * @typedef {object} Discovery
+ * @property {Map<string, SkillInfo>} skills
+ * @property {Clash[]} clashes
+ */
+
+/**
  * @typedef {object} SyncResult
  * @property {Omit<TargetResult, "statuses">[]} targets
  * @property {string[]} warnings
@@ -79,6 +92,9 @@ const GITIGNORE_FILE = ".gitignore";
 const TARGET_FLAG = "--target";
 const ALL_TARGETS = "all";
 const USAGE_EXIT_CODE = 2;
+const CLASH_EXIT_CODE = 1;
+const DMS_PACKAGE = "@antelopejs/dms";
+const DMS_MARKER_SKILL = "dms-pages";
 /** @type {Record<string, Target>} */
 const TARGETS = {
   claude: {
@@ -113,9 +129,14 @@ const STATUS = { linked: "linked", added: "added", skipped: "skipped" };
  * A package ships skills by declaring `antelopeJs.skills` in its package.json:
  * an array of directories (relative to the package root) whose subdirectories
  * each contain a SKILL.md. Every declared skill is linked, as a RELATIVE
- * symlink named `<module-short-name>--<skill-dir-name>`, into each target:
+ * symlink named after its skill directory, into each target:
  *   claude — `.claude/skills/` (Claude Code)
  *   codex  — `.agents/skills/` (OpenAI Codex)
+ *
+ * The entry is named `<skill-dir-name>` when that is the package's short name
+ * (its name after the last `/`) or starts with `<module-short-name>-`, else
+ * `<module-short-name>-<skill-dir-name>`. When two packages produce one entry
+ * name the script prints an error for each clash, syncs nothing and exits 1.
  *
  * A directory is an AntelopeJS project when it holds `antelope.config.*`, or
  * when its package.json depends on `@antelopejs/core` (embedded runtime, e.g.
@@ -129,7 +150,7 @@ const STATUS = { linked: "linked", added: "added", skipped: "skipped" };
  * Flags:
  *   --target claude|codex|all
  *              Which skills directories to sync (default: all).
- *   --quiet    No output, warnings included (hook mode).
+ *   --quiet    No output but errors, warnings included (hook mode).
  *   --json     Machine-readable summary on stdout.
  *   --dry-run  Report what would change without touching the filesystem.
  *   --list     Show every package-shipped skill, its source and its status;
@@ -192,19 +213,49 @@ function isAntelopeProject(dir) {
 }
 
 /**
- * Every skill declared by the discovered packages.
- * Returns Map<entryName, { target, package, version, origin, skill }>.
+ * Every skill declared by the discovered packages, keyed by entry name, and the
+ * entry names two packages both produce.
  * @param {string[]} warnings
- * @returns {Map<string, SkillInfo>}
+ * @returns {Discovery}
  */
 function discoverSkills(warnings) {
   /** @type {Map<string, SkillInfo>} */
   const skills = new Map();
-  for (const source of candidatePackages(cwd, (message) =>
-    warnings.push(message),
-  ))
-    collectPackageSkills(source, skills, warnings);
-  return skills;
+  /** @type {Clash[]} */
+  const clashes = [];
+  const sources = candidatePackages(cwd, (message) => warnings.push(message));
+  for (const source of sources) collectPackageSkills(source, skills, clashes);
+  if (shipsNoDmsSkills(sources))
+    warnings.push(`update ${DMS_PACKAGE} to get the DMS skills`);
+  return { skills, clashes };
+}
+
+/**
+ * @param {import("./lib/skill-packages.mjs").OriginSkillPackage[]} sources
+ * @returns {boolean}
+ */
+function shipsNoDmsSkills(sources) {
+  const dms = sources.find((source) => source.name === DMS_PACKAGE);
+  return (
+    dms !== undefined &&
+    !dms.skillDirs.some((dir) =>
+      existsSync(join(dir, DMS_MARKER_SKILL, "SKILL.md")),
+    )
+  );
+}
+
+/**
+ * The entry name of a package's skill: the skill's directory name when it
+ * already starts with the package's short name as a whole word, else the short
+ * name and the directory name joined by a dash.
+ * @param {string} moduleShort
+ * @param {string} sub
+ * @returns {string}
+ */
+function entryNameOf(moduleShort, sub) {
+  return sub === moduleShort || sub.startsWith(`${moduleShort}-`)
+    ? sub
+    : `${moduleShort}-${sub}`;
 }
 
 /**
@@ -223,9 +274,9 @@ function skillName(skillDir, fallback) {
 /**
  * @param {import("./lib/skill-packages.mjs").OriginSkillPackage} source
  * @param {Map<string, SkillInfo>} skills
- * @param {string[]} warnings
+ * @param {Clash[]} clashes
  */
-function collectPackageSkills(source, skills, warnings) {
+function collectPackageSkills(source, skills, clashes) {
   const { name: pkgName, version, skillDirs, origin } = source;
   const moduleShort = pkgName.slice(pkgName.lastIndexOf("/") + 1);
   for (const dir of skillDirs) {
@@ -233,13 +284,14 @@ function collectPackageSkills(source, skills, warnings) {
       const skillDir = join(dir, sub);
       if (!isDirectorySafe(skillDir) || !existsSync(join(skillDir, "SKILL.md")))
         continue;
-      const entryName = `${moduleShort}--${sub}`;
+      const entryName = entryNameOf(moduleShort, sub);
       const existing = skills.get(entryName);
-      if (existing && existing.package !== pkgName) {
-        warnings.push(
-          `${entryName}: also provided by ${pkgName} — keeping the one from ${existing.package}.`,
-        );
-      }
+      if (existing && existing.package !== pkgName)
+        clashes.push({
+          entry: entryName,
+          first: existing,
+          second: { package: pkgName, target: skillDir },
+        });
       if (existing) continue;
       const skill = skillName(skillDir, sub);
       skills.set(entryName, {
@@ -413,13 +465,28 @@ function syncTarget(target, desired, warnings) {
 }
 
 /**
+ * Two packages producing one entry name cannot both be linked: report each
+ * clash on stderr, whatever the flags, and stop before any target is touched.
+ * @param {Clash[]} clashes
+ */
+function failOnClashes(clashes) {
+  if (clashes.length === 0) return;
+  for (const { entry, first, second } of clashes)
+    process.stderr.write(
+      `error: ${entry}: provided by ${first.package} (${relative(cwd, first.target)}) and by ${second.package} (${relative(cwd, second.target)}); nothing was synced.\n`,
+    );
+  process.exit(CLASH_EXIT_CODE);
+}
+
+/**
  * @param {Target[]} targets
  * @returns {SyncResult}
  */
 function sync(targets) {
   /** @type {string[]} */
   const warnings = [];
-  const desired = discoverSkills(warnings);
+  const { skills: desired, clashes } = discoverSkills(warnings);
+  failOnClashes(clashes);
   const results = targets.map((target) =>
     syncTarget(target, desired, warnings),
   );

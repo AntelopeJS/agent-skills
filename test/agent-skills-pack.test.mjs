@@ -126,7 +126,7 @@ void test("agent-skills sync links the skill into both targets and prints nothin
   for (const target of [".claude", ".agents"])
     assert.ok(
       existsSync(
-        join(project, target, "skills", "shipper--shipped-skill", "SKILL.md"),
+        join(project, target, "skills", "shipper-shipped-skill", "SKILL.md"),
       ),
       target,
     );
