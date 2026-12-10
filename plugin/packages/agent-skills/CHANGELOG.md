@@ -1,6 +1,22 @@
 # Changelog
 
 
+## v0.12.0
+
+[compare changes](https://github.com/AntelopeJS/agent-skills/compare/agent-skills-v0.11.3...agent-skills-v0.12.0)
+
+### 🚀 Enhancements
+
+- Promote work/2026-12-10-the-seven-dms-skills-ship-in-antelopejs-6b53b435 to main ([#194](https://github.com/AntelopeJS/agent-skills/pull/194))
+
+#### ⚠️ Breaking Changes
+
+- Promote work/2026-12-10-the-seven-dms-skills-ship-in-antelopejs-6b53b435 to main ([#194](https://github.com/AntelopeJS/agent-skills/pull/194))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
 ## v0.11.3
 
 [compare changes](https://github.com/AntelopeJS/agent-skills/compare/agent-skills-v0.11.2...agent-skills-v0.11.3)
