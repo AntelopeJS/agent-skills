@@ -282,11 +282,11 @@ export function collectSkillPackages(input) {
 }
 
 /**
- * The DMS workflow skills of the `antelopejs` plugin, copied into this package
- * when it is packed: one directory per skill, each holding a `SKILL.md`.
+ * Every skill of the `antelopejs` plugin, copied into this package when it is
+ * packed: one directory per skill, each holding a `SKILL.md`.
  * @type {string}
  */
-export const workflowSkillsDir = join(
+export const pluginSkillsDir = join(
   dirname(fileURLToPath(import.meta.url)),
   "skills",
 );

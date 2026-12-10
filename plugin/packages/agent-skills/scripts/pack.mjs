@@ -16,7 +16,6 @@ const SYNC_ENTRY = join(PLUGIN_SCRIPTS_DIR, "sync-skills.mjs");
 const PACKAGE_INDEX = join(PACKAGE_DIR, "index.mjs");
 const PACKED_SKILLS_DIR = join(PACKAGE_DIR, "skills");
 const PACKED_SYNC_DIR = join(PACKAGE_DIR, "sync");
-const WORKFLOW_SKILL_RE = /^dms-/;
 const RELATIVE_IMPORT_RE = /\bfrom\s+"(\.\.?\/[^"]+)"/g;
 
 /**
@@ -84,9 +83,7 @@ function copyScript(source, copy) {
 rmSync(PACKED_SKILLS_DIR, { recursive: true, force: true });
 rmSync(PACKED_SYNC_DIR, { recursive: true, force: true });
 if (!process.argv.includes("--clean")) {
-  for (const name of readdirSync(PLUGIN_SKILLS_DIR).filter((entry) =>
-    WORKFLOW_SKILL_RE.test(entry),
-  ))
+  for (const name of readdirSync(PLUGIN_SKILLS_DIR))
     cpSync(join(PLUGIN_SKILLS_DIR, name), join(PACKED_SKILLS_DIR, name), {
       recursive: true,
     });
