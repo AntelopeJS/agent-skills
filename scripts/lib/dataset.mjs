@@ -74,7 +74,7 @@ export const ORIGINS = ["docs-assistant"];
  * hex, a CSS colour function or a DTCG colour object), only names and tokens.
  * `public-sketch-variables`: the code the answer writes holds no colour value
  * and reads or declares no custom property but the public variables the
- * dms-mockup skill lists.
+ * sketch variables list holds.
  * `composition-patch`: the code the answer writes adds a `Composition` node,
  * adds no `sketch` node and holds no colour value.
  * `reuses-by-name`: the code the answer writes places a component by its

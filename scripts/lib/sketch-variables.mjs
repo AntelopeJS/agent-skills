@@ -1,8 +1,8 @@
 import { readFileSync } from "node:fs";
 
-/** The skill that gives sketch authors the public variables, between {@link START} and {@link END}. */
-export const MOCKUP_SKILL = new URL(
-  "../../plugin/skills/dms-mockup/SKILL.md",
+/** The file that lists the public variables of a sketch, between {@link START} and {@link END}. */
+export const SKETCH_VARIABLES_FILE = new URL(
+  "../../evals/sketch-variables.md",
   import.meta.url,
 );
 const START = "<!-- sketch-variables:start -->";
@@ -50,36 +50,38 @@ export function variablesList(variables, aliases) {
 }
 
 /**
- * @param {string} skill
+ * @param {string} text
  * @returns {[number, number]}
  */
-function listBounds(skill) {
-  const start = skill.indexOf(START);
-  const end = skill.indexOf(END);
+function listBounds(text) {
+  const start = text.indexOf(START);
+  const end = text.indexOf(END);
   if (start < 0 || end < start)
-    throw new Error(`the skill has no ${START} … ${END} block`);
+    throw new Error(`the file has no ${START} … ${END} block`);
   return [start + START.length, end];
 }
 
 /**
- * @param {string} skill
+ * @param {string} text
  * @param {string} list
  * @returns {string}
  */
-export function withVariablesList(skill, list) {
-  const [start, end] = listBounds(skill);
-  return `${skill.slice(0, start)}\n\n${list}\n\n${skill.slice(end)}`;
+export function withVariablesList(text, list) {
+  const [start, end] = listBounds(text);
+  return `${text.slice(0, start)}\n\n${list}\n\n${text.slice(end)}`;
 }
 
 /**
- * The public variable names the skill lists.
- * @param {string} [skill]
+ * The public variable names the file lists.
+ * @param {string} [text]
  * @returns {Set<string>}
  */
-export function listedVariables(skill = readFileSync(MOCKUP_SKILL, "utf8")) {
-  const [start, end] = listBounds(skill);
+export function listedVariables(
+  text = readFileSync(SKETCH_VARIABLES_FILE, "utf8"),
+) {
+  const [start, end] = listBounds(text);
   return new Set(
-    skill
+    text
       .slice(start, end)
       .split("\n")
       .flatMap((line) => line.match(ITEM_RE)?.[1].match(NAME_RE) ?? []),
