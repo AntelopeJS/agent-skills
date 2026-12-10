@@ -54,8 +54,8 @@ void test("a cached module that ships no skills hides the skills of the installe
 
   const output = list(join(import.meta.dirname, "..", "plugin"), root);
 
-  assert.match(output, /other--beta/);
-  assert.doesNotMatch(output, /dms--dms/);
+  assert.match(output, /other-beta/);
+  assert.doesNotMatch(output, /^dms\s/m);
 });
 
 void test("reads the dependencies of an installed module, not those of any installed package", () => {
@@ -83,8 +83,8 @@ void test("reads the dependencies of an installed module, not those of any insta
 
   const output = list(join(import.meta.dirname, "..", "plugin"), root);
 
-  assert.match(output, /module-interface--alpha/);
-  assert.doesNotMatch(output, /library-interface--beta/);
+  assert.match(output, /module-interface-alpha/);
+  assert.doesNotMatch(output, /library-interface-beta/);
 });
 
 void test("an installed module wins over a dependency copy of the same package", () => {
@@ -108,8 +108,8 @@ void test("an installed module wins over a dependency copy of the same package",
 
   const output = list(join(import.meta.dirname, "..", "plugin"), root);
 
-  assert.match(output, /shared--from-installed/);
-  assert.doesNotMatch(output, /shared--from-dependency/);
+  assert.match(output, /shared-from-installed/);
+  assert.doesNotMatch(output, /shared-from-dependency/);
 });
 
 void test("runs from a copy of the plugin folder alone, with no node_modules", () => {
@@ -127,6 +127,6 @@ void test("runs from a copy of the plugin folder alone, with no node_modules", (
 
   const output = list(checkout, project);
 
-  assert.match(output, /mod-a--alpha/);
-  assert.match(output, /mod-b--beta/);
+  assert.match(output, /mod-a-alpha/);
+  assert.match(output, /mod-b-beta/);
 });

@@ -1,4 +1,4 @@
-import { existsSync, readdirSync } from "node:fs";
+import { existsSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -10,6 +10,8 @@ export const RUBRIC_ROOT = fileURLToPath(
   new URL("../../evals/commands", import.meta.url),
 );
 export const MIN_RUBRIC_CASES = 3;
+const RUBRIC_DIR = "rubric";
+const SUITE_FILE = "cases.json";
 export const HARNESSES = ["claude", "codex", "amp"];
 const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const REPO_RE = /^[\w.-]+\/[\w.-]+$/;
@@ -134,14 +136,46 @@ export function rubricErrorsOf(pluginSkills, root = RUBRIC_ROOT) {
   return readdirSync(root, { withFileTypes: true })
     .filter((entry) => entry.isDirectory())
     .flatMap((entry) => {
-      const suiteDir = join(root, entry.name);
-      const file = join(suiteDir, "cases.json");
+      const label = `evals/commands/${entry.name}`;
       if (!pluginSkills.includes(entry.name))
-        return [`evals/commands/${entry.name}: not a skill of the plugin`];
-      if (!existsSync(file))
-        return [`evals/commands/${entry.name}: cases.json is missing`];
-      return suiteErrors(readJsonFile(file), suiteDir).map(
-        (error) => `evals/commands/${entry.name}: ${error}`,
-      );
+        return [`${label}: not a skill of the plugin`];
+      return suiteDirErrors(join(root, entry.name), label);
     });
+}
+
+/**
+ * Reads the rubric suite of every skill that keeps a `rubric/` directory and
+ * returns the problems, prefixed `<skill name>/rubric`. Fixture directories
+ * resolve against the rubric directory, which must hold a `cases.json`.
+ * @param {readonly { name: string, dir: string }[]} skills
+ * @returns {string[]}
+ */
+export function skillRubricErrors(skills) {
+  return skills.flatMap((skill) => {
+    const rubricDir = join(skill.dir, RUBRIC_DIR);
+    return isDirectory(rubricDir)
+      ? suiteDirErrors(rubricDir, `${skill.name}/${RUBRIC_DIR}`)
+      : [];
+  });
+}
+
+/**
+ * @param {string} path
+ * @returns {boolean}
+ */
+function isDirectory(path) {
+  return existsSync(path) && statSync(path).isDirectory();
+}
+
+/**
+ * @param {string} suiteDir
+ * @param {string} label
+ * @returns {string[]}
+ */
+function suiteDirErrors(suiteDir, label) {
+  const file = join(suiteDir, SUITE_FILE);
+  if (!existsSync(file)) return [`${label}: ${SUITE_FILE} is missing`];
+  return suiteErrors(readJsonFile(file), suiteDir).map(
+    (error) => `${label}: ${error}`,
+  );
 }
