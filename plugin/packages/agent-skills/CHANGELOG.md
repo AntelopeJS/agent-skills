@@ -1,6 +1,18 @@
 # Changelog
 
 
+## v0.13.0
+
+[compare changes](https://github.com/AntelopeJS/agent-skills/compare/agent-skills-v0.12.0...agent-skills-v0.13.0)
+
+### 🚀 Enhancements
+
+- Require Node.js 22.12 or later ([#197](https://github.com/AntelopeJS/agent-skills/pull/197))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
 ## v0.12.0
 
 [compare changes](https://github.com/AntelopeJS/agent-skills/compare/agent-skills-v0.11.3...agent-skills-v0.12.0)
