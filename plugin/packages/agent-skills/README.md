@@ -56,4 +56,4 @@ import { pluginSkillsDir } from "@antelopejs/agent-skills";
 
 ## Requirements
 
-Node.js 20.19 or later. The package is an ES module with no dependencies and no top-level `await`, so a CommonJS caller loads it with `require()`.
+Node.js 22.12 or later. The package is an ES module with no dependencies and no top-level `await`, so a CommonJS caller loads it with `require()`.
