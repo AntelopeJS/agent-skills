@@ -17,7 +17,7 @@ importers:
         version: 0.0.2
       '@antelopejs/tooling-configs':
         specifier: ~0.11.0
-        version: 0.11.6(knip@6.51.0)(oxfmt@0.81.0)(oxlint@1.96.0(oxlint-tsgolint@7.0.2009))
+        version: 0.11.7(knip@6.51.0)(oxfmt@0.81.0)(oxlint@1.96.0(oxlint-tsgolint@7.0.2009))
       '@types/node':
         specifier: ^24.19.4
         version: 24.19.4
@@ -60,8 +60,8 @@ packages:
   '@antelopejs/dms-design@0.0.2':
     resolution: {integrity: sha512-qWJsFmeuIc8fpp/lZigdk+94eDpsVxI/vrV3RSQzETCBRDKC11QxvXR14fKT1dcOH1uxqMpYZQ8kCvCZYDshlQ==}
 
-  '@antelopejs/tooling-configs@0.11.6':
-    resolution: {integrity: sha512-e3zNETOXxOAhVS6mhxlo3+kVe1P5zC1vPYJuHYNtZyp2gsUyDrvr7VrbwzU5AXmAUpnq5+JgCS1hOFnUSyszMg==}
+  '@antelopejs/tooling-configs@0.11.7':
+    resolution: {integrity: sha512-qL9nfXJjTPNf2aaPoF3t4LItQCodeXyufU8fxa9I1EPapJz24CZEKYKdOSndikRwDGBryJ1D1gk2wYKgMju+0w==}
     engines: {node: '>=22.18.0'}
     hasBin: true
     peerDependencies:
@@ -1989,7 +1989,7 @@ snapshots:
       postcss: 8.5.34
       zod: 4.6.7
 
-  '@antelopejs/tooling-configs@0.11.6(knip@6.51.0)(oxfmt@0.81.0)(oxlint@1.96.0(oxlint-tsgolint@7.0.2009))':
+  '@antelopejs/tooling-configs@0.11.7(knip@6.51.0)(oxfmt@0.81.0)(oxlint@1.96.0(oxlint-tsgolint@7.0.2009))':
     dependencies:
       '@oxlint/plugins': 1.97.0
       dts-bundle-generator: 9.5.1
