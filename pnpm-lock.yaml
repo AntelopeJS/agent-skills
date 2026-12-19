@@ -14,7 +14,7 @@ importers:
     devDependencies:
       '@antelopejs/dms-design':
         specifier: ~0.0.2
-        version: 0.0.2
+        version: 0.0.3
       '@antelopejs/tooling-configs':
         specifier: ~0.11.0
         version: 0.11.10(knip@6.51.0)(oxfmt@0.81.0)(oxlint@1.96.0(oxlint-tsgolint@7.0.2009))
@@ -57,8 +57,8 @@ importers:
 
 packages:
 
-  '@antelopejs/dms-design@0.0.2':
-    resolution: {integrity: sha512-qWJsFmeuIc8fpp/lZigdk+94eDpsVxI/vrV3RSQzETCBRDKC11QxvXR14fKT1dcOH1uxqMpYZQ8kCvCZYDshlQ==}
+  '@antelopejs/dms-design@0.0.3':
+    resolution: {integrity: sha512-B24JBsVo71PeivQipLFJZJYch//SbzDtj6Spf6OFmmKytZ0Wco16Lu6Cyq3DW3uez4j+Qn1digcK53tLnjw5tQ==}
 
   '@antelopejs/tooling-configs@0.11.10':
     resolution: {integrity: sha512-eboAK21oIFJAFbB8cypbH2SHk6hCn2d8EtbUcQYvDD68JGxOWCGxxQI/kuWDDoQIWLfxnYA1E66EkY0t67g9gw==}
@@ -1700,8 +1700,8 @@ packages:
   pkg-types@2.4.0:
     resolution: {integrity: sha512-07Fys7iVx0X6TcviMOgogM1Lk33ZyqOezMnU79S+kffWqwolG/5W9V8EgQSeYCIfFTYVgssRbnH630Oa2+soBA==}
 
-  postcss@8.5.34:
-    resolution: {integrity: sha512-P1Qzj0XXZjMda74C7qiVnBG90UKNbyNUAOeQRBW8X63RsIMV57gevRqjnkELdwtZ/S2/uQFksJhmwuN8xShLPw==}
+  postcss@8.5.35:
+    resolution: {integrity: sha512-BcO2AITrmcLMT9E6ePMePF2b8zIO3bDQrwcojnCZFncJ0V5cdITS09TOST7mj1wm/lCCMPmwkYUX3kY5zdLifA==}
     engines: {node: ^10 || ^12 || >=14}
 
   powershell-utils@0.2.1:
@@ -1984,9 +1984,9 @@ packages:
 
 snapshots:
 
-  '@antelopejs/dms-design@0.0.2':
+  '@antelopejs/dms-design@0.0.3':
     dependencies:
-      postcss: 8.5.34
+      postcss: 8.5.35
       zod: 4.6.7
 
   '@antelopejs/tooling-configs@0.11.10(knip@6.51.0)(oxfmt@0.81.0)(oxlint@1.96.0(oxlint-tsgolint@7.0.2009))':
@@ -3349,7 +3349,7 @@ snapshots:
       exsolve: 1.2.0
       pathe: 2.0.3
 
-  postcss@8.5.34:
+  postcss@8.5.35:
     dependencies:
       nanoid: 3.3.20
       picocolors: 1.1.1
