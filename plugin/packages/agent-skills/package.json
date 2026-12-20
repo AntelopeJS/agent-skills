@@ -52,7 +52,7 @@
     "release": "release-it"
   },
   "devDependencies": {
-    "@types/node": "^24.19.4",
+    "@types/node": "^24.19.5",
     "release-it": "^21.0.0",
     "release-it-changelogen": "^0.1.0",
     "typescript": "^7.0.0"
