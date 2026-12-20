@@ -2,14 +2,17 @@ The public variables of a sketch: the answers scorer's `public-sketch-variables`
 
 <!-- sketch-variables:start -->
 
+- `--border-width-thick`: The width of an emphasised border or divider, as border-thick, border-b-thick and divide-y-thick: twice border-width.thin until a token pins it.
+- `--border-width-thin`: The width of every border and divider of the dashboard's surfaces and controls: border-thin, border-b-thin and divide-y-thin, and the bare border, divide and ring classes Nuxt UI's atoms use for their edges. border-width.thick is twice it.
 - `--color-brand-claude`: Claude: text-brand-claude, bg-brand-claude/12.
 - `--color-brand-openai`: OpenAI: text-brand-openai, bg-brand-openai/12.
 - `--color-data-1`, `--color-data-2`, `--color-data-3`, `--color-data-4`, `--color-data-5`, `--color-data-6`, `--color-data-7`, `--color-data-8`: The data palette as classes: eight categorical colors for channels, series, segments and tiers, each the dms.data step of the same number, so it follows the theme: bg-data-3, bg-data-3/12, text-data-3, fill-data-3.
-- `--color-media-overlay`: Content over a photo or a video, dark in light and in dark since a picture is. Write it with an opacity: bg-media-overlay/60, from-media-overlay/75. dms.scrim and dms.scrim-strong are it at 60 % and 80 %.
+- `--color-media-overlay`: Content over a photo or a video, dark in light and in dark since a picture is. Write it with an opacity: bg-media-overlay/60. dms.scrim and dms.scrim-strong are it at 60 % and 80 %.
 - `--color-on-media-overlay`: Text and icons on color.media-overlay: text-on-media-overlay. dms.on-scrim is this color.
 - `--dms-accent`: The accent, the primary role's 500 in light and 400 in dark.
 - `--dms-accent-fill`: The fill of primary solid buttons and checked controls. Older sketches: `--sketch-accent-fill`.
 - `--dms-accent-fill-hover`: The accent fill under the pointer.
+- `--dms-accent-gradient`: The stops of the gradient the primary solid button draws over its fill when the button atom's primaryFill is gradient or glow, a stop list with no shape. CSS you write can wrap the stops: linear-gradient(135deg, var(--dms-accent-gradient)). The accent fill to the secondary 400 until a gradient token dms.accent-gradient sets it.
 - `--dms-accent-line`: A translucent accent border.
 - `--dms-accent-on-fill`: Text and icons on the accent fill.
 - `--dms-accent-tint`: A translucent accent wash: selected rows, active items, hovered drop zones.
@@ -39,17 +42,33 @@ The public variables of a sketch: the answers scorer's `public-sketch-variables`
 - `--dms-scrim-light`: A light veil behind controls placed on an image.
 - `--dms-scrim-strong`: The dark veil under the pointer, and the opaque end of a caption gradient over an image.
 - `--dms-shadow-card`: Cards.
+- `--dms-sidebar-active`: The text and icon of the active item of the sidebar in the tinted and outline styles, and its tint and outline.
+- `--dms-sidebar-active-fill`: The fill of the active item of the sidebar in the solid style.
+- `--dms-sidebar-bg`: The background of the sidebar.
+- `--dms-sidebar-border`: The borders and dividers inside the sidebar.
+- `--dms-sidebar-field`: The background of the fields inside the sidebar, such as its search.
+- `--dms-sidebar-hover`: The background of an item of the sidebar under the pointer.
+- `--dms-sidebar-on-active`: Text and icons on the fill of the active item of the sidebar.
+- `--dms-sidebar-surface`: The background of the chips and outline buttons inside the sidebar, such as its search shortcut and its New section button.
+- `--dms-sidebar-text`: The text of the items inside the sidebar.
+- `--dms-sidebar-text-dimmed`: The dimmed text inside the sidebar: placeholders and hints.
+- `--dms-sidebar-text-highlighted`: The strongest text inside the sidebar: the name of the project.
+- `--dms-sidebar-text-muted`: The muted text inside the sidebar: the headings of its groups.
+- `--dms-sidebar-text-toned`: The toned text inside the sidebar.
 - `--dms-success-line`: The border of success badges and callouts.
 - `--dms-success-tint`: The fill of success badges and callouts.
 - `--dms-surface-card`: The surface of cards. Older sketches: `--sketch-surface`.
 - `--dms-warning-line`: The border of warning badges and callouts.
 - `--dms-warning-tint`: The fill of warning badges and callouts.
+- `--font-data`: The font of KPI values and amounts, and of the chart's axes and data labels when the chart atom's labelFont is data, as font-data: the body font until a font.data token sets one.
 - `--font-heading`: The font of page titles and headings, h1 to h3: the body font until a font.heading token sets one.
+- `--font-label`: The font of small labels, IDs, counts and the uppercase eyebrow, as font-label: the code font until a font.label token sets one.
 - `--font-mono`: The fonts again on :root in the dms layer, so they win over a framework's theme whatever the stylesheet order. Older sketches: `--sketch-font-mono`.
 - `--font-sans`: The fonts again on :root in the dms layer, so they win over a framework's theme whatever the stylesheet order. Older sketches: `--sketch-font`.
 - `--font-weight-medium`, `--font-weight-normal`, `--font-weight-semibold`: The DMS weights: text, labels, titles. Tailwind's own.
 - `--radius-lg`: 2 times the radius unit: panels and popovers.
 - `--radius-md`: 1.5 times the radius unit: buttons, fields, menus.
+- `--radius-pill`: The rounding of pills, chips, status dots and every full rounding but avatars, as rounded-pill: fully round until a radius.pill token sets it.
 - `--radius-sm`: The radius unit: small controls.
 - `--radius-xl`: 3 times the radius unit: large panels and modals.
 - `--radius-xs`: Half the radius unit: badges, chips, small marks.
