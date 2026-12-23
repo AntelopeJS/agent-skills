@@ -14,10 +14,10 @@ importers:
     devDependencies:
       '@antelopejs/dms-design':
         specifier: ~0.0.2
-        version: 0.0.3
+        version: 0.0.5
       '@antelopejs/tooling-configs':
         specifier: ~0.11.0
-        version: 0.11.10(knip@6.56.2)(oxfmt@0.81.0)(oxlint@1.96.0(oxlint-tsgolint@7.1.2000))
+        version: 0.11.13(knip@6.56.2)(oxfmt@0.81.0)(oxlint@1.96.0(oxlint-tsgolint@7.1.2000))
       '@types/node':
         specifier: ^24.19.5
         version: 24.19.5
@@ -57,11 +57,11 @@ importers:
 
 packages:
 
-  '@antelopejs/dms-design@0.0.3':
-    resolution: {integrity: sha512-B24JBsVo71PeivQipLFJZJYch//SbzDtj6Spf6OFmmKytZ0Wco16Lu6Cyq3DW3uez4j+Qn1digcK53tLnjw5tQ==}
+  '@antelopejs/dms-design@0.0.5':
+    resolution: {integrity: sha512-aFg5PYIhQnCQo4Gj9Su1xfcVrImuOidRwWN3YPQWsCEtihEdHpwOWG6vqr0D+DLJT782FQL1k8XZdcDGR3HiYg==}
 
-  '@antelopejs/tooling-configs@0.11.10':
-    resolution: {integrity: sha512-eboAK21oIFJAFbB8cypbH2SHk6hCn2d8EtbUcQYvDD68JGxOWCGxxQI/kuWDDoQIWLfxnYA1E66EkY0t67g9gw==}
+  '@antelopejs/tooling-configs@0.11.13':
+    resolution: {integrity: sha512-K3cXPd2NyhfoLedID09LdS9OJ2OcmnuRrSY43M0hE9hZ6tEDKgl/lFcvBw3vTMVM94njK5Lgqa/vG4s2PW3qNQ==}
     engines: {node: '>=22.18.0'}
     hasBin: true
     peerDependencies:
@@ -821,8 +821,8 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@oxlint/plugins@1.97.0':
-    resolution: {integrity: sha512-8gNwgIg89/v9asupdwKOOapwDbDBDsLO9h9YYGCbg7oUe6UECENHST/4r92L5kwOOR+y853P2SI190gWru4K4g==}
+  '@oxlint/plugins@1.98.0':
+    resolution: {integrity: sha512-yOZ4Fq7szYty3KwAYADr66WhT27kwK41U26WgV08pWkp27WZFtdjuwJSzzgp5bTmSQe/q9DA1MU0W+j+KbXtZw==}
     engines: {node: ^12.22.0 || ^14.17.0 || >=16.0.0}
 
   '@phun-ky/typeof@2.0.3':
@@ -1138,8 +1138,8 @@ packages:
     resolution: {integrity: sha512-Ceh+7ox5qe7LJuLHoY0feh3pHuUDHAcRUeyL2VYghZwfpkNIy/+8Ocg0a3UuSoYzavmylwuLWQOf3hl0jjMMIw==}
     engines: {node: '>=8'}
 
-  brace-expansion@5.1.5:
-    resolution: {integrity: sha512-+yXzsV+RwvCAGqV8W0WILg2cuoFtwpbbgup8JMlffopXf4sr/IJIewUK3tzaoO7oapMGKT4OEBFOh6bvxIy3rA==}
+  brace-expansion@5.1.6:
+    resolution: {integrity: sha512-5lEFQ+l0ycwynRkc7f9Cny32Pe2tmBvE2G7qtlXR+bFo270j9N0v5pUDuJQDzbzFPwVjEEijs70FMeAnv4bsSw==}
     engines: {node: 20 || >=22}
 
   braces@3.0.3:
@@ -2111,14 +2111,14 @@ packages:
 
 snapshots:
 
-  '@antelopejs/dms-design@0.0.3':
+  '@antelopejs/dms-design@0.0.5':
     dependencies:
       postcss: 8.5.35
       zod: 4.6.7
 
-  '@antelopejs/tooling-configs@0.11.10(knip@6.56.2)(oxfmt@0.81.0)(oxlint@1.96.0(oxlint-tsgolint@7.1.2000))':
+  '@antelopejs/tooling-configs@0.11.13(knip@6.56.2)(oxfmt@0.81.0)(oxlint@1.96.0(oxlint-tsgolint@7.1.2000))':
     dependencies:
-      '@oxlint/plugins': 1.97.0
+      '@oxlint/plugins': 1.98.0
       dts-bundle-generator: 9.5.1
       minimatch: 10.2.6
       semver: 7.8.6
@@ -2625,7 +2625,7 @@ snapshots:
   '@oxlint/binding-win32-x64-msvc@1.96.0':
     optional: true
 
-  '@oxlint/plugins@1.97.0': {}
+  '@oxlint/plugins@1.98.0': {}
 
   '@phun-ky/typeof@2.0.3': {}
 
@@ -2802,7 +2802,7 @@ snapshots:
 
   binary-extensions@2.3.0: {}
 
-  brace-expansion@5.1.5:
+  brace-expansion@5.1.6:
     dependencies:
       balanced-match: 4.0.4
 
@@ -3269,7 +3269,7 @@ snapshots:
 
   minimatch@10.2.6:
     dependencies:
-      brace-expansion: 5.1.5
+      brace-expansion: 5.1.6
 
   minipass@3.3.6:
     dependencies:
