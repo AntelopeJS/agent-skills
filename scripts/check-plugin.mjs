@@ -37,11 +37,6 @@ const ARGS = String.raw`(?: [^"'\`$;&|<>()]+)?`;
 const SCRIPT_RULE_RE = new RegExp(
   String.raw`^node "\$\{(?:CLAUDE_SKILL_DIR\}/\.\./\.\.|CLAUDE_PLUGIN_ROOT\})/scripts/([\w-]+\.mjs)"${ARGS}$`,
 );
-const PROGRAM_RULE_RE = new RegExp(
-  String.raw`^([a-z][\w-]*) [a-z][\w-]*${ARGS}$`,
-);
-/** The programs whose subcommands a skill may pre-approve: the CLIs the skills drive, none of which runs arbitrary code. */
-const ALLOWED_PROGRAMS = new Set(["ajs"]);
 const LAUNCHER_RE =
   /(?:^|[\s`"'(])(npx|bunx|uvx|pnpm dlx|yarn dlx|pipx run|uv run)\s/m;
 const USAGE = `Usage: check-plugin [dir]
@@ -177,13 +172,15 @@ function readAllowedTools(text) {
 /**
  * @param {string} root
  * @param {string} rule
- * @returns {boolean} whether the rule names one command of the plugin or one subcommand of a CLI the skills drive
+ * @returns {boolean} whether the rule names one script of the plugin
  */
 function isExactRule(root, rule) {
   const command = rule.match(BASH_RULE_RE)?.[1] ?? "";
-  const script = command.match(SCRIPT_RULE_RE);
-  if (script) return existsSync(join(root, PLUGIN_DIR, "scripts", script[1]));
-  return ALLOWED_PROGRAMS.has(command.match(PROGRAM_RULE_RE)?.[1] ?? "");
+  const script = command.match(SCRIPT_RULE_RE)?.[1];
+  return (
+    script !== undefined &&
+    existsSync(join(root, PLUGIN_DIR, "scripts", script))
+  );
 }
 
 /**
@@ -200,7 +197,7 @@ function checkAllowedTools(root, path, text, failures) {
     );
   for (const rule of rules.filter((entry) => !isExactRule(root, entry)))
     failures.push(
-      `${path}: allowed-tools "${rule}" pre-approves more than one command; name a plugin script (Bash(node "\${CLAUDE_SKILL_DIR}/../../scripts/x.mjs" show *)) or a subcommand of ${[...ALLOWED_PROGRAMS].join(", ")} (Bash(ajs module init *)).`,
+      `${path}: allowed-tools "${rule}" pre-approves more than one command of the plugin; name a plugin script (Bash(node "\${CLAUDE_SKILL_DIR}/../../scripts/x.mjs" show *)).`,
     );
 }
 

@@ -3,9 +3,6 @@ name: new-module
 description: Scaffold a new AntelopeJS module and wire its interface dependencies. Use when the person wants to create a module with ajs module init.
 argument-hint: <path> [interfaces to import]
 allowed-tools:
-  - Bash(ajs module init *)
-  - Bash(ajs project modules add *)
-  - Bash(ajs project modules install)
   - 'Bash(node "${CLAUDE_SKILL_DIR}/../../scripts/resolve-interface.mjs" show *)'
   - 'Bash(node "${CLAUDE_PLUGIN_ROOT}/scripts/resolve-interface.mjs" show *)'
 ---

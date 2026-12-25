@@ -7,6 +7,7 @@ Releases of the `antelopejs` plugin for Claude Code and OpenAI Codex. The `@ante
 - The sync supports a `.claude/skills` or `.agents/skills` that is a link to another folder of the project at any depth: its entries resolve from the folder the link leads to. The project is the directory the sync runs in. A skills directory that leads anywhere else is left as it is; the sync says why in one line, syncs the other directory and exits 0.
 - Entry names are plain names: a skill whose name holds a separator, a colon or a control character, or starts with a dot, is skipped with a warning.
 - The interface resolver reads declarations and manifests from the folder of the package only, links followed. A path that leads elsewhere counts as missing.
+- The `new-module` skill no longer pre-approves the `ajs` commands: Claude Code asks before each of them.
 
 ## 0.20.0
 
