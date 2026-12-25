@@ -1,5 +1,6 @@
 import { readFileSync, readdirSync, existsSync } from "node:fs";
 import { join } from "node:path";
+import { insidePackage } from "../safe-read.mjs";
 import { isRecord, isText } from "../values.mjs";
 import {
   baseUrlOf,
@@ -36,7 +37,7 @@ function dtsForTarget(dir, target) {
   else if (isText(target)) rel = target;
   if (!rel) return null;
   const resolved = join(dir, rel);
-  return existsSync(resolved) ? resolved : null;
+  return insidePackage(dir, resolved) ? resolved : null;
 }
 
 /**
@@ -84,12 +85,13 @@ export function subpaths(entry) {
       dir,
       wildcardTypes.replace(/\/[^/]*\*[^/]*$/, "").replace(/^\.\//, ""),
     );
-    if (isDirectorySafe(distDir)) {
+    if (insidePackage(dir, distDir) && isDirectorySafe(distDir)) {
       for (const file of readdirSync(distDir)) {
         if (!file.endsWith(".d.ts")) continue;
         const name = file.slice(0, -".d.ts".length);
         if (name === "index" || name.includes(".test")) continue;
-        add(name, join(distDir, file));
+        const dts = join(distDir, file);
+        add(name, insidePackage(dir, dts) ? dts : null);
       }
     }
   }
@@ -129,7 +131,7 @@ export function wildcardPart(entry, sub) {
     if (!types) continue;
     const match = sub.slice(prefix.length, sub.length - suffix.length);
     const dts = join(entry.dir, types.replaceAll("*", match));
-    if (existsSync(dts))
+    if (insidePackage(entry.dir, dts))
       return { subpath: sub, import: `${nameOf(entry.pkg)}/${sub}`, dts };
   }
   return undefined;
@@ -158,7 +160,7 @@ export function dmsGroups(entry) {
   }
   if (keys.some((k) => k.startsWith("./interfaces/") && k.includes("*"))) {
     const dir = join(entry.dir, baseUrlOf(entry.pkg), "interfaces");
-    if (isDirectorySafe(dir)) {
+    if (insidePackage(entry.dir, dir) && isDirectorySafe(dir)) {
       for (const e of readdirSync(dir)) {
         if (isDirectorySafe(join(dir, e)) && !groups.has(e))
           groups.set(e, `interfaces/${e}`);
@@ -187,7 +189,7 @@ export function dmsGroupParts(entry, groupSub) {
    * @returns {void}
    */
   const walk = (dir, rel, depth) => {
-    if (!isDirectorySafe(dir)) return;
+    if (!insidePackage(entry.dir, dir) || !isDirectorySafe(dir)) return;
     for (const f of readdirSync(dir).sort()) {
       const full = join(dir, f);
       if (isDirectorySafe(full)) {
@@ -195,6 +197,7 @@ export function dmsGroupParts(entry, groupSub) {
         continue;
       }
       if (!f.endsWith(".d.ts") || f.includes(".test")) continue;
+      if (!insidePackage(entry.dir, full)) continue;
       const name = f.slice(0, -".d.ts".length);
       const relPart = name === "index" ? rel : rel ? `${rel}/${name}` : name;
       const subpath = relPart || ".";

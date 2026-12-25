@@ -1,6 +1,7 @@
-import { readFileSync, existsSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { readJsonFile } from "../json.mjs";
+import { insidePackage } from "../safe-read.mjs";
 import { isRecord, isText, textIfTruthy } from "../values.mjs";
 import {
   candidateFullNames,
@@ -368,7 +369,7 @@ export async function cmdImplementations(input) {
 
   if (local) {
     const manifest = join(local.dir, "manifest.json");
-    if (existsSync(manifest)) {
+    if (insidePackage(local.dir, manifest)) {
       const m = readJsonFile(manifest);
       return console.log(
         JSON.stringify((isRecord(m) ? m.modules : undefined) ?? m, null, 2),

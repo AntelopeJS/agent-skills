@@ -1,9 +1,11 @@
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
-import { chmodSync } from "node:fs";
+import { chmodSync, symlinkSync } from "node:fs";
 import { delimiter, join } from "node:path";
+import { execFileSync } from "node:child_process";
 
 import {
+  link,
   makeTempDir,
   removeDir,
   writeFile,
@@ -317,6 +319,168 @@ void test("an offline pinned host resolves the matching version the CLI cached",
 
     if (!isRecord(shown)) assert.fail("show printed no object");
     assert.equal(shown.version, "2.0.0");
+  } finally {
+    removeDir(root);
+  }
+});
+
+const PRIVATE_LINE = "export declare const outsideThePackage: string;\n";
+
+/**
+ * Prints one subpath of an installed `@acme/interface-far`, beside which the
+ * project holds `private.d.ts`, `notes/a.d.ts` and `interfaces/far/index.d.ts`.
+ * @param {string} spec
+ * @param {string} subpath
+ * @param {Record<string, unknown>} manifest
+ * @param {(pkg: string, root: string) => void} [prepare]
+ * @returns {string} The output of `contract`, or its error.
+ */
+function contractOfFar(spec, subpath, manifest, prepare) {
+  const root = makeTempDir();
+  try {
+    writeJson(join(root, "package.json"), {
+      name: "consumer",
+      dependencies: { "@acme/interface-far": "^1.0.0" },
+    });
+    for (const file of [
+      "private.d.ts",
+      "notes/a.d.ts",
+      "interfaces/far/index.d.ts",
+    ])
+      writeFile(join(root, file), PRIVATE_LINE);
+    const pkg = join(root, "node_modules", "@acme", "interface-far");
+    writeJson(join(pkg, "package.json"), {
+      name: "@acme/interface-far",
+      version: "1.0.0",
+      ...manifest,
+    });
+    writeFile(
+      join(pkg, "dist", "index.d.ts"),
+      "export declare const inside: string;\n",
+    );
+    prepare?.(pkg, root);
+    try {
+      return runScript(SCRIPT, root, ["contract", spec, subpath, ...OFFLINE]);
+    } catch (error) {
+      return String(isRecord(error) ? error.stderr : error);
+    }
+  } finally {
+    removeDir(root);
+  }
+}
+
+const FAR = "@acme/interface-far";
+const UP = "../../../";
+
+for (const [route, output] of Object.entries({
+  "an exports path": () =>
+    contractOfFar(FAR, "x", { exports: { "./x": `${UP}private.d.ts` } }),
+  "a typesVersions path": () =>
+    contractOfFar(FAR, "x", {
+      typesVersions: { "*": { x: [`${UP}private.d.ts`] } },
+    }),
+  "a listed wildcard folder": () =>
+    contractOfFar(FAR, "a", {
+      exports: { "./*": { types: `./${UP}notes/*.d.ts` } },
+    }),
+  "a wildcard file": () =>
+    contractOfFar(FAR, "notes/a", {
+      exports: { "./*": { types: `./${UP}*.d.ts` } },
+    }),
+  "a baseUrl": () =>
+    contractOfFar(`${FAR}/interfaces/far`, ".", {
+      antelopeJs: { baseUrl: UP },
+      exports: { "./interfaces/*": "./dist/*.js" },
+    }),
+  "a link in the package": () =>
+    contractOfFar(
+      FAR,
+      "x",
+      { exports: { "./x": "./dist/x.d.ts" } },
+      (pkg, root) => {
+        symlinkSync(join(root, "private.d.ts"), join(pkg, "dist", "x.d.ts"));
+      },
+    ),
+}))
+  void test(`contract prints no file outside the package that ${route} leads to`, () => {
+    const printed = output();
+
+    assert.doesNotMatch(printed, /outsideThePackage/);
+    assert.match(printed, /No subpath/);
+  });
+
+void test("contract follows a link to another file of the same package", () => {
+  assert.match(
+    contractOfFar(FAR, "x", { exports: { "./x": "./types/x.d.ts" } }, (pkg) => {
+      symlinkSync("dist", join(pkg, "types"));
+      symlinkSync("index.d.ts", join(pkg, "dist", "x.d.ts"));
+    }),
+    /export declare const inside/,
+  );
+});
+
+void test("contract reads a package that node_modules links to its store, and declarations at its root", () => {
+  const root = makeTempDir();
+  try {
+    writeJson(join(root, "app", "package.json"), {
+      name: "consumer",
+      dependencies: { "@acme/interface-far": "^1.0.0" },
+    });
+    const store = join(root, "store", "interface-far");
+    writeJson(join(store, "package.json"), {
+      name: FAR,
+      version: "1.0.0",
+      exports: { "./*": { types: "./*.d.ts" } },
+    });
+    writeFile(join(store, "x.d.ts"), "export declare const inside: string;\n");
+    link(store, join(root, "app", "node_modules", "@acme", "interface-far"));
+
+    assert.match(
+      runScript(SCRIPT, join(root, "app"), ["contract", FAR, "x", ...OFFLINE]),
+      /export declare const inside/,
+    );
+  } finally {
+    removeDir(root);
+  }
+});
+
+void test("a fetched archive whose package folder is a link is refused", () => {
+  const root = makeTempDir();
+  try {
+    const packed = join(root, "packed");
+    writeJson(join(root, "elsewhere", "package.json"), {
+      name: FAR,
+      version: "1.0.0",
+      exports: { ".": "./index.d.ts" },
+    });
+    writeFile(join(root, "elsewhere", "index.d.ts"), PRIVATE_LINE);
+    writeFile(join(packed, "README.md"), "");
+    symlinkSync(join(root, "elsewhere"), join(packed, "package"));
+    execFileSync("tar", ["-czf", join(root, "far.tgz"), "-C", packed, "."]);
+    writeJson(join(root, "app", "package.json"), { name: "consumer" });
+    const npm = join(root, "bin", "npm");
+    writeFile(
+      npm,
+      [
+        "#!/bin/sh",
+        'if [ "$1" = view ]; then',
+        '  echo \'{"versions":["1.0.0"],"dist-tags":{"latest":"1.0.0"}}\'',
+        "else",
+        `  cp '${join(root, "far.tgz")}' "$4" && echo '[{"filename":"far.tgz"}]'`,
+        "fi",
+      ].join("\n"),
+    );
+    chmodSync(npm, 0o755);
+
+    assert.throws(
+      () =>
+        runScript(SCRIPT, join(root, "app"), ["contract", FAR], {
+          ...process.env,
+          AJS_RESOLVER_CACHE: join(root, "cache"),
+          PATH: `${join(root, "bin")}${delimiter}${process.env.PATH}`,
+        }),
+      /extracted tarball has no package/,
+    );
   } finally {
     removeDir(root);
   }
