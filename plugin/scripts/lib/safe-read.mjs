@@ -1,4 +1,11 @@
-import { lstatSync, readFileSync, readdirSync, statSync } from "node:fs";
+import {
+  lstatSync,
+  readFileSync,
+  readdirSync,
+  realpathSync,
+  statSync,
+} from "node:fs";
+import { sep } from "node:path";
 
 import { isRecord } from "./values.mjs";
 
@@ -48,6 +55,22 @@ export function lstatSafe(path) {
 export function isDirectorySafe(path) {
   try {
     return statSync(path).isDirectory();
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Whether `path` exists inside the package at `dir` once every link is followed.
+ * @param {string} dir
+ * @param {string} path
+ * @returns {boolean}
+ */
+export function insidePackage(dir, path) {
+  try {
+    return `${realpathSync(path)}${sep}`.startsWith(
+      `${realpathSync(dir)}${sep}`,
+    );
   } catch {
     return false;
   }

@@ -1,14 +1,18 @@
 #!/usr/bin/env node
 import {
   existsSync,
-  mkdirSync,
   symlinkSync,
   unlinkSync,
-  writeFileSync,
   readlinkSync,
+  realpathSync,
 } from "node:fs";
-import { join, relative, resolve, dirname } from "node:path";
+import { join, relative, resolve } from "node:path";
 
+import {
+  enterProjectDirectory,
+  isPlainName,
+  replaceFile,
+} from "./lib/project-directory.mjs";
 import {
   fieldOf,
   isDirectorySafe,
@@ -24,7 +28,7 @@ import { candidatePackages } from "./lib/skill-packages.mjs";
  * @typedef {object} Target
  * @property {string} name
  * @property {string} label
- * @property {string} dir
+ * @property {string[]} parts The directory's path from the project.
  */
 
 /**
@@ -39,6 +43,7 @@ import { candidatePackages } from "./lib/skill-packages.mjs";
 /**
  * @typedef {object} SyncState
  * @property {Target} target
+ * @property {string} dir The real path of the target directory, which is the working directory.
  * @property {Map<string, SkillInfo>} desired
  * @property {Set<string>} managed
  * @property {string[]} removed
@@ -86,7 +91,7 @@ const QUIET = argv.has("--quiet");
 const JSON_OUT = argv.has("--json");
 const DRY_RUN = argv.has("--dry-run") || LIST;
 
-const cwd = process.cwd();
+const cwd = realpathSync(process.cwd());
 const MANIFEST_FILE = ".ajs-managed.json";
 const GITIGNORE_FILE = ".gitignore";
 const TARGET_FLAG = "--target";
@@ -100,12 +105,12 @@ const TARGETS = {
   claude: {
     name: "claude",
     label: ".claude/skills",
-    dir: join(cwd, ".claude", "skills"),
+    parts: [".claude", "skills"],
   },
   codex: {
     name: "codex",
     label: ".agents/skills",
-    dir: join(cwd, ".agents", "skills"),
+    parts: [".agents", "skills"],
   },
 };
 const CONFIG_VARIANTS = [
@@ -145,7 +150,8 @@ const STATUS = { linked: "linked", added: "added", skipped: "skipped" };
  * Only entries the script created are ever touched: each target directory
  * tracks them in its own `.ajs-managed.json`, and a generated `.gitignore` there
  * keeps them out of git. Managed entries whose package or skill disappeared are
- * pruned.
+ * pruned. A target directory may be a link to another folder of the project;
+ * the script leaves any other link alone, says why and still exits 0.
  *
  * Flags:
  *   --target claude|codex|all
@@ -167,6 +173,16 @@ function log(msg) {
  */
 function warn(msg) {
   if (!QUIET) process.stderr.write(`warning: ${msg}\n`);
+}
+
+/**
+ * Records why something was left alone, and prints it even with `--quiet`.
+ * @param {string} reason
+ * @param {string[]} warnings
+ */
+function refuse(reason, warnings) {
+  warnings.push(reason);
+  if (QUIET) process.stderr.write(`warning: ${reason}\n`);
 }
 
 /**
@@ -222,7 +238,8 @@ function discoverSkills(warnings) {
   /** @type {Clash[]} */
   const clashes = [];
   const sources = candidatePackages(cwd, (message) => warnings.push(message));
-  for (const source of sources) collectPackageSkills(source, skills, clashes);
+  for (const source of sources)
+    collectPackageSkills(source, { skills, clashes }, warnings);
   if (shipsNoDmsSkills(sources))
     warnings.push(`update ${DMS_PACKAGE} to get the DMS skills`);
   return { skills, clashes };
@@ -268,10 +285,10 @@ function skillName(skillDir, fallback) {
 
 /**
  * @param {import("./lib/skill-packages.mjs").OriginSkillPackage} source
- * @param {Map<string, SkillInfo>} skills
- * @param {Clash[]} clashes
+ * @param {Discovery} discovery
+ * @param {string[]} warnings
  */
-function collectPackageSkills(source, skills, clashes) {
+function collectPackageSkills(source, { skills, clashes }, warnings) {
   const { name: pkgName, version, skillDirs, origin } = source;
   const moduleShort = pkgName.slice(pkgName.lastIndexOf("/") + 1);
   for (const dir of skillDirs) {
@@ -280,6 +297,13 @@ function collectPackageSkills(source, skills, clashes) {
       if (!isDirectorySafe(skillDir) || !existsSync(join(skillDir, "SKILL.md")))
         continue;
       const entryName = entryNameOf(moduleShort, sub);
+      if (!isPlainName(entryName)) {
+        refuse(
+          `${JSON.stringify(entryName)}: not a plain entry name — skipped.`,
+          warnings,
+        );
+        continue;
+      }
       const existing = skills.get(entryName);
       if (existing && existing.package !== pkgName)
         clashes.push({
@@ -302,54 +326,54 @@ function collectPackageSkills(source, skills, clashes) {
 
 /**
  * @param {Target} target
+ * @param {string[]} warnings
  * @returns {string[]}
  */
-function loadManifest(target) {
-  const data = readJsonSafe(join(target.dir, MANIFEST_FILE));
-  const entries = fieldOf(data, "entries");
-  return Array.isArray(entries) ? entries.filter(isText) : [];
+function loadManifest(target, warnings) {
+  const entries = fieldOf(readJsonSafe(MANIFEST_FILE), "entries");
+  const names = Array.isArray(entries) ? entries.filter(isText) : [];
+  const plain = names.filter(isPlainName);
+  if (plain.length < names.length)
+    refuse(
+      `${target.label}/${MANIFEST_FILE}: ignored ${names.length - plain.length} entries that are not plain names.`,
+      warnings,
+    );
+  return plain;
 }
 
 /**
- * @param {Target} target
  * @param {Iterable<string>} entries
  */
-function saveManifest(target, entries) {
-  writeFileSync(
-    join(target.dir, MANIFEST_FILE),
+function saveManifest(entries) {
+  replaceFile(
+    MANIFEST_FILE,
     `${JSON.stringify({ entries: [...entries].sort(compareText) }, null, 2)}\n`,
   );
 }
 
 /**
- * @param {Target} target
  * @param {Iterable<string>} entries
  */
-function writeGitignore(target, entries) {
-  const path = join(target.dir, GITIGNORE_FILE);
+function writeGitignore(entries) {
   const lines = [
     "# Managed by the antelopejs agent skills sync — do not edit.",
     GITIGNORE_FILE,
     MANIFEST_FILE,
     ...[...entries].sort(compareText),
   ];
-  const content = `${lines.join("\n")}\n`;
-  if (readTextSafe(path) === content) return;
-  writeFileSync(path, content);
+  replaceFile(GITIGNORE_FILE, `${lines.join("\n")}\n`);
 }
 
 /**
- * @param {string} linkPath
+ * @param {string} name
+ * @param {string} dir The real path of the directory holding `name`.
  * @param {string} target
  * @returns {boolean}
  */
-function symlinkPointsTo(linkPath, target) {
-  const st = lstatSafe(linkPath);
-  if (!st?.isSymbolicLink()) return false;
+function symlinkPointsTo(name, dir, target) {
+  if (!lstatSafe(name)?.isSymbolicLink()) return false;
   try {
-    return (
-      resolve(dirname(linkPath), readlinkSync(linkPath)) === resolve(target)
-    );
+    return resolve(dir, readlinkSync(name)) === resolve(target);
   } catch {
     return false;
   }
@@ -361,11 +385,10 @@ function symlinkPointsTo(linkPath, target) {
  * @param {SyncState} state
  */
 function pruneManaged(state) {
-  const { target, desired, managed, removed, warnings } = state;
+  const { desired, managed, removed, warnings } = state;
   for (const name of managed) {
-    const linkPath = join(target.dir, name);
     const wanted = desired.has(name);
-    const st = lstatSafe(linkPath);
+    const st = lstatSafe(name);
     if (wanted && st?.isSymbolicLink()) continue;
     if (st && !st.isSymbolicLink()) {
       if (!wanted)
@@ -376,7 +399,7 @@ function pruneManaged(state) {
       continue;
     }
     if (wanted) continue;
-    if (st && !DRY_RUN) unlinkSync(linkPath);
+    if (st && !DRY_RUN) unlinkSync(name);
     if (st) removed.push(name);
     managed.delete(name);
   }
@@ -389,9 +412,8 @@ function pruneManaged(state) {
  * @returns {string}
  */
 function linkSkill(name, skillDir, state) {
-  const { target } = state;
-  const linkPath = join(target.dir, name);
-  const st = lstatSafe(linkPath);
+  const { target, dir } = state;
+  const st = lstatSafe(name);
   if (st && !state.managed.has(name)) {
     state.warnings.push(
       `${name}: already exists in ${target.label} and is not managed — skipped.`,
@@ -399,28 +421,66 @@ function linkSkill(name, skillDir, state) {
     return STATUS.skipped;
   }
   state.managed.add(name);
-  if (symlinkPointsTo(linkPath, skillDir)) return STATUS.linked;
+  if (symlinkPointsTo(name, dir, skillDir)) return STATUS.linked;
   if (!DRY_RUN) {
-    mkdirSync(target.dir, { recursive: true });
-    if (st) unlinkSync(linkPath);
-    symlinkSync(relative(target.dir, skillDir), linkPath);
+    if (st) unlinkSync(name);
+    symlinkSync(relative(dir, skillDir), name);
   }
   return STATUS.added;
 }
 
 /**
- * @param {Target} target
  * @param {Set<string>} managed
  */
-function persist(target, managed) {
-  if (
-    DRY_RUN ||
-    (managed.size === 0 && !existsSync(join(target.dir, MANIFEST_FILE)))
-  )
-    return;
-  mkdirSync(target.dir, { recursive: true });
-  saveManifest(target, managed);
-  writeGitignore(target, managed);
+function persist(managed) {
+  if (DRY_RUN || (managed.size === 0 && !existsSync(MANIFEST_FILE))) return;
+  saveManifest(managed);
+  writeGitignore(managed);
+}
+
+/**
+ * @param {Target} target
+ * @param {Map<string, string>} statuses
+ * @param {string[]} removed
+ * @returns {TargetResult}
+ */
+function targetResult(target, statuses, removed) {
+  /** @param {string} status */
+  const named = (status) =>
+    [...statuses].filter(([, s]) => s === status).map(([name]) => name);
+  return {
+    target: target.name,
+    dir: target.label,
+    added: named(STATUS.added),
+    removed,
+    kept: named(STATUS.linked),
+    statuses,
+  };
+}
+
+/**
+ * Enters the target directory. Its own files must be regular ones.
+ * @param {Target} target
+ * @param {boolean} create
+ * @returns {{ dir: string | null, refusal: string | null }}
+ */
+function enterTarget(target, create) {
+  const { dir, refused } = enterProjectDirectory(cwd, target.parts, create);
+  if (refused !== null)
+    return {
+      dir: null,
+      refusal: `${refused} must lead to a folder inside the project and outside .git`,
+    };
+  if (dir === null) return { dir, refusal: null };
+  const irregular = [MANIFEST_FILE, GITIGNORE_FILE].find(
+    (name) => lstatSafe(name)?.isFile() === false,
+  );
+  return irregular === undefined
+    ? { dir, refusal: null }
+    : {
+        dir: null,
+        refusal: `${target.label}/${irregular} is not a regular file`,
+      };
 }
 
 /**
@@ -430,11 +490,23 @@ function persist(target, managed) {
  * @returns {TargetResult}
  */
 function syncTarget(target, desired, warnings) {
+  const { dir, refusal } = enterTarget(target, !DRY_RUN && desired.size > 0);
+  if (refusal !== null)
+    refuse(`${target.label}: not synced, ${refusal}.`, warnings);
+  if (dir === null) {
+    const status = refusal === null ? STATUS.added : STATUS.skipped;
+    return targetResult(
+      target,
+      new Map([...desired.keys()].map((name) => [name, status])),
+      [],
+    );
+  }
   /** @type {SyncState} */
   const state = {
     target,
+    dir,
     desired,
-    managed: new Set(loadManifest(target)),
+    managed: new Set(loadManifest(target, warnings)),
     removed: [],
     warnings,
   };
@@ -445,18 +517,8 @@ function syncTarget(target, desired, warnings) {
       linkSkill(name, info.target, state),
     ]),
   );
-  persist(target, state.managed);
-  /** @param {string} status */
-  const named = (status) =>
-    [...statuses].filter(([, s]) => s === status).map(([name]) => name);
-  return {
-    target: target.name,
-    dir: target.label,
-    added: named(STATUS.added),
-    removed: state.removed,
-    kept: named(STATUS.linked),
-    statuses,
-  };
+  persist(state.managed);
+  return targetResult(target, statuses, state.removed);
 }
 
 /**

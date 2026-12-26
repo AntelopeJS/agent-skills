@@ -2,6 +2,7 @@ import { existsSync, mkdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { execFileSync } from "node:child_process";
 import { parseJson } from "../json.mjs";
+import { insidePackage } from "../safe-read.mjs";
 import { isRecord, isText } from "../values.mjs";
 import {
   CACHE_ROOT,
@@ -118,7 +119,7 @@ export function fetchToCache(fullName, version) {
   const safe = fullName.replace(/^@/, "").replace(/\//g, "__");
   const dest = join(CACHE_ROOT, safe, version);
   const pkgDir = join(dest, "package");
-  if (existsSync(join(pkgDir, "package.json"))) return pkgDir;
+  if (insidePackage(dest, join(pkgDir, "package.json"))) return pkgDir;
 
   mkdirSync(dest, { recursive: true });
   const packed = npm([
@@ -143,7 +144,7 @@ export function fetchToCache(fullName, version) {
   try {
     rmSync(join(dest, filename));
   } catch {}
-  if (!existsSync(join(pkgDir, "package.json"))) {
+  if (!insidePackage(dest, join(pkgDir, "package.json"))) {
     throw new Error(
       `extracted tarball has no package/package.json at ${pkgDir}`,
     );

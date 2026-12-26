@@ -6,6 +6,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { pathToFileURL } from "node:url";
 
 import {
+  link,
   makeTempDir,
   removeDir,
   writeAntelopeConfig,
@@ -131,6 +132,23 @@ void test("agent-skills sync outside an AntelopeJS project warns, exits 0 and wr
   assert.equal(existsSync(join(dir, ".claude")), false);
   assert.equal(existsSync(join(dir, ".agents")), false);
   removeDir(dir);
+});
+
+void test("agent-skills sync leaves a skills directory linked out of the project alone, warns once and syncs the other target (a packed copy without the check fails)", () => {
+  const project = makeSkillProject();
+  const outside = makeTempDir();
+  link(outside, join(project, ".agents", "skills"));
+
+  const result = runBin(["sync"], project);
+
+  assert.equal(result.status, 0);
+  assert.match(result.stderr, /^warning: [^\n]*inside the project[^\n]*\n$/);
+  assert.deepEqual(listDir(outside), []);
+  assert.ok(
+    existsSync(join(project, ".claude", "skills", "shipper-shipped-skill")),
+  );
+  removeDir(project);
+  removeDir(outside);
 });
 
 void test("agent-skills sync warns and still exits 0 when the sync throws (a bin that propagates the child's failure fails an install)", () => {

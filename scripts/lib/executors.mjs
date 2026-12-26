@@ -11,6 +11,7 @@ import {
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 
+import { codexEnv, codexInvocation } from "./codex.mjs";
 import {
   answerFile,
   errorFile,
@@ -60,13 +61,6 @@ import { isRecord, isText } from "../../plugin/scripts/lib/values.mjs";
  * @typedef {object} Invocation
  * @property {string[]} args
  * @property {string} input
- */
-
-/**
- * The files `codex exec` writes its reply to and reads its schema from.
- * @typedef {object} CodexFiles
- * @property {string} out
- * @property {string} schema
  */
 
 /**
@@ -157,6 +151,8 @@ export const SANITIZATION = {
     "CODEX_HOME is a temporary directory holding only a link to auth.json and an empty config.toml (no AGENTS.md, skills, memories or plugins)",
     "--ignore-user-config and --ignore-rules",
     "--ephemeral and a read-only sandbox",
+    "no shell, image viewer, subagents or web search",
+    "only PATH, HOME, locale, temporary directory, certificate and proxy variables in the environment",
     "the CLI's own default GPT model and effort",
   ],
 };
@@ -290,49 +286,6 @@ export function claudeInvocation(entry, request, systemFile) {
 }
 
 /**
- * The prompt `codex exec` gets: Codex has no system prompt option.
- * @param {ModelRequest} request
- * @returns {string}
- */
-export function codexPrompt(request) {
-  return [
-    `<instructions>\n${request.system.trim()}\n</instructions>`,
-    `<request>\n${request.user}\n</request>`,
-    "Reply with the final answer as plain text only. Do not run commands or read files.",
-  ].join("\n\n");
-}
-
-/**
- * The `codex exec` call for one request, as a command line and its stdin.
- * @param {MatrixEntry} entry
- * @param {ModelRequest} request
- * @param {CodexFiles} files
- * @returns {Invocation}
- */
-export function codexInvocation(entry, request, files) {
-  return {
-    args: [
-      "exec",
-      "--ignore-user-config",
-      "--ignore-rules",
-      "--ephemeral",
-      "--skip-git-repo-check",
-      "--sandbox",
-      "read-only",
-      "--output-last-message",
-      files.out,
-      ...(entry.model ? ["--model", entry.model] : []),
-      ...(entry.effort
-        ? ["--config", `model_reasoning_effort="${entry.effort}"`]
-        : []),
-      ...(request.schema ? ["--output-schema", files.schema] : []),
-      "-",
-    ],
-    input: codexPrompt(request),
-  };
-}
-
-/**
  * @param {string} stdout
  * @returns {ExecutorReply}
  */
@@ -389,7 +342,7 @@ async function runCodex(context, entry, request, scratch) {
     command: context.bins.codex,
     args,
     input,
-    env: { ...process.env, CODEX_HOME: context.codexHome },
+    env: codexEnv(process.env, context.codexHome),
     cwd: scratch,
     timeoutMs: context.timeoutMs,
   });

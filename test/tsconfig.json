@@ -15,6 +15,7 @@
     "check-plugin-version.test.mjs",
     "packages.test.mjs",
     "skill-discovery.test.mjs",
+    "sync-skills-links.test.mjs",
     "sync-skills-packages.test.mjs"
   ]
 }

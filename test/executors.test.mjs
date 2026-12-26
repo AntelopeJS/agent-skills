@@ -2,10 +2,9 @@ import { test, beforeEach, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { join } from "node:path";
 
+import { codexInvocation, codexPrompt } from "../scripts/lib/codex.mjs";
 import {
   claudeInvocation,
-  codexInvocation,
-  codexPrompt,
   execRun,
   readExecutorRecords,
   spawnRun,
@@ -72,6 +71,23 @@ void test("codex ignores the user config and rules, keeps the CLI's default mode
   assert.match(input, /<instructions>\nSystem text\n<\/instructions>/);
   assert.equal(pinned.args[pinned.args.indexOf("--model") + 1], "gpt-6.1-sol");
   assert.equal(pinned.args.includes("--output-schema"), false);
+});
+
+void test("codex gets no tool that runs a command, opens a file, starts an agent or searches the web", () => {
+  const { args } = codexInvocation(CODEX, REQUEST, {
+    out: "/tmp/o.txt",
+    schema: "/tmp/s.json",
+  });
+
+  const pairs = args.map((flag, index) => `${flag} ${args[index + 1]}`);
+  for (const pair of [
+    "--disable shell_tool",
+    "--disable unified_exec",
+    "--disable view_image",
+    "--config agents.enabled=false",
+    '--config web_search="disabled"',
+  ])
+    assert.ok(pairs.includes(pair), pair);
 });
 
 /** @typedef {import("../scripts/lib/executors.mjs").SpawnCall} SpawnCall */
@@ -193,12 +209,16 @@ void test("claude's error result is a failure, not an answer", async () => {
   assert.match(failed[0].error, /rate limited/);
 });
 
-void test("the codex call gets a home with only the auth link and reads the reply file back", async () => {
+void test("the codex call gets a home with only the auth link, none of the caller's own variables, and reads the reply file back", async (t) => {
   prepared();
+  process.env.EXAMPLE_TOKEN = "made-up";
+  t.after(() => delete process.env.EXAMPLE_TOKEN);
   /** @type {(string | undefined)[]} */
   const homes = [];
   /** @type {SpawnRunner} */
   const run = async (call) => {
+    assert.equal(call.env.EXAMPLE_TOKEN, undefined);
+    assert.equal(call.env.PATH, process.env.PATH);
     homes.push(call.env.CODEX_HOME);
     const out = call.args[call.args.indexOf("--output-last-message") + 1];
     writeFile(out, '{"skills":[]}');

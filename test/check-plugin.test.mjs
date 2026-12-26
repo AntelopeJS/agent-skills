@@ -168,6 +168,8 @@ for (const rule of [
   "Bash(node * *)",
   "Bash(sh -c *)",
   "Bash(pnpm add *)",
+  "Bash(ajs module init *)",
+  "Bash(ajs project modules install)",
   'Bash(node "${CLAUDE_SKILL_DIR}/../../scripts/../../x.mjs" *)',
   'Bash(node "${CLAUDE_PLUGIN_ROOT}/scripts/missing.mjs" *)',
   'Bash(node "${CLAUDE_PLUGIN_ROOT}/scripts/sync-skills.mjs"; rm -rf *)',
@@ -225,12 +227,10 @@ for (const [name, key] of Object.entries({
   });
 }
 
-void test("passes allowed-tools that name a plugin script by either path or a program's subcommand", () => {
+void test("passes allowed-tools that name a plugin script by either path", () => {
   writeSkill("new-module", "Scaffold.", {
     allowedTools: [
       "",
-      "  - Bash(ajs module init *)",
-      "  - Bash(ajs project modules install)",
       `  - 'Bash(node "\${CLAUDE_SKILL_DIR}/../../scripts/sync-skills.mjs" --list *)'`,
       `  - 'Bash(node "\${CLAUDE_PLUGIN_ROOT}/scripts/sync-skills.mjs" --list *)'`,
     ].join("\n"),
