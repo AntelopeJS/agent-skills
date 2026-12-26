@@ -1,6 +1,15 @@
 # Changelog
 
 
+## v0.13.1
+
+[compare changes](https://github.com/AntelopeJS/agent-skills/compare/agent-skills-v0.13.0...agent-skills-v0.13.1)
+
+### 🏡 Chore
+
+- **deps:** Update dependency @types/node to ^24.19.5 ([#203](https://github.com/AntelopeJS/agent-skills/pull/203))
+- **deps:** Update dependency @antelopejs/tooling-configs to ~0.12.0 ([#207](https://github.com/AntelopeJS/agent-skills/pull/207))
+
 ## v0.13.0
 
 [compare changes](https://github.com/AntelopeJS/agent-skills/compare/agent-skills-v0.12.0...agent-skills-v0.13.0)
