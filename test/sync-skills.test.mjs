@@ -520,3 +520,57 @@ void test("links the highest cached version of a module (a sync that takes the f
 
   assert.equal(byName(sync(root))["mod-a"].version, "1.3.0");
 });
+
+/** @type {[string, string | null, string[] | undefined, string[]][]} */
+const WORKSPACE_FORMS = [
+  [
+    "an unindented list",
+    "packages:\n- packages/*\n",
+    undefined,
+    ["one-a", "two-a"],
+  ],
+  [
+    "a comment at the start of a line",
+    "packages:\n# all\n  - packages/*\n",
+    undefined,
+    ["one-a", "two-a"],
+  ],
+  [
+    "a comment after the key",
+    "packages: # all\n  - packages/*\n",
+    undefined,
+    ["one-a", "two-a"],
+  ],
+  [
+    "a list between brackets",
+    "packages: [\"packages/one\", 'top']\n",
+    undefined,
+    ["one-a", "top-a"],
+  ],
+  [
+    "an excluded folder",
+    "packages:\n  - packages/*\n  - '!packages/two'\n",
+    undefined,
+    ["one-a"],
+  ],
+  [
+    "an exclusion at any depth",
+    "packages:\n  - packages/**\n  - '!**/two/**'\n",
+    undefined,
+    ["one-a"],
+  ],
+  ["a bare *", null, ["*"], ["top-a"]],
+  ["a partial name", null, ["packages/o*"], ["one-a"]],
+];
+
+for (const [form, yaml, workspaces, expected] of WORKSPACE_FORMS)
+  void test(`reads workspace packages declared with ${form} (a reader of indented dir/* lines only fails)`, () => {
+    writeAntelopeConfig(root);
+    writeJson(join(root, "package.json"), { name: "app", workspaces });
+    if (yaml !== null) writeFile(join(root, "pnpm-workspace.yaml"), yaml);
+    writeSkillPackage(join(root, "packages", "one"), "one", ["one-a"]);
+    writeSkillPackage(join(root, "packages", "two"), "two", ["two-a"]);
+    writeSkillPackage(join(root, "top"), "top", ["top-a"]);
+
+    assert.deepEqual(Object.keys(byName(sync(root))).sort(), expected);
+  });
