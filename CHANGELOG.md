@@ -2,6 +2,20 @@
 
 Releases of the `antelopejs` plugin for Claude Code and OpenAI Codex. The `@antelopejs/agent-skills` npm package has its own releases, tagged `agent-skills-v<version>`.
 
+## 0.20.2
+
+- The interface resolver reads a package's `exports` the way Node does. `show core` listed `@antelopejs/interface-core/listener`, which cannot be imported, and left out `interface-core/errors`; it now lists every wildcard under its own path, leaves out excluded subpaths and reads every form of `exports`.
+- `show` names `export import` aliases, type exports and export lists over several lines. `show api` listed one name before.
+- `list` shows every interface package on npm. It stopped at 20.
+- `show` reads an embedded interface that is one file, and fails on an interface the host does not have.
+- A package whose download was interrupted is fetched again, an unknown command always exits 1, and `contract` piped to `head` prints no stack trace.
+- The sync and the resolver use the highest version of a module in `.antelope/cache`, a release before its prereleases. The sync took the first folder by name.
+- Syncs can overlap, as the hook makes them: none fails on a link another one made, and none loses track of an entry.
+- The sync reads a `pnpm-workspace.yaml` list that is unindented, commented or between brackets, applies `!` exclusions, and supports `*` anywhere in a path.
+- A `.claude` or `.agents` that is a file no longer stops the sync of the other one.
+- `verify` no longer reports types of Node's built-ins, missing packages outside `@antelopejs`, names of an `export *` cycle or exports that follow a `"/*"` string. It checks the whole of an answer that shows a diff, and reads nested code fences.
+- `evals score` takes `--models`. `exec` and `score` refuse a model or a case the run does not hold: a typo in `score --only` printed PASS. `lift` pairs models by name, and `--only` compares the corpus means over the same cases.
+
 ## 0.20.1
 
 - The sync supports a `.claude/skills` or `.agents/skills` that is a link to another folder of the project at any depth: its entries resolve from the folder the link leads to. The project is the directory the sync runs in. A skills directory that leads anywhere else is left as it is; the sync says why in one line, syncs the other directory and exits 0.
