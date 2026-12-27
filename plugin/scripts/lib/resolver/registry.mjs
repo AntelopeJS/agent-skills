@@ -1,4 +1,10 @@
-import { existsSync, mkdirSync, rmSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  renameSync,
+  rmSync,
+} from "node:fs";
 import { join } from "node:path";
 import { execFileSync } from "node:child_process";
 import { parseJson } from "../json.mjs";
@@ -110,7 +116,7 @@ export function resolveRemoteVersion(fullName, wanted) {
 /**
  * Download `<pkg>@<version>` and extract it under the cache. Returns the extracted
  * `package/` dir (a drop-in for a local package dir). Cached across runs. The
- * tarball stays in the cache when it cannot be removed.
+ * extraction happens beside the cached copy, which only a whole one becomes.
  * @param {string} fullName
  * @param {string} version
  * @returns {string}
@@ -122,32 +128,33 @@ export function fetchToCache(fullName, version) {
   if (insidePackage(dest, join(pkgDir, "package.json"))) return pkgDir;
 
   mkdirSync(dest, { recursive: true });
-  const packed = npm([
-    "pack",
-    `${fullName}@${version}`,
-    "--pack-destination",
-    dest,
-  ]);
-  const filename = Array.isArray(packed)
-    ? isRecord(packed[0])
-      ? packed[0].filename
-      : undefined
-    : isRecord(packed)
-      ? packed.filename
-      : undefined;
-  if (!isText(filename) || !filename)
-    throw new Error(`npm pack gave no filename for ${fullName}@${version}`);
-
-  execFileSync("tar", ["-xzf", join(dest, filename), "-C", dest], {
-    stdio: "ignore",
-  });
+  const work = mkdtempSync(join(dest, ".fetch-"));
   try {
-    rmSync(join(dest, filename));
-  } catch {}
-  if (!insidePackage(dest, join(pkgDir, "package.json"))) {
-    throw new Error(
-      `extracted tarball has no package/package.json at ${pkgDir}`,
-    );
+    const packed = npm([
+      "pack",
+      `${fullName}@${version}`,
+      "--pack-destination",
+      work,
+    ]);
+    /** @type {unknown} */
+    const file = Array.isArray(packed) ? packed[0] : packed;
+    const filename = isRecord(file) ? file.filename : undefined;
+    if (!isText(filename) || !filename)
+      throw new Error(`npm pack gave no filename for ${fullName}@${version}`);
+    execFileSync("tar", ["-xzf", join(work, filename), "-C", work], {
+      stdio: "ignore",
+    });
+    if (!insidePackage(work, join(work, "package", "package.json")))
+      throw new Error("extracted tarball has no package/package.json");
+    if (!insidePackage(dest, join(pkgDir, "package.json")))
+      rmSync(pkgDir, { recursive: true, force: true });
+    try {
+      renameSync(join(work, "package"), pkgDir);
+    } catch (error) {
+      if (!insidePackage(dest, join(pkgDir, "package.json"))) throw error;
+    }
+  } finally {
+    rmSync(work, { recursive: true, force: true });
   }
   return pkgDir;
 }

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { chmodSync } from "node:fs";
+import { chmodSync, rmSync } from "node:fs";
 import { delimiter, join } from "node:path";
 
 import {
@@ -217,4 +217,56 @@ void test("an inherited object name is an unknown command (a plain property look
     () => runWithPackage({}, {}, ["constructor", NAME]),
     /unknown command 'constructor'/,
   );
+});
+
+void test("a package whose extraction was interrupted is fetched again (an extraction in place leaves a partial copy that is reused, and fails)", () => {
+  const root = makeTempDir();
+  try {
+    const source = join(root, "source", "package");
+    writeJson(join(source, "package.json"), {
+      name: NAME,
+      version: "1.0.0",
+      exports: { ".": { types: "./dist/index.d.ts" } },
+    });
+    writeFile(join(source, "dist", "index.d.ts"), LINE);
+    const npm = join(root, "bin", "npm");
+    writeFile(
+      npm,
+      [
+        "#!/bin/sh",
+        'if [ "$1" = view ]; then',
+        '  echo \'{"versions":["1.0.0"],"dist-tags":{"latest":"1.0.0"}}\'',
+        "else",
+        `  tar -czf "$4/shop.tgz" -C '${join(root, "source")}' package && echo '[{"filename":"shop.tgz"}]'`,
+        "fi",
+      ].join("\n"),
+    );
+    chmodSync(npm, 0o755);
+    const tar = join(root, "broken", "tar");
+    writeFile(
+      tar,
+      [
+        "#!/bin/sh",
+        `if [ "$1" = -czf ]; then touch "$2"; exit 0; fi`,
+        `mkdir "$4/package" && cp '${join(source, "package.json")}' "$4/package"; exit 1`,
+      ].join("\n"),
+    );
+    chmodSync(tar, 0o755);
+    writeJson(join(root, "app", "package.json"), { name: "consumer" });
+    const contract = () =>
+      runScript(SCRIPT, join(root, "app"), ["contract", NAME], {
+        ...process.env,
+        AJS_RESOLVER_CACHE: join(root, "cache"),
+        PATH: [join(root, "broken"), join(root, "bin"), process.env.PATH].join(
+          delimiter,
+        ),
+      });
+
+    assert.throws(contract, /could not resolve/);
+    rmSync(tar);
+
+    assert.match(contract(), /export declare const a/);
+  } finally {
+    removeDir(root);
+  }
 });
