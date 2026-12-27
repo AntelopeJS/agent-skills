@@ -1,7 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { once } from "node:events";
 import { chmodSync, rmSync } from "node:fs";
 import { delimiter, join } from "node:path";
+import { fileURLToPath } from "node:url";
 
 import {
   makeTempDir,
@@ -309,4 +312,40 @@ void test("list leaves out a host interface that exports maps to null (a listing
 
   assert.match(output, /interfaces\/open/);
   assert.doesNotMatch(output, /interfaces\/hidden/);
+});
+
+void test("contract piped to a reader that stops early prints no stack trace (an unhandled EPIPE fails)", async () => {
+  const root = makeTempDir();
+  try {
+    writeJson(join(root, "package.json"), {
+      name: "consumer",
+      dependencies: { [NAME]: "^1.0.0" },
+    });
+    const dir = join(root, "node_modules", NAME);
+    writeJson(join(dir, "package.json"), {
+      name: NAME,
+      version: "1.0.0",
+      types: "./index.d.ts",
+    });
+    writeFile(join(dir, "index.d.ts"), LINE);
+    const child = spawn(
+      process.execPath,
+      [
+        fileURLToPath(new URL(`../plugin/scripts/${SCRIPT}`, import.meta.url)),
+        "contract",
+        NAME,
+        "--offline",
+      ],
+      { cwd: root, stdio: ["ignore", "pipe", "pipe"] },
+    );
+    let stderr = "";
+    child.stderr.on("data", (chunk) => (stderr += String(chunk)));
+    child.stdout.destroy();
+
+    await once(child, "close");
+
+    assert.equal(stderr, "");
+  } finally {
+    removeDir(root);
+  }
 });

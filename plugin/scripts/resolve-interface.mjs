@@ -7,6 +7,11 @@ import {
   cmdVersions,
 } from "./lib/resolver/commands.mjs";
 import { fail, flags } from "./lib/resolver/support.mjs";
+import { fieldOf } from "./lib/safe-read.mjs";
+
+process.stdout.on("error", (error) => {
+  if (fieldOf(error, "code") !== "EPIPE") throw error;
+});
 
 const argv = process.argv.slice(2);
 const cmd = argv[0];
