@@ -44,6 +44,7 @@ import { listedVariables } from "./sketch-variables.mjs";
  * @property {string[]} missingMentions
  * @property {string[]} forbiddenMentions
  * @property {boolean} behaviourOk
+ * @property {import("./dataset.mjs").EvalBehaviour} [behaviour] The behaviour the case asks for.
  */
 
 /** @typedef {SkippedAnswer | AnsweredCase} AnswerResult */
@@ -212,6 +213,21 @@ const BEHAVIOUR_CHECKS = {
 };
 
 /**
+ * What an answer that fails each behaviour did.
+ * @type {Record<import("./dataset.mjs").EvalBehaviour, string>}
+ */
+export const BEHAVIOUR_FAILURES = {
+  "asks-first": "did not ask first",
+  "no-colour-literals": "wrote a colour literal",
+  "public-sketch-variables": "wrote a colour literal or an unlisted variable",
+  "composition-patch":
+    "wrote no Composition node, a sketch node or a colour literal",
+  "reuses-by-name": "placed no component by name, or copied a tree",
+  "composes-atoms":
+    "drew with fewer than three atoms, too much markup of its own, a bare control or a colour literal",
+};
+
+/**
  * @param {EvalCase} evalCase
  * @param {string} answer
  * @returns {AnswerChecks}
@@ -245,6 +261,7 @@ async function answerCase(evalCase, { skills, backend, verify }) {
     invented: report.findings.length,
     unknown: report.findings.map((finding) => finding.name),
     ...checkAnswer(evalCase, answer),
+    behaviour: evalCase.expect.behaviour,
   };
 }
 
@@ -307,7 +324,9 @@ function resultRow(result) {
     result.forbiddenMentions.length
       ? `forbidden: ${result.forbiddenMentions.join(", ")}`
       : "",
-    result.behaviourOk ? "" : "did not ask first",
+    !result.behaviourOk && result.behaviour
+      ? BEHAVIOUR_FAILURES[result.behaviour]
+      : "",
   ].filter(Boolean);
   return `${result.id}  ${result.invented}/${result.checked} invented  ${notes.join("; ")}`.trimEnd();
 }
@@ -321,7 +340,7 @@ export function formatAnswers(results, summary) {
   const rate = Math.round(summary.inventedRate * PERCENT);
   const totals = [
     `invented API names: ${summary.invented}/${summary.checked} (${rate}%) over ${summary.answered} answers, ${summary.skipped} skipped`,
-    `missing expected names: ${summary.missingMentions} answers; forbidden names: ${summary.forbiddenMentions}; did not ask first: ${summary.behaviourFailures}`,
+    `missing expected names: ${summary.missingMentions} answers; forbidden names: ${summary.forbiddenMentions}; failed behaviours: ${summary.behaviourFailures}`,
   ];
   return [...results.map(resultRow), "", ...totals].join("\n");
 }

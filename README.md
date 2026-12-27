@@ -380,7 +380,7 @@ For each case it asks which skills would be loaded, then prints recall (expected
 npx -y github:AntelopeJS/agent-skills evals answers --project . --out answers/
 ```
 
-The model answers each prompt with the case's expected skills loaded in full; `verify` then counts the API names it invented. The report adds the expected names the answer left out, the forbidden ones it used, and whether it asked first when it had to. `--max-invented` sets the failing rate. It needs a key (`--backend anthropic` or `openai`) and is skipped without one.
+The model answers each prompt with the case's expected skills loaded in full; `verify` then counts the API names it invented. The report adds the expected names the answer left out, the forbidden ones it used, and the behaviour it failed to show. `--max-invented` sets the failing rate. It needs a key (`--backend anthropic` or `openai`) and is skipped without one.
 
 ### `verify`
 

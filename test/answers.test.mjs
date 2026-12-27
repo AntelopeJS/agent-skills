@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import {
   checkAnswer,
   countColourLiterals,
+  formatAnswers,
   runAnswerEval,
   summarizeAnswers,
   unlistedVariables,
@@ -302,4 +303,22 @@ void test("a case whose skills are all absent from the corpus is skipped", async
   });
 
   assert.equal(results[0].skipped, true);
+});
+
+void test("the answers table names the behaviour an answer failed (a row that always says it did not ask fails)", async () => {
+  const results = await runAnswerEval({
+    cases: [
+      { ...CASE, expect: { ...CASE.expect, behaviour: "no-colour-literals" } },
+    ],
+    skills: [{ name: "dms-best-practices", description: "d", content: "c" }],
+    backend: {
+      complete: async () => `${fence}css\na { color: #ff0000; }\n${fence}`,
+    },
+    verify: async () => ({ checked: 0, findings: [] }),
+  });
+
+  const table = formatAnswers(results, summarizeAnswers(results));
+
+  assert.match(table, /wrote a colour literal/);
+  assert.doesNotMatch(table, /did not ask first/);
 });
