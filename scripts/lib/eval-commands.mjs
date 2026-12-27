@@ -69,6 +69,35 @@ function modelList(value) {
 }
 
 /**
+ * The ids an option gives, which must all be among those the run holds.
+ * @param {string | undefined} value
+ * @param {string} name
+ * @param {string[]} known
+ * @returns {string[]}
+ */
+function idsOfRun(value, name, known) {
+  const ids = listOption(value);
+  const unknown = ids.filter((id) => !known.includes(id));
+  if (unknown.length) fail(`--${name}: the run has no ${unknown.join(", ")}`);
+  return ids;
+}
+
+/**
+ * The models of a run that `--models` keeps, all by default.
+ * @param {EvalValues} values
+ * @param {Manifest} manifest
+ * @returns {MatrixEntry[]}
+ */
+function modelsOfRun(values, { models }) {
+  const ids = idsOfRun(
+    values.models,
+    "models",
+    models.map((entry) => entry.id),
+  );
+  return ids.length ? models.filter((entry) => ids.includes(entry.id)) : models;
+}
+
+/**
  * @param {EvalValues} values
  * @returns {Promise<number>}
  */
@@ -106,7 +135,7 @@ export async function exec(values, positionals) {
   const dir = requireDir(positionals, 1, "the run directory");
   const { failed, missing } = await execRun({
     dir,
-    models: values.models ? listOption(values.models) : undefined,
+    models: modelsOfRun(values, readManifest(dir)).map((entry) => entry.id),
     options: {
       jobs: parseCount(values.jobs, "jobs", undefined),
       bins: {
@@ -156,11 +185,15 @@ export async function score(values, positionals) {
   };
   /** @type {RunVerifier} */
   const verify = (answer) => verifyText(answer, verifyOptions);
-  const only = new Set(listOption(values.only));
   const whole = readManifest(dir);
-  const manifest = only.size
-    ? { ...whole, cases: whole.cases.filter((item) => only.has(item.id)) }
-    : whole;
+  const caseIds = whole.cases.map((item) => item.id);
+  const only = idsOfRun(values.only, "only", caseIds);
+  const newCases = idsOfRun(values["new-cases"], "new-cases", caseIds);
+  const manifest = {
+    ...whole,
+    models: modelsOfRun(values, whole),
+    cases: whole.cases.filter((item) => !only.length || only.includes(item.id)),
+  };
   const scored = await scoreRun(dir, manifest, verify);
   const againstDir = values.against ? resolve(values.against) : undefined;
   const against = againstDir
@@ -170,7 +203,7 @@ export async function score(values, positionals) {
   const bar = applyPassBar(scored, {
     against,
     touched: touched.length ? new Set(touched) : undefined,
-    newCases: new Set(listOption(values["new-cases"])),
+    newCases: new Set(newCases),
   });
   if (values.json)
     process.stdout.write(`${JSON.stringify({ bar, scored }, null, 2)}\n`);

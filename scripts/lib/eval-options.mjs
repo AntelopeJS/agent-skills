@@ -119,7 +119,7 @@ Without a key the model-backed backends print a notice and exit 0.
 
 prepare: one request file (system, user, schema) per case and model under --out
   --models <ids>         comma-separated: ${MATRIX.map((entry) => entry.id).join(", ")} (default: all),
-                         or claude:<model>[:<effort>] / codex[:<model>] specs
+                         or claude:<model>[:<effort>] / codex:<model>[:<effort>] specs
   --modes <a,b>          trigger, answers (default: both)
   --runs <n>             answers runs per case (default: 2)
   --no-skills            answers requests load no skill (the baseline of the lift)
@@ -136,6 +136,7 @@ score: reads the answer files, checks them and applies the pass bar
   --touched <a,b>        skills the floors apply to (default: every skill with cases)
   --new-cases <id,id>    cases that must pass on every model
   --only <id,id>         score these cases of the run only
+  --models <ids>         score these models of the run only
   --project <dir>        where verify resolves packages (default: cwd)
   --offline              verify without fetching interface packages from npm
   --report               print the Markdown Eval report

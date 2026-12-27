@@ -312,3 +312,36 @@ void test("score --only limits the report to the named cases", () => {
     ["kpi"],
   );
 });
+
+void test("exec and score take only models of the run, and score leaves the others out (a typo that exits 0, or an ignored --models, fails)", () => {
+  const dir = join(root, "two-models");
+  const options = ["--offline", "--project", root, "--json"];
+  run([
+    "evals",
+    "prepare",
+    ...CORPUS,
+    "--out",
+    dir,
+    "--models",
+    "claude-opus-5-5-low,codex-gpt",
+  ]);
+
+  const one = run(["evals", "score", dir, "--models", "codex-gpt", ...options]);
+
+  const models = fieldOf(fieldOf(parseJson(one.stdout), "scored"), "models");
+  assert.ok(Array.isArray(models));
+  assert.deepEqual(
+    models.map((item) => fieldOf(fieldOf(item, "model"), "id")),
+    ["codex-gpt"],
+  );
+  for (const command of ["exec", "score"]) {
+    const typo = run(["evals", command, dir, "--models", "codex-gtp"]);
+    assert.equal(typo.status, 2);
+    assert.match(typo.stderr, /codex-gtp/);
+  }
+  for (const option of ["--only", "--new-cases"]) {
+    const typo = run(["evals", "score", dir, option, "kpii", ...options]);
+    assert.equal(typo.status, 2, option);
+    assert.match(typo.stderr, /kpii/);
+  }
+});
