@@ -170,3 +170,22 @@ void test("an answer that shows a diff block is read as an answer, with the bloc
   ]);
   assert.deepEqual(referencesOf(answer), ["KpiCard"]);
 });
+
+void test("a fence closes only on the marker that opened it, at least as long (a toggle on every fence line fails)", () => {
+  const answer = [
+    `${fence}${fence[0]}md`,
+    `${fence}ts`,
+    'import { Inner } from "pkg-a";',
+    fence,
+    "~~~",
+    'import { Between } from "pkg-b";',
+    `${fence}${fence[0]}`,
+    "Then `KpiCard`.",
+  ].join("\n");
+
+  assert.deepEqual(importsOf(answer), [
+    ["pkg-a", ["Inner"]],
+    ["pkg-b", ["Between"]],
+  ]);
+  assert.deepEqual(referencesOf(answer), ["KpiCard"]);
+});

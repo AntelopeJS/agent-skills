@@ -1,6 +1,6 @@
 import { isText } from "../../plugin/scripts/lib/values.mjs";
 
-const FENCE_RE = /^\s*(```|~~~)\s*(\w*)/;
+const FENCE_RE = /^\s*(`{3,}|~{3,})\s*(\w*)/;
 const DIFF_RE = /^(diff --git |@@ -\d|\+\+\+ |--- a\/)/m;
 const INLINE_CODE_RE = /`([^`\n]+)`/g;
 const INLINE_IDENTIFIER_RE = /^@?[A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*$/;
@@ -160,16 +160,19 @@ function addedText(line) {
  * @returns {{ code: Source, prose: Source }}
  */
 function splitMarkdown(text) {
-  let inFence = false;
-  let inDiff = false;
+  /** @type {{ marker: string, diff: boolean } | null} */
+  let open = null;
   const tagged = text.split("\n").map((line) => {
-    const fence = FENCE_RE.exec(line);
-    if (fence) {
-      inFence = !inFence;
-      inDiff = inFence && fence[2] === "diff";
+    const [, marker, info] = FENCE_RE.exec(line) ?? [];
+    if (open === null) {
+      if (marker) open = { marker, diff: info === "diff" };
+      return { line, code: false };
     }
-    const code = inFence && !fence;
-    return { line: code && inDiff ? addedText(line) : line, code };
+    if (marker?.startsWith(open.marker) && line.trim() === marker) {
+      open = null;
+      return { line, code: false };
+    }
+    return { line: open.diff ? addedText(line) : line, code: true };
   });
   const lines = tagged.map((entry) => entry.line);
   return {
