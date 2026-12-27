@@ -339,7 +339,7 @@ void test("exec and score take only models of the run, and score leaves the othe
     assert.equal(typo.status, 2);
     assert.match(typo.stderr, /codex-gtp/);
   }
-  for (const option of ["--only", "--new-cases"]) {
+  for (const option of ["--only", "--new-cases", "--touched"]) {
     const typo = run(["evals", "score", dir, option, "kpii", ...options]);
     assert.equal(typo.status, 2, option);
     assert.match(typo.stderr, /kpii/);

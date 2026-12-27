@@ -189,6 +189,11 @@ export async function score(values, positionals) {
   const caseIds = whole.cases.map((item) => item.id);
   const only = idsOfRun(values.only, "only", caseIds);
   const newCases = idsOfRun(values["new-cases"], "new-cases", caseIds);
+  const touched = idsOfRun(
+    values.touched,
+    "touched",
+    whole.corpus.map((skill) => skill.name),
+  );
   const manifest = {
     ...whole,
     models: modelsOfRun(values, whole),
@@ -199,7 +204,6 @@ export async function score(values, positionals) {
   const against = againstDir
     ? await scoreRun(againstDir, readManifest(againstDir), verify)
     : undefined;
-  const touched = listOption(values.touched);
   const bar = applyPassBar(scored, {
     against,
     touched: touched.length ? new Set(touched) : undefined,
