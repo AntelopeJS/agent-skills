@@ -20,7 +20,7 @@ import {
   readRequest,
   writeAnswer,
 } from "./requests.mjs";
-import { parseJson, readJsonFile } from "../../plugin/scripts/lib/json.mjs";
+import { parseJson } from "../../plugin/scripts/lib/json.mjs";
 import { fieldOf, readJsonSafe } from "../../plugin/scripts/lib/safe-read.mjs";
 import { isRecord, isText } from "../../plugin/scripts/lib/values.mjs";
 
@@ -457,14 +457,16 @@ function isListedModel(model) {
 }
 
 /**
+ * The model the Codex CLI picks by itself, none when its cache does not tell.
  * @param {string} home
  * @returns {string[]}
  */
 function codexDefaultModel(home) {
-  const file = join(home, "models_cache.json");
-  if (!existsSync(file)) return [];
-  const models = fieldOf(readJsonFile(file), "models");
-  if (!Array.isArray(models)) throw new TypeError(`${file} lists no models`);
+  const models = fieldOf(
+    readJsonSafe(join(home, "models_cache.json")),
+    "models",
+  );
+  if (!Array.isArray(models)) return [];
   const listed = models.filter(isListedModel);
   const [first] = listed.sort(
     (left, right) => Number(left.priority) - Number(right.priority),

@@ -363,3 +363,26 @@ void test("a model with nothing to answer still gets its record (a write into it
     "claude",
   );
 });
+
+void test("a codex model cache that cannot be read leaves the answers and removes the temporary home (a throw during cleanup fails)", async () => {
+  prepared();
+  /** @type {string[]} */
+  const homes = [];
+  /** @type {SpawnRunner} */
+  const run = async ({ args, env }) => {
+    writeFile(args[args.indexOf("--output-last-message") + 1], "{}");
+    writeFile(join(String(env.CODEX_HOME), "models_cache.json"), '{"mod');
+    homes.push(String(env.CODEX_HOME));
+    return { stdout: "" };
+  };
+
+  const result = await execRun({
+    dir,
+    models: [CODEX.id],
+    options: { run, bins: { codex: "true" } },
+  });
+
+  assert.equal(result.executed, 1);
+  assert.equal(homes.length, 1);
+  assert.equal(exists(homes[0]), false);
+});
