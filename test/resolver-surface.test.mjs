@@ -1,0 +1,150 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { join } from "node:path";
+
+import {
+  makeTempDir,
+  removeDir,
+  runScript,
+  writeFile,
+  writeJson,
+} from "./helpers.mjs";
+import { parseJson } from "../plugin/scripts/lib/json.mjs";
+import { isRecord } from "../plugin/scripts/lib/values.mjs";
+
+const SCRIPT = "resolve-interface.mjs";
+const NAME = "@acme/interface-shop";
+const LINE = "export declare const a: number;\n";
+
+/**
+ * Runs the resolver offline in a project that has one interface package installed.
+ * @param {Record<string, unknown>} manifest The fields of its package.json besides the name and version.
+ * @param {Record<string, string>} files
+ * @param {string[]} args
+ * @returns {string}
+ */
+function runWithPackage(manifest, files, args) {
+  const root = makeTempDir();
+  try {
+    writeJson(join(root, "package.json"), {
+      name: "consumer",
+      dependencies: { [NAME]: "^1.0.0" },
+    });
+    const dir = join(root, "node_modules", NAME);
+    writeJson(join(dir, "package.json"), {
+      name: NAME,
+      version: "1.0.0",
+      ...manifest,
+    });
+    for (const [file, content] of Object.entries(files))
+      writeFile(join(dir, file), content);
+    return runScript(SCRIPT, root, [...args, "--offline"]);
+  } finally {
+    removeDir(root);
+  }
+}
+
+/**
+ * @param {Record<string, unknown>} manifest
+ * @param {Record<string, string>} files
+ * @returns {{ path: string, symbols: string[] }[]} What `show` lists, by import path.
+ */
+function show(manifest, files) {
+  const shown = parseJson(
+    runWithPackage(manifest, files, ["show", NAME, "--json"]),
+  );
+  if (!isRecord(shown) || !Array.isArray(shown.subpaths))
+    assert.fail("show printed no subpaths");
+  return shown.subpaths.map((part) => {
+    if (!isRecord(part) || !Array.isArray(part.symbols))
+      assert.fail("show printed a subpath without symbols");
+    return {
+      path: String(part.import),
+      symbols: part.symbols.map((symbol) =>
+        isRecord(symbol)
+          ? `${String(symbol.kind)} ${String(symbol.name)}`
+          : assert.fail("show printed a malformed symbol"),
+      ),
+    };
+  });
+}
+
+void test("show lists every wildcard export under its own prefix (a listing that keeps the last wildcard, or drops its prefix, fails)", () => {
+  const parts = show(
+    {
+      exports: {
+        ".": { types: "./dist/index.d.ts" },
+        "./*": { types: "./dist/*.d.ts" },
+        "./logging": { types: "./dist/logging/index.d.ts" },
+        "./logging/*": { types: "./dist/logging/*.d.ts" },
+      },
+    },
+    {
+      "dist/index.d.ts": LINE,
+      "dist/errors.d.ts": LINE,
+      "dist/logging/index.d.ts": LINE,
+      "dist/logging/listener.d.ts": LINE,
+    },
+  );
+
+  assert.deepEqual(
+    parts.map((part) => part.path),
+    [NAME, `${NAME}/errors`, `${NAME}/logging`, `${NAME}/logging/listener`],
+  );
+});
+
+for (const [form, manifest] of Object.entries({
+  "a string": { exports: "./dist/index.js" },
+  "conditions without a subpath": {
+    exports: { types: "./dist/index.d.ts", default: "./dist/index.js" },
+  },
+  "types nested under import": {
+    exports: {
+      ".": {
+        import: { types: "./dist/index.d.ts", default: "./dist/index.js" },
+      },
+    },
+  },
+  "a script path": { exports: { ".": "./dist/index.js" } },
+  "absent, with a types field": { types: "./dist/index.d.ts" },
+}))
+  void test(`show finds the root declarations when exports is ${form} (a reader of { ".": { types } } only fails)`, () => {
+    assert.deepEqual(show(manifest, { "dist/index.d.ts": LINE }), [
+      { path: NAME, symbols: ["const a"] },
+    ]);
+  });
+
+void test("contract takes the most specific wildcard, as Node does (a first match in key order fails)", () => {
+  const output = runWithPackage(
+    {
+      exports: {
+        "./*": { types: "./dist/*.d.ts" },
+        "./deep/*": { types: "./types/*.d.ts" },
+      },
+    },
+    {
+      "dist/deep/z.d.ts": "export declare const wrong: 1;\n",
+      "types/z.d.ts": "export declare const right: 1;\n",
+    },
+    ["contract", NAME, "deep/z"],
+  );
+
+  assert.match(output, /const right/);
+});
+
+void test("show leaves out a subpath that exports maps to null (a wildcard listing that ignores exclusions fails)", () => {
+  const parts = show(
+    {
+      exports: {
+        "./*": { types: "./dist/*.d.ts" },
+        "./internal": null,
+      },
+    },
+    { "dist/open.d.ts": LINE, "dist/internal.d.ts": LINE },
+  );
+
+  assert.deepEqual(
+    parts.map((part) => part.path),
+    [`${NAME}/open`],
+  );
+});

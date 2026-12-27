@@ -24,12 +24,7 @@ import {
   splitSpec,
   versionOf,
 } from "./support.mjs";
-import {
-  dmsGroupParts,
-  dmsGroups,
-  subpaths,
-  wildcardPart,
-} from "./surface.mjs";
+import { dmsGroupParts, dmsGroups, packagePart, subpaths } from "./surface.mjs";
 
 /**
  * @typedef {import("./support.mjs").PackageEntry} PackageEntry
@@ -54,15 +49,13 @@ import {
  * @returns {Target}
  */
 function pkgTarget(entry) {
-  const parts = subpaths(entry);
   return {
     entry,
     displayName: shortName(nameOf(entry.pkg)),
     versionsPkg: nameOf(entry.pkg),
-    parts,
+    parts: subpaths(entry),
     defaultSubpath: ".",
-    findPart: (sub) =>
-      parts.find((s) => s.subpath === sub) ?? wildcardPart(entry, sub),
+    findPart: (sub) => packagePart(entry, sub),
   };
 }
 

@@ -1,14 +1,19 @@
 import { readFileSync, readdirSync, existsSync } from "node:fs";
 import { join } from "node:path";
+import {
+  entryDts,
+  exportsMap,
+  patternMatches,
+  typesTarget,
+} from "../package-exports.mjs";
 import { insidePackage } from "../safe-read.mjs";
-import { isRecord, isText } from "../values.mjs";
+import { isRecord } from "../values.mjs";
 import {
   baseUrlOf,
   entriesOf,
   isDirectorySafe,
   nameOf,
   shortModuleName,
-  typesTarget,
 } from "./support.mjs";
 
 /**
@@ -23,86 +28,59 @@ import {
  */
 
 /**
- * Resolve a `.d.ts` from an exports target (object/string) or a typesVersions
- * value (array of paths).
- * @param {string} dir
- * @param {unknown} target
- * @returns {string | null}
+ * The subpaths an interface package names: the keys of its `exports`, each
+ * `*` key standing for the files directly behind it, or those of its
+ * `typesVersions` when it has no `exports`.
+ * @param {PackageEntry} entry
+ * @returns {string[]}
  */
-function dtsForTarget(dir, target) {
-  /** @type {unknown} */
-  let rel = null;
-  if (Array.isArray(target)) rel = target[0];
-  else if (isRecord(target)) rel = typesTarget(target.types);
-  else if (isText(target)) rel = target;
-  if (!rel) return null;
-  const resolved = join(dir, rel);
-  return insidePackage(dir, resolved) ? resolved : null;
+function subpathKeys({ dir, pkg }) {
+  if (pkg.exports == null) {
+    const versions = pkg.typesVersions;
+    const mapped = isRecord(versions) ? versions["*"] : undefined;
+    const keys = entriesOf(mapped).map(([key]) => key);
+    return [".", ...keys.filter((key) => !key.includes("*"))];
+  }
+  return Object.entries(exportsMap(pkg.exports)).flatMap(([key, target]) =>
+    key.includes("*")
+      ? patternMatches(dir, typesTarget(target))
+          .filter(
+            (name) =>
+              name !== "index" &&
+              !name.includes("/") &&
+              !name.includes(".test"),
+          )
+          .map((name) => key.replace("*", () => name))
+      : [key],
+  );
+}
+
+/**
+ * The declarations behind one subpath of an interface package, resolved as
+ * Node resolves the import. A `*` key matches any text, slashes included, so
+ * this reaches nested files that {@link subpaths} does not list.
+ * @param {PackageEntry} entry
+ * @param {string} sub `.`, or a subpath without its leading `./`.
+ * @returns {InterfacePart | undefined}
+ */
+export function packagePart(entry, sub) {
+  if (sub.split("/").includes("..")) return undefined;
+  const { dts } = entryDts(entry.dir, entry.pkg, sub === "." ? "" : sub);
+  if (!dts || !insidePackage(entry.dir, dts)) return undefined;
+  const name = nameOf(entry.pkg);
+  return { subpath: sub, import: sub === "." ? name : `${name}/${sub}`, dts };
 }
 
 /**
  * All importable subpaths of an interface PACKAGE (kind 1), each mapped to the
- * .d.ts it resolves to. Merges explicit `exports`, `typesVersions`, and — when a
- * `./*` wildcard is present — the actual .d.ts files in its target directory.
+ * .d.ts it resolves to.
  * @param {PackageEntry} entry
  * @returns {InterfacePart[]}
  */
 export function subpaths(entry) {
-  const dir = entry.dir;
-  /** @type {Map<string, string>} */
-  const found = new Map();
-  /**
-   * @param {string} sub
-   * @param {string | null} dts
-   */
-  const add = (sub, dts) => {
-    const key = sub === "." ? "." : sub.replace(/^\.\//, "");
-    if (dts && !found.has(key)) found.set(key, dts);
-  };
-
-  /** @type {string | null} */
-  let wildcardTypes = null;
-  for (const [sub, target] of entriesOf(entry.pkg.exports)) {
-    if (sub === "./package.json") continue;
-    if (sub.includes("*")) {
-      if (isRecord(target) && target.types)
-        wildcardTypes = typesTarget(target.types);
-      continue;
-    }
-    add(sub, dtsForTarget(dir, target));
-  }
-
-  const typesVersions = entry.pkg.typesVersions;
-  for (const [sub, target] of entriesOf(
-    isRecord(typesVersions) ? typesVersions["*"] : undefined,
-  )) {
-    if (sub.includes("*")) continue;
-    add(sub, dtsForTarget(dir, target));
-  }
-
-  if (wildcardTypes) {
-    const distDir = join(
-      dir,
-      wildcardTypes.replace(/\/[^/]*\*[^/]*$/, "").replace(/^\.\//, ""),
-    );
-    if (insidePackage(dir, distDir) && isDirectorySafe(distDir)) {
-      for (const file of readdirSync(distDir)) {
-        if (!file.endsWith(".d.ts")) continue;
-        const name = file.slice(0, -".d.ts".length);
-        if (name === "index" || name.includes(".test")) continue;
-        const dts = join(distDir, file);
-        add(name, insidePackage(dir, dts) ? dts : null);
-      }
-    }
-  }
-
-  return [...found.entries()]
-    .map(([subpath, dts]) => ({
-      subpath,
-      import:
-        subpath === "." ? nameOf(entry.pkg) : `${nameOf(entry.pkg)}/${subpath}`,
-      dts,
-    }))
+  const names = subpathKeys(entry).map((key) => key.replace(/^\.\//, ""));
+  return [...new Set(names)]
+    .flatMap((name) => packagePart(entry, name) ?? [])
     .sort((a, b) =>
       a.subpath === "."
         ? -1
@@ -110,31 +88,6 @@ export function subpaths(entry) {
           ? 1
           : a.subpath.localeCompare(b.subpath),
     );
-}
-
-/**
- * The part a wildcard `exports` key maps `sub` to, as Node resolves an import:
- * `*` matches any text, slashes included, so `./*` reaches nested files that
- * {@link subpaths} does not list.
- * @param {PackageEntry} entry
- * @param {string} sub A subpath without its leading `./`.
- * @returns {InterfacePart | undefined}
- */
-export function wildcardPart(entry, sub) {
-  if (sub.split("/").includes("..")) return undefined;
-  for (const [key, target] of entriesOf(entry.pkg.exports)) {
-    const [prefix, suffix, ...rest] = key.replace(/^\.\//, "").split("*");
-    if (suffix === undefined || rest.length > 0) continue;
-    if (sub.length < prefix.length + suffix.length) continue;
-    if (!sub.startsWith(prefix) || !sub.endsWith(suffix)) continue;
-    const types = isRecord(target) ? typesTarget(target.types) : null;
-    if (!types) continue;
-    const match = sub.slice(prefix.length, sub.length - suffix.length);
-    const dts = join(entry.dir, types.replaceAll("*", match));
-    if (insidePackage(entry.dir, dts))
-      return { subpath: sub, import: `${nameOf(entry.pkg)}/${sub}`, dts };
-  }
-  return undefined;
 }
 
 /**

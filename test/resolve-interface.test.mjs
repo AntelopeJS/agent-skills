@@ -128,6 +128,10 @@ function showPackageExport(subpath, target) {
       join(pkg, "dist", "extras.d.ts"),
       "export declare const b: number;\n",
     );
+    writeFile(
+      join(pkg, "dist", "extras.d.mts"),
+      "export declare const b: number;\n",
+    );
     const shown = parseJson(
       runScript(SCRIPT, root, [
         "show",
