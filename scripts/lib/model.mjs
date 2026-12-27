@@ -255,6 +255,8 @@ export function createAnthropicBackend({
         throw new Error(
           `the model refused (${response.stop_details?.category ?? "no category"})`,
         );
+      if (response.stop_reason === "max_tokens")
+        throw new Error("the model stopped early (max_tokens)");
       return response.content
         .filter((block) => block.type === "text")
         .map((block) => block.text)
