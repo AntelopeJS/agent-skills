@@ -265,3 +265,30 @@ void test("fails on a listed repository skill whose frontmatter names another sk
     /AntelopeJS\/dms names \.agents\/skills\/verify-dms otherwise/,
   );
 });
+
+void test("frontmatter joins a plain or quoted value that runs over several lines (a reader of the first line only fails)", () => {
+  const { data } = parseFrontmatter(
+    [
+      "---",
+      "description: Use when the",
+      "  user wants a page.",
+      "summary:",
+      "  Starts on the next line.",
+      'quoted: "one',
+      '  two"',
+      "tools:",
+      "  - Bash(ls)",
+      "name: dms-pages",
+      "---",
+      "",
+    ].join("\n"),
+  );
+
+  assert.deepEqual(data, {
+    description: "Use when the user wants a page.",
+    summary: "Starts on the next line.",
+    quoted: "one two",
+    tools: "",
+    name: "dms-pages",
+  });
+});
