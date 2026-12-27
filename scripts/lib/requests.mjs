@@ -9,6 +9,12 @@ import { dirname, join } from "node:path";
 
 import { isAnswersCase } from "./cases.mjs";
 import { answerRequest, triggerRequest } from "./model.mjs";
+import {
+  fieldOf,
+  isDirectorySafe,
+  readJsonSafe,
+  readdirSafe,
+} from "../../plugin/scripts/lib/safe-read.mjs";
 
 /** @typedef {import("./dataset.mjs").EvalCase} EvalCase */
 /** @typedef {import("./matrix.mjs").MatrixEntry} MatrixEntry */
@@ -157,9 +163,25 @@ function buildRequest(manifest, skills, task) {
 }
 
 /**
+ * @param {string} dir
+ * @returns {boolean}
+ */
+function isReplaceable(dir) {
+  if (!existsSync(dir)) return true;
+  if (!isDirectorySafe(dir)) return false;
+  if (readdirSafe(dir).length === 0) return true;
+  const manifest = readJsonSafe(join(dir, MANIFEST_FILE));
+  return (
+    fieldOf(manifest, "version") === MANIFEST_VERSION &&
+    Array.isArray(fieldOf(manifest, "cases"))
+  );
+}
+
+/**
  * Writes `manifest.json` and one request file per task under `dir`, and
- * returns the manifest. `withSkills: false` is the baseline of decision 5: the
- * same answers cases with no skill loaded.
+ * returns the manifest. An earlier run in `dir` is replaced; anything else
+ * there makes it throw and stays as it is. `withSkills: false` is the baseline
+ * of decision 5: the same answers cases with no skill loaded.
  * @param {object} run
  * @param {string} run.dir
  * @param {EvalCase[]} run.cases
@@ -185,6 +207,10 @@ export function writeRun({ dir, cases, skills, models, options = {} }) {
     corpus: skills.map(({ name, source }) => ({ name, source })),
     cases,
   };
+  if (!isReplaceable(dir))
+    throw new Error(
+      `${dir} holds files that are not an eval run; name a new or empty directory`,
+    );
   rmSync(dir, { recursive: true, force: true });
   for (const task of listTasks(manifest)) {
     const file = requestFile(dir, task);

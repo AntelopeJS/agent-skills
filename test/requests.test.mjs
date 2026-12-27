@@ -12,8 +12,15 @@ import {
   writeAnswer,
   writeRun,
 } from "../scripts/lib/requests.mjs";
-import { caseOf, makeTempDir, removeDir, skillOf } from "./helpers.mjs";
-import { exists } from "./helpers/read.mjs";
+import {
+  caseOf,
+  makeTempDir,
+  removeDir,
+  skillOf,
+  writeFile,
+  writeJson,
+} from "./helpers.mjs";
+import { exists, readText } from "./helpers/read.mjs";
 
 /** @typedef {import("../scripts/lib/requests.mjs").RunTask} RunTask */
 
@@ -111,6 +118,26 @@ void test("answers round-trip and a missing answer reads as undefined", () => {
   assert.equal(readAnswer(dir, task), undefined);
   writeAnswer(dir, task, "text");
   assert.equal(readAnswer(dir, task), "text");
+});
+
+void test("a run replaces an earlier run only, never a directory or a file of the user's (a removal of whatever is at the path fails)", () => {
+  const notes = join(dir, "src", "notes.txt");
+  writeFile(notes, "mine\n");
+  assert.throws(() => prepare(), /holds files that are not an eval run/);
+  writeJson(join(dir, "manifest.json"), { version: 1, name: "my app" });
+  assert.throws(() => prepare(), /holds files that are not an eval run/);
+  assert.equal(readText(notes), "mine\n");
+
+  dir = join(dir, "..", "file");
+  writeFile(dir, "mine\n");
+  assert.throws(() => prepare(), /holds files that are not an eval run/);
+  assert.equal(readText(dir), "mine\n");
+
+  dir = join(dir, "..", "rerun");
+  const [task] = listTasks(prepare());
+  writeAnswer(dir, task, "old");
+  prepare();
+  assert.equal(readAnswer(dir, task), undefined);
 });
 
 void test("a directory without a manifest is refused", () => {
