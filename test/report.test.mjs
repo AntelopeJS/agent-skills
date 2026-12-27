@@ -165,3 +165,25 @@ void test("a case with no answer in either run is left out of the lift, and a mo
   );
   assert.match(formatLift(rows, [OPUS.id, SONNET.id]), /\| not run \|/);
 });
+
+void test("lift compares each model with itself, whatever the order or the models of the other run (a match by position fails)", () => {
+  const opus = run(OPUS, [true, true]);
+  const withSkills = {
+    ...opus,
+    models: [...opus.models, ...run(SONNET, [true, true]).models],
+  };
+  const without = run(SONNET, [false, true], { withSkills: false });
+
+  const rows = computeLift(withSkills, without);
+
+  assert.deepEqual(
+    rows.map((row) => [
+      row.skill,
+      row.models.map(({ model, lift }) => [model, lift]),
+    ]),
+    [
+      ["dms-mailing", [[SONNET.id, 0]]],
+      ["dms-pages", [[SONNET.id, 1]]],
+    ],
+  );
+});
