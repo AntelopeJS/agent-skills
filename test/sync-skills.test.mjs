@@ -507,3 +507,16 @@ void test("asks for no dms update in a project without @antelopejs/dms", () => {
 
   assert.deepEqual(sync(root).warnings, []);
 });
+
+void test("links the highest cached version of a module (a sync that takes the first folder fails)", () => {
+  writeAntelopeConfig(root);
+  for (const version of ["1.2.0", "1.3.0"])
+    writeSkillPackage(
+      join(root, ".antelope", "cache", "@acme", `mod@${version}`),
+      "@acme/mod",
+      ["mod-a"],
+      version,
+    );
+
+  assert.equal(byName(sync(root))["mod-a"].version, "1.3.0");
+});
