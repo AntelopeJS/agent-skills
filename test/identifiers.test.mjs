@@ -149,3 +149,24 @@ void test("reports the line of each finding in the original text", () => {
   assert.equal(result.imports[0].line, 3);
   assert.equal(result.references.find((r) => r.name === "Missing").line, 5);
 });
+
+void test("an answer that shows a diff block is read as an answer, with the block's added lines (an answer read as one diff fails)", () => {
+  const answer = [
+    "Use `KpiCard`:",
+    `${fence}ts`,
+    'import { TableView } from "pkg";',
+    fence,
+    `${fence}diff`,
+    "@@ -1,2 +1,2 @@",
+    '-import { Old } from "pkg-old";',
+    '+import { New } from "pkg-new";',
+    fence,
+  ].join("\n");
+
+  assert.equal(extractApiReferences(answer).mode, "markdown");
+  assert.deepEqual(importsOf(answer), [
+    ["pkg", ["TableView"]],
+    ["pkg-new", ["New"]],
+  ]);
+  assert.deepEqual(referencesOf(answer), ["KpiCard"]);
+});

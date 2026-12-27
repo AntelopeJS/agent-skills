@@ -1,6 +1,6 @@
 import { isText } from "../../plugin/scripts/lib/values.mjs";
 
-const FENCE_RE = /^\s*(```|~~~)/;
+const FENCE_RE = /^\s*(```|~~~)\s*(\w*)/;
 const DIFF_RE = /^(diff --git |@@ -\d|\+\+\+ |--- a\/)/m;
 const INLINE_CODE_RE = /`([^`\n]+)`/g;
 const INLINE_IDENTIFIER_RE = /^@?[A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*$/;
@@ -148,19 +148,35 @@ function collectLines(lines, keep) {
 }
 
 /**
+ * @param {string} line A line of a unified diff.
+ * @returns {string | null} The text it adds, null when it adds none.
+ */
+function addedText(line) {
+  return /^\+(?!\+\+)/.test(line) ? line.slice(1) : null;
+}
+
+/**
  * @param {string} text
  * @returns {{ code: Source, prose: Source }}
  */
 function splitMarkdown(text) {
   let inFence = false;
+  let inDiff = false;
   const tagged = text.split("\n").map((line) => {
-    const fence = FENCE_RE.test(line);
-    if (fence) inFence = !inFence;
-    return { line, code: inFence && !fence };
+    const fence = FENCE_RE.exec(line);
+    if (fence) {
+      inFence = !inFence;
+      inDiff = inFence && fence[2] === "diff";
+    }
+    const code = inFence && !fence;
+    return { line: code && inDiff ? addedText(line) : line, code };
   });
   const lines = tagged.map((entry) => entry.line);
   return {
-    code: collectLines(lines, (_, index) => tagged[index].code),
+    code: collectLines(
+      lines,
+      ({ text }, index) => tagged[index].code && text !== null,
+    ),
     prose: collectLines(lines, (_, index) => !tagged[index].code),
   };
 }
@@ -170,10 +186,10 @@ function splitMarkdown(text) {
  * @returns {{ code: Source, prose: Source }}
  */
 function splitDiff(text) {
-  const lines = text
-    .split("\n")
-    .map((line) => (/^\+(?!\+\+)/.test(line) ? line.slice(1) : null));
-  const added = collectLines(lines, (line) => line !== null);
+  const added = collectLines(
+    text.split("\n").map(addedText),
+    (line) => line.text !== null,
+  );
   return { code: added, prose: { text: "", lines: [] } };
 }
 
@@ -319,14 +335,15 @@ function uniqueReferences(candidates, excluded) {
  * globals and TypeScript utility types are left out.
  *
  * `mode` is `diff` when the text is a unified diff (added lines only, imports
- * only) and `markdown` otherwise (code fences, inline code and imports).
+ * only) and `markdown` otherwise (code fences, inline code and imports; a
+ * `diff` fence counts for the lines it adds).
  * @param {string} text
  * @returns {{ mode: string, imports: ImportStatement[], references: ApiReference[] }}
  */
 export function extractApiReferences(text) {
-  const mode = DIFF_RE.test(text) ? "diff" : "markdown";
-  const { code, prose } =
-    mode === "diff" ? splitDiff(text) : splitMarkdown(text);
+  const markdown = splitMarkdown(text);
+  const mode = DIFF_RE.test(markdown.prose.text) ? "diff" : "markdown";
+  const { code, prose } = mode === "diff" ? splitDiff(text) : markdown;
   const { imports, remaining } = extractImports(code);
   if (mode === "diff") return { mode, imports, references: [] };
   const excluded = new Set([
