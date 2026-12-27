@@ -292,3 +292,14 @@ void test("frontmatter joins a plain or quoted value that runs over several line
     name: "dms-pages",
   });
 });
+
+void test("a project whose packages clash is refused with the reason (an error that names only the command fails)", async () => {
+  writeAntelopeConfig(root);
+  for (const name of ["foo", "foo-bar"])
+    writeSkillPackage(join(root, "node_modules", name), name, ["foo-bar-x"]);
+
+  await assert.rejects(
+    loadCorpus({ project: root }),
+    /foo-bar-x: provided by foo /,
+  );
+});

@@ -129,7 +129,7 @@ function projectSkillDirs(project) {
     {
       cwd: project,
       encoding: "utf8",
-      stdio: ["ignore", "pipe", "ignore"],
+      stdio: ["ignore", "pipe", "pipe"],
     },
   );
   const skills = fieldOf(parseJson(output), "skills");
