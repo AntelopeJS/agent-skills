@@ -368,6 +368,25 @@ void test("reads every file of an export * cycle whole, whichever is read first 
   assert.deepEqual(unreadable.findings, []);
 });
 
+void test("follows export type * and names export type * as (a reader of plain export * calls their names invented, and fails)", async () => {
+  writePackage(
+    project,
+    "@antelopejs/interface-typestar",
+    { types: "index.d.ts" },
+    {
+      "index.d.ts":
+        "export type * from './shapes';\nexport type * as Shapes from './shapes';\n",
+      "shapes.d.ts": "export interface Square { side: number }\n",
+    },
+  );
+
+  const report = await verify(
+    `${fence}\nimport type { Shapes, Square, Circle } from "@antelopejs/interface-typestar";\n${fence}`,
+  );
+
+  assert.deepEqual(unknownNames(report), ["Circle"]);
+});
+
 void test("reads the declarations after a string that holds a comment marker (a strip of comments that ignores strings fails)", async () => {
   writePackage(
     project,

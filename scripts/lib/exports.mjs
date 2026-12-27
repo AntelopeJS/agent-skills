@@ -63,8 +63,9 @@ const STRING_OR_COMMENT_RE =
 const DECLARATION_RE =
   /\bexport\s+(?:declare\s+)?(?:default\s+)?(?:abstract\s+)?(?:async\s+)?(?:const\s+enum|class|interface|type|enum|const|function\*?|namespace|module|let|var|import)\s+([A-Za-z_$][\w$]*)/g;
 const NAMED_EXPORT_RE = /\bexport\s+(?:type\s+)?\{([^}]*)\}/g;
-const STAR_AS_RE = /\bexport\s+\*\s+as\s+([A-Za-z_$][\w$]*)\s+from/g;
-const STAR_RE = /\bexport\s+\*\s+from\s*["']([^"']+)["']/g;
+const STAR_AS_RE =
+  /\bexport\s+(?:type\s+)?\*\s+as\s+([A-Za-z_$][\w$]*)\s+from/g;
+const STAR_RE = /\bexport\s+(?:type\s+)?\*\s+from\s*["']([^"']+)["']/g;
 const DEFAULT_RE = /\bexport\s+default\b/;
 const EXPORT_ASSIGNMENT_RE = /\bexport\s*=/;
 
