@@ -367,3 +367,25 @@ void test("reads every file of an export * cycle whole, whichever is read first 
   assert.deepEqual(unknownNames(report), ["InD"]);
   assert.deepEqual(unreadable.findings, []);
 });
+
+void test("reads the declarations after a string that holds a comment marker (a strip of comments that ignores strings fails)", async () => {
+  writePackage(
+    project,
+    "@antelopejs/interface-globs",
+    { types: "index.d.ts" },
+    {
+      "index.d.ts": [
+        'export declare const Sources: "src/*";',
+        "export declare const Hidden: 1;",
+        "/** It's export declare const Commented: 1; */",
+        "",
+      ].join("\n"),
+    },
+  );
+
+  const report = await verify(
+    `${fence}\nimport { Sources, Hidden, Commented } from "@antelopejs/interface-globs";\n${fence}`,
+  );
+
+  assert.deepEqual(unknownNames(report), ["Commented"]);
+});

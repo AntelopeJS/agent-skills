@@ -58,7 +58,8 @@ const RESOLVER_SCRIPT = join(
 );
 const INTERFACE_PACKAGE_RE = /^@[^/]+\/interface-/;
 const RESOLVER_TIMEOUT_MS = 120_000;
-const COMMENT_RE = /\/\*[\s\S]*?\*\/|\/\/[^\n]*/g;
+const STRING_OR_COMMENT_RE =
+  /(["'`])(?:\\.|(?!\1)[^\\\n])*\1|\/\*[\s\S]*?\*\/|\/\/[^\n]*/g;
 const DECLARATION_RE =
   /\bexport\s+(?:declare\s+)?(?:default\s+)?(?:abstract\s+)?(?:async\s+)?(?:const\s+enum|class|interface|type|enum|const|function\*?|namespace|module|let|var|import)\s+([A-Za-z_$][\w$]*)/g;
 const NAMED_EXPORT_RE = /\bexport\s+(?:type\s+)?\{([^}]*)\}/g;
@@ -178,7 +179,10 @@ function exportedNames(text) {
  * @returns {FileNames & { stars: string[] }}
  */
 function readExports(file) {
-  const text = readFileSync(file, "utf8").replace(COMMENT_RE, "");
+  const text = readFileSync(file, "utf8").replace(
+    STRING_OR_COMMENT_RE,
+    (match) => (match.startsWith("/") ? "" : match),
+  );
   return {
     names: new Set(exportedNames(text)),
     permissive: EXPORT_ASSIGNMENT_RE.test(text),
