@@ -52,6 +52,7 @@ import { isText } from "../../plugin/scripts/lib/values.mjs";
 
 const FRAMEWORK_SCOPE = "@antelopejs";
 const PERCENT = 100;
+const TYPE_NAME_RE = /^[A-Z]/;
 
 /**
  * Checks the API names an answer or a diff relies on against what the
@@ -97,6 +98,9 @@ function installedInScope(project, scope) {
 }
 
 /**
+ * What one import relies on and does not get. Node's built-ins show their
+ * runtime exports only, so a capitalized name they lack may be a type and is
+ * left out of the count.
  * @param {ImportStatement} entry
  * @param {ModuleResolution} resolved
  * @returns {Verdict}
@@ -136,11 +140,16 @@ function importFindings(entry, resolved) {
   const verdict = verdicts[resolved.status];
   if (verdict) return verdict();
   const { names, permissive } = resolved.names;
+  const missing = entry.names.filter((name) => !names.has(name.imported));
+  const possibleTypes =
+    resolved.status === STATUS.builtin
+      ? missing.filter((name) => TYPE_NAME_RE.test(name.imported))
+      : [];
   const unknown = permissive
     ? []
-    : entry.names.filter((name) => !names.has(name.imported));
+    : missing.filter((name) => !possibleTypes.includes(name));
   return {
-    checked: 1 + entry.names.length,
+    checked: 1 + entry.names.length - possibleTypes.length,
     findings: unknown.map((name) => ({
       ...base,
       kind: "import",

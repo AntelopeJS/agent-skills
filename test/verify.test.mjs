@@ -330,3 +330,12 @@ void test("leaves a missing package of a scope other than AntelopeJS's unchecked
     { specifier: "@hapi/joi", reason: "not installed" },
   ]);
 });
+
+void test("does not call a type of a node built-in invented (a check against the runtime exports alone fails)", async () => {
+  const report = await verify(
+    `${fence}\nimport { spawn, SpawnOptions, spawnAll } from "node:child_process";\n${fence}`,
+  );
+
+  assert.deepEqual(unknownNames(report), ["spawnAll"]);
+  assert.equal(report.checked, 3);
+});
