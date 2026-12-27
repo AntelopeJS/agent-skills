@@ -22,12 +22,11 @@ const COMMANDS = {
   implementations: () => cmdImplementations(positional[0]),
 };
 
-const handler = COMMANDS[cmd];
-if (!handler) {
+if (!Object.hasOwn(COMMANDS, cmd)) {
   fail(
     `unknown command '${cmd ?? ""}'. One of: ${Object.keys(COMMANDS).join(", ")}`,
   );
 }
 if (cmd !== "list" && !positional[0])
   fail(`'${cmd}' requires an interface name`);
-await handler();
+await COMMANDS[cmd]();

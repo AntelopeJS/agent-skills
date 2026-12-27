@@ -211,3 +211,10 @@ void test("list asks npm for more than its default page of 20 packages (a search
     removeDir(root);
   }
 });
+
+void test("an inherited object name is an unknown command (a plain property lookup exits 0 and prints nothing)", () => {
+  assert.throws(
+    () => runWithPackage({}, {}, ["constructor", NAME]),
+    /unknown command 'constructor'/,
+  );
+});
