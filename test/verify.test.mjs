@@ -319,3 +319,14 @@ void test("reads a package ajs cached in a name@version folder", async () => {
     removeDir(cached);
   }
 });
+
+void test("leaves a missing package of a scope other than AntelopeJS's unchecked (a check of every imported scope fails)", async () => {
+  const report = await verify(
+    `${fence}\nimport { z } from "@hapi/joi";\n${fence}`,
+  );
+
+  assert.deepEqual(report.findings, []);
+  assert.deepEqual(report.unchecked, [
+    { specifier: "@hapi/joi", reason: "not installed" },
+  ]);
+});

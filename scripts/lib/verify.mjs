@@ -99,17 +99,15 @@ function installedInScope(project, scope) {
 /**
  * @param {ImportStatement} entry
  * @param {ModuleResolution} resolved
- * @param {Set<string>} scopes
  * @returns {Verdict}
  */
-function importFindings(entry, resolved, scopes) {
+function importFindings(entry, resolved) {
   const base = { specifier: entry.specifier, line: entry.line };
-  const scope = scopeOf(entry.specifier);
   /** @type {Record<string, () => Verdict>} */
   const verdicts = {
     __proto__: null,
     [STATUS.missingPackage]: () =>
-      scope !== null && scopes.has(scope)
+      scopeOf(entry.specifier) === FRAMEWORK_SCOPE
         ? {
             checked: 1,
             findings: [
@@ -241,7 +239,7 @@ export async function verifyText(
       status: resolved.status,
       source: resolved.source ?? null,
     });
-    const verdict = importFindings(entry, resolved, scopes);
+    const verdict = importFindings(entry, resolved);
     if (verdict.unchecked)
       report.unchecked.push({
         specifier: entry.specifier,
