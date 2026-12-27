@@ -282,6 +282,29 @@ void test("keeps managed entries out of git and stays idempotent", () => {
   }
 });
 
+void test("keeps the lines of a .gitignore the user wrote, through later syncs (a sync that replaces the file fails)", () => {
+  writeAntelopeConfig(root);
+  writeSkillPackage(join(root, "node_modules", "mod-a"), "mod-a", ["alpha"]);
+  const file = join(skillsDir(root, "claude"), ".gitignore");
+  writeFile(file, "# mine\nmy-private-notes/");
+
+  sync(root);
+  const first = readText(file);
+  writeSkillPackage(join(root, "node_modules", "mod-b"), "mod-b", ["beta"]);
+  sync(root);
+
+  const entries = (/** @type {string} */ text) =>
+    text.split("\n").filter((line) => !line.startsWith("# Managed"));
+  const kept = ["# mine", "my-private-notes/", ".ajs-managed.json"];
+  assert.deepEqual(entries(first), [...kept, "mod-a-alpha", ""]);
+  assert.deepEqual(entries(readText(file)), [
+    ...kept,
+    "mod-a-alpha",
+    "mod-b-beta",
+    "",
+  ]);
+});
+
 void test("--list reports skills with their source and changes nothing", () => {
   writeAntelopeConfig(root);
   writeSkillPackage(join(root, "node_modules", "mod-a"), "mod-a", ["alpha"]);

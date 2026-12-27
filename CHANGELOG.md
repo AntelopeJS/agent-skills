@@ -2,6 +2,11 @@
 
 Releases of the `antelopejs` plugin for Claude Code and OpenAI Codex. The `@antelopejs/agent-skills` npm package has its own releases, tagged `agent-skills-v<version>`.
 
+## 0.20.3
+
+- The sync keeps the lines of a `.gitignore` you wrote in `.claude/skills` or `.agents/skills` and writes its own block below them. It replaced the file before.
+- `evals prepare --out` replaces an earlier run only and refuses a directory that holds anything else. It deleted the whole directory before.
+
 ## 0.20.2
 
 - The interface resolver reads a package's `exports` the way Node does. `show core` listed `@antelopejs/interface-core/listener`, which cannot be imported, and left out `interface-core/errors`; it now lists every wildcard under its own path, leaves out excluded subpaths and reads every form of `exports`.
