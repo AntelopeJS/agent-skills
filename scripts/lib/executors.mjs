@@ -457,7 +457,8 @@ function isListedModel(model) {
 }
 
 /**
- * The model the Codex CLI picks by itself, none when its cache does not tell.
+ * The listed model with the lowest `priority` in the Codex CLI's cache, none
+ * when the cache does not tell.
  * @param {string} home
  * @returns {string[]}
  */

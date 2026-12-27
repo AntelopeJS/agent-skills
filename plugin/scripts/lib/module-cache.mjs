@@ -31,8 +31,6 @@ function compareNumeric(a, b) {
 }
 
 /**
- * Orders versions from the highest down, a prerelease below its release, then
- * an unversioned folder.
  * @param {string | null} a
  * @param {string | null} b
  * @returns {number}

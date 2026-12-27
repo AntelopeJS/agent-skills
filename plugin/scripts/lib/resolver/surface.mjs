@@ -28,9 +28,6 @@ import {
  */
 
 /**
- * The subpaths an interface package names: the keys of its `exports`, each
- * `*` key standing for the files directly behind it, or those of its
- * `typesVersions` when it has no `exports`.
  * @param {PackageEntry} entry
  * @returns {string[]}
  */

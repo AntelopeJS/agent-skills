@@ -44,7 +44,7 @@ import { listedVariables } from "./sketch-variables.mjs";
  * @property {string[]} missingMentions
  * @property {string[]} forbiddenMentions
  * @property {boolean} behaviourOk
- * @property {import("./dataset.mjs").EvalBehaviour} [behaviour] The behaviour the case asks for.
+ * @property {import("./dataset.mjs").EvalBehaviour} [behaviour]
  */
 
 /** @typedef {SkippedAnswer | AnsweredCase} AnswerResult */

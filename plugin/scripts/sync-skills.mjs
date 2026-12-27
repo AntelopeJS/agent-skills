@@ -380,10 +380,9 @@ function symlinkPointsTo(name, dir, target) {
 }
 
 /**
- * Removes a link, which another sync may have removed already.
  * @param {string} name
  */
-function removeLink(name) {
+function removeLinkIfPresent(name) {
   try {
     unlinkSync(name);
   } catch (error) {
@@ -392,12 +391,11 @@ function removeLink(name) {
 }
 
 /**
- * Makes a link, which another sync may have made already.
  * @param {string} name
  * @param {string} dir The real path of the directory holding `name`.
  * @param {string} target
  */
-function makeLink(name, dir, target) {
+function ensureLink(name, dir, target) {
   try {
     symlinkSync(relative(dir, target), name);
   } catch (error) {
@@ -425,7 +423,7 @@ function pruneManaged(state) {
       continue;
     }
     if (wanted) continue;
-    if (st && !DRY_RUN) removeLink(name);
+    if (st && !DRY_RUN) removeLinkIfPresent(name);
     if (st) removed.push(name);
     managed.delete(name);
   }
@@ -454,8 +452,8 @@ function linkSkill(name, skillDir, state) {
   }
   state.managed.add(name);
   if (!DRY_RUN) {
-    if (st) removeLink(name);
-    makeLink(name, dir, skillDir);
+    if (st) removeLinkIfPresent(name);
+    ensureLink(name, dir, skillDir);
   }
   return STATUS.added;
 }

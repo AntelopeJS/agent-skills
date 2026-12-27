@@ -175,7 +175,6 @@ function exportedNames(text) {
 }
 
 /**
- * What one declaration file exports by itself, and the modules it re-exports whole.
  * @param {string} file
  * @returns {FileNames & { stars: string[] }}
  */
@@ -249,7 +248,6 @@ export class ModuleResolver {
   }
 
   /**
-   * The declaration file behind a specifier that `fromFile` re-exports whole.
    * @param {string} specifier
    * @param {string} fromFile
    * @returns {string | null}

@@ -21,9 +21,8 @@ const GLOB_SOURCES = {
 };
 
 /**
- * The directories a repository root declares as workspace packages, through
- * its pnpm-workspace.yaml or the `workspaces` of its package.json.
- *
+ * Whether a repository root declares workspace packages, through its
+ * pnpm-workspace.yaml or the `workspaces` of its package.json.
  * @param {string} dir
  * @returns {boolean}
  */
@@ -35,7 +34,6 @@ export function declaresWorkspaces(dir) {
 }
 
 /**
- * The entries of the `packages` list, written as lines or between brackets.
  * @param {string} root
  * @returns {string[]}
  */
@@ -112,8 +110,8 @@ function globPattern(glob) {
 }
 
 /**
- * The folders a glob names, `*` matching inside a path segment and `**` any
- * number of them. A `**` is followed three folders deep.
+ * The folders a glob names, `*` matching inside a path segment and `**` up to
+ * three of them.
  * @param {string} root
  * @param {string} glob
  * @returns {string[]}

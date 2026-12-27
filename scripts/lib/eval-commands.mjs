@@ -69,7 +69,6 @@ function modelList(value) {
 }
 
 /**
- * The ids an option gives, which must all be among those the run holds.
  * @param {string | undefined} value
  * @param {string} name
  * @param {string[]} known
@@ -83,7 +82,6 @@ function idsOfRun(value, name, known) {
 }
 
 /**
- * The models of a run that `--models` keeps, all by default.
  * @param {EvalValues} values
  * @param {Manifest} manifest
  * @returns {MatrixEntry[]}
