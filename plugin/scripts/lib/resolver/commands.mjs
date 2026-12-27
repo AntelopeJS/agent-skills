@@ -49,6 +49,9 @@ import { parseDmsSpec, resolveTarget } from "./targets.mjs";
  * @property {string} source
  */
 
+/** The most results the npm registry returns for one search; npm asks for 20 by default. */
+const SEARCH_LIMIT = 250;
+
 /**
  * @returns {Map<string, PackageEntry>}
  */
@@ -92,7 +95,12 @@ function localRows() {
  * @returns {void}
  */
 function addNpmRows(byKey, prefix) {
-  const results = npm(["search", prefix]);
+  const results = npm([
+    "search",
+    prefix,
+    "--searchlimit",
+    String(SEARCH_LIMIT),
+  ]);
   if (!Array.isArray(results) && !isText(results))
     throw new TypeError("npm search printed no list of packages");
   for (const r of Array.isArray(results) ? results : []) {

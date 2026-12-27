@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { join } from "node:path";
+import { chmodSync } from "node:fs";
+import { delimiter, join } from "node:path";
 
 import {
   makeTempDir,
@@ -178,4 +179,35 @@ void test("show names import aliases, type and multi-line export lists, const en
     "re-export Two",
     "re-export one",
   ]);
+});
+
+void test("list asks npm for more than its default page of 20 packages (a search without a limit fails)", () => {
+  const root = makeTempDir();
+  try {
+    const npm = join(root, "bin", "npm");
+    writeFile(
+      npm,
+      [
+        "#!/usr/bin/env node",
+        "const args = process.argv.slice(2);",
+        'const at = args.indexOf("--searchlimit");',
+        "const limit = at < 0 ? 20 : Number(args[at + 1]);",
+        "const all = Array.from({ length: 25 }, (_, i) => ({ name: `@antelopejs/interface-n${i}`, version: '1.0.0' }));",
+        "console.log(JSON.stringify(all.slice(0, limit)));",
+      ].join("\n"),
+    );
+    chmodSync(npm, 0o755);
+    writeJson(join(root, "app", "package.json"), { name: "consumer" });
+
+    const rows = parseJson(
+      runScript(SCRIPT, join(root, "app"), ["list", "--json"], {
+        ...process.env,
+        PATH: `${join(root, "bin")}${delimiter}${process.env.PATH}`,
+      }),
+    );
+
+    assert.equal(Array.isArray(rows) ? rows.length : undefined, 25);
+  } finally {
+    removeDir(root);
+  }
 });
