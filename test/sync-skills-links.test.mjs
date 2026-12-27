@@ -225,3 +225,20 @@ void test("replaceFile replaces a link that appeared after the check (a write th
   assert.equal(readText(join(project, "list")), "content\n");
   assertOutsideUntouched();
 });
+
+void test("a .claude that is a file is left alone with one line and the other target syncs (a sync that enters it throws and fails)", () => {
+  writeFile(join(project, ".claude"), MARKER);
+
+  const result = spawnSync(process.execPath, [SCRIPT, "--quiet"], {
+    cwd: project,
+    encoding: "utf8",
+  });
+
+  assert.equal(result.status, 0);
+  assert.match(
+    result.stderr,
+    /^warning: \.claude\/skills: not synced[^\n]*\n$/,
+  );
+  assert.equal(readText(join(project, ".claude")), MARKER);
+  assert.ok(existsSync(join(project, ".agents", "skills", "mod-a-alpha")));
+});

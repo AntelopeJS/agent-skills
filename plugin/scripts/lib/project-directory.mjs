@@ -59,8 +59,7 @@ export function enterProjectDirectory(project, parts, create) {
     const st = lstatSafe(part);
     if (!st && !create) return { dir: null, refused: null };
     if (!st) mkdirSync(part, { recursive: true });
-    if (st?.isSymbolicLink() && !isDirectorySafe(part))
-      return { dir: null, refused };
+    if (st && !isDirectorySafe(part)) return { dir: null, refused };
     process.chdir(part);
     dir = realpathSync(".");
     if (!isProjectFolder(project, dir)) return { dir: null, refused };
