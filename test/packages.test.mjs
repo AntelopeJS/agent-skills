@@ -103,6 +103,24 @@ void test("fetches the repository skills of the current default-branch commit, a
   assert.ok(!existsSync(join(first, "verify-second")));
 });
 
+void test("downloads the repository skills with the commit, not file by file at the checkout", async () => {
+  const repo = join(root, "repo");
+  execFileSync("git", ["init", "-q", repo]);
+  execFileSync("git", ["-C", repo, "config", "uploadpack.allowFilter", "true"]);
+  commitSkill(repo, "verify-first");
+  process.env.GIT_NO_LAZY_FETCH = "1";
+  try {
+    const skills = await fetchRepoSkills(
+      pathToFileURL(repo).href,
+      join(root, "cache"),
+    );
+
+    assert.ok(existsSync(join(skills, "verify-first", "SKILL.md")));
+  } finally {
+    delete process.env.GIT_NO_LAZY_FETCH;
+  }
+});
+
 void test("names the repository when it keeps no .agents/skills", async () => {
   const repo = join(root, "bare");
   execFileSync("git", ["init", "-q", repo]);

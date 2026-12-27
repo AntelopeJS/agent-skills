@@ -143,17 +143,7 @@ export async function fetchRepoSkills(url, cacheRoot = packageCacheRoot()) {
   const work = mkdtempSync(join(dest, ".fetch-"));
   try {
     await git(["init", "-q", work]);
-    await git([
-      "-C",
-      work,
-      "fetch",
-      "-q",
-      "--depth",
-      "1",
-      "--filter=blob:none",
-      url,
-      commit,
-    ]);
+    await git(["-C", work, "fetch", "-q", "--depth", "1", url, commit]);
     await git([
       "-C",
       work,
