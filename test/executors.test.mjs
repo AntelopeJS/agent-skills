@@ -342,3 +342,24 @@ void test("a run resumed over a hand-written executor.json keeps the observed mo
     ["claude-opus-5-5"],
   );
 });
+
+void test("a model with nothing to answer still gets its record (a write into its missing folder fails)", async () => {
+  writeRun({
+    dir,
+    cases: [caseOf("pages", ["dms-pages"])],
+    skills: [skillOf("dms-pages")],
+    models: [OPUS],
+    options: { modes: ["answers"] },
+  });
+
+  const result = await execRun({
+    dir,
+    options: { run: fakeRun([]), bins: { claude: "true" } },
+  });
+
+  assert.equal(result.executed, 0);
+  assert.equal(
+    readExecutorRecords(dir, [OPUS]).get(OPUS.id)?.executor,
+    "claude",
+  );
+});

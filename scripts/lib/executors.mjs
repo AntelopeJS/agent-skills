@@ -533,6 +533,7 @@ function writeExecutorRecord(dir, entry, { bins, observed, at }) {
     sanitization: SANITIZATION[entry.executor],
     at,
   };
+  mkdirSync(join(dir, entry.id), { recursive: true });
   writeFileSync(
     join(dir, entry.id, EXECUTOR_FILE),
     `${JSON.stringify(record, null, 2)}\n`,
