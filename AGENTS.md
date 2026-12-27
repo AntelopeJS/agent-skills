@@ -15,7 +15,7 @@ The AntelopeJS agent plugin for Claude Code and OpenAI Codex: the sync of the sk
 
 ## Checks and tests
 
-- `typecheck` runs `tsc` over `plugin/packages/agent-skills` only (JSDoc types in `index.mjs` checked against `index.d.ts`); the rest is untyped JavaScript. `test/tsconfig.json` lists the test files typed the same way, so type-aware lint reads `node:` types in them: add a new test file there to type it the same way. `pnpm test` runs the `node:test` suites in `test/`.
+- `typecheck` checks the JSDoc types of `plugin/packages/agent-skills` (`index.mjs` against `index.d.ts`), then of the test files `test/tsconfig.json` lists and of every script they import. It only parses the other JavaScript. Add a new test file to that list, so type-aware lint reads `node:` types in it too. `pnpm test` runs the `node:test` suites in `test/`.
 - `pnpm run checks` does not run the evals. CI runs `pnpm evals:check` and `pnpm evals:baseline` (deterministic, no key, no model) after the checks. The model-backed evals run through `evals prepare`, `exec` (the local `claude` and `codex` CLIs) or an Amp Thread, and `score`; the repository's `eval-skills` skill (`.agents/skills/eval-skills`, not shipped in the plugin) describes both executors. A change to `scripts/lib/` that touches scoring, the pass bar or the executors needs its test.
 
 <!-- antelopejs-guardrails:start -->
