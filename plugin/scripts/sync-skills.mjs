@@ -94,6 +94,8 @@ const DRY_RUN = argv.has("--dry-run") || LIST;
 const cwd = realpathSync(process.cwd());
 const MANIFEST_FILE = ".ajs-managed.json";
 const GITIGNORE_FILE = ".gitignore";
+const GITIGNORE_HEADER =
+  "# Managed by the antelopejs agent skills sync — do not edit.";
 const TARGET_FLAG = "--target";
 const ALL_TARGETS = "all";
 const USAGE_EXIT_CODE = 2;
@@ -148,10 +150,10 @@ const STATUS = { linked: "linked", added: "added", skipped: "skipped" };
  * the AdonisJS template). Anywhere else the script exits 0 and does nothing.
  *
  * Only entries the script created are ever touched: each target directory
- * tracks them in its own `.ajs-managed.json`, and a generated `.gitignore` there
- * keeps them out of git. Managed entries whose package or skill disappeared are
- * pruned. A target directory may be a link to another folder of the project;
- * the script leaves any other link alone, says why and still exits 0.
+ * tracks them in its own `.ajs-managed.json`, and a generated block in its
+ * `.gitignore` keeps them out of git. Managed entries whose package or skill
+ * disappeared are pruned. A target directory may be a link to another folder of
+ * the project; the script leaves any other link alone, says why and still exits 0.
  *
  * Flags:
  *   --target claude|codex|all
@@ -352,16 +354,21 @@ function saveManifest(entries) {
 }
 
 /**
+ * Lists the entries under the sync's header. The lines above the header are
+ * the user's and stay; a file that holds some is theirs to commit, so it does
+ * not ignore itself.
  * @param {Iterable<string>} entries
  */
 function writeGitignore(entries) {
+  const [own] = readTextSafe(GITIGNORE_FILE).split(GITIGNORE_HEADER);
   const lines = [
-    "# Managed by the antelopejs agent skills sync — do not edit.",
-    GITIGNORE_FILE,
+    GITIGNORE_HEADER,
+    ...(own ? [] : [GITIGNORE_FILE]),
     MANIFEST_FILE,
     ...[...entries].sort(compareText),
   ];
-  replaceFile(GITIGNORE_FILE, `${lines.join("\n")}\n`);
+  const gap = own && !own.endsWith("\n") ? "\n" : "";
+  replaceFile(GITIGNORE_FILE, `${own}${gap}${lines.join("\n")}\n`);
 }
 
 /**
