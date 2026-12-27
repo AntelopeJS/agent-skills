@@ -222,6 +222,9 @@ function bestEffortVersions(target) {
  */
 export function cmdShow(input, json) {
   const target = resolveTarget(input);
+  const host = parseDmsSpec(input);
+  if (host && !target.parts.length)
+    fail(`${nameOf(target.entry.pkg)} has no interface '${host.interfaceSub}'`);
   const subs = target.parts.map((s) => ({
     ...s,
     symbols: exportedSymbols(s.dts),

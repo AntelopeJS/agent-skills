@@ -100,7 +100,13 @@ export function subpaths(entry) {
 export function dmsGroups(entry) {
   /** @type {Map<string, string>} */
   const groups = new Map();
-  const keys = entriesOf(entry.pkg.exports).map(([key]) => key);
+  const targets = new Map(
+    entriesOf(entry.pkg.exports).map(([key, target]) => [
+      key,
+      typesTarget(target),
+    ]),
+  );
+  const keys = [...targets.keys()].filter((key) => targets.get(key) !== null);
   for (const key of keys) {
     if (key === "." || key === "./package.json") continue;
     const sub = key.replace(/^\.\//, "");
@@ -115,7 +121,11 @@ export function dmsGroups(entry) {
     const dir = join(entry.dir, baseUrlOf(entry.pkg), "interfaces");
     if (insidePackage(entry.dir, dir) && isDirectorySafe(dir)) {
       for (const e of readdirSync(dir)) {
-        if (isDirectorySafe(join(dir, e)) && !groups.has(e))
+        if (
+          isDirectorySafe(join(dir, e)) &&
+          !groups.has(e) &&
+          targets.get(`./interfaces/${e}`) !== null
+        )
           groups.set(e, `interfaces/${e}`);
       }
     }
@@ -125,7 +135,8 @@ export function dmsGroups(entry) {
 
 /**
  * The importable parts of one host interface group: every .d.ts under its dir
- * (depth-limited), as { subpath, import, dts } with the index folded to '.'.
+ * (depth-limited), as { subpath, import, dts } with the index folded to '.',
+ * and the group's own export when that is a file beside the directory.
  * @param {PackageEntry} entry
  * @param {string} groupSub
  * @returns {InterfacePart[]}
@@ -165,6 +176,9 @@ export function dmsGroupParts(entry, groupSub) {
     }
   };
   walk(root, "", 2);
+  const own = packagePart(entry, groupSub);
+  if (own && !parts.some((part) => part.subpath === "."))
+    parts.push({ ...own, subpath: "." });
   return parts.sort((a, b) =>
     a.subpath === "."
       ? -1

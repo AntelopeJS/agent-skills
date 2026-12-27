@@ -270,3 +270,43 @@ void test("a package whose extraction was interrupted is fetched again (an extra
     removeDir(root);
   }
 });
+
+const HOST_EXPORTS = {
+  "./interface": { types: "./dist/interface.d.ts" },
+  "./interfaces/*": { types: "./dist/interfaces/*/index.d.ts" },
+  "./interfaces/hidden": null,
+};
+const HOST_FILES = {
+  "dist/interface.d.ts": LINE,
+  "dist/interfaces/open/index.d.ts": LINE,
+  "dist/interfaces/hidden/index.d.ts": LINE,
+};
+
+void test("show reads a host's ./interface that is one file (a walk of directories only shows an empty surface)", () => {
+  const output = runWithPackage({ exports: HOST_EXPORTS }, HOST_FILES, [
+    "show",
+    `${NAME}/interface`,
+  ]);
+
+  assert.match(output, /const\s+a$/m);
+});
+
+void test("show fails on an interface the host does not have (an empty surface with exit 0 fails)", () => {
+  assert.throws(
+    () =>
+      runWithPackage({ exports: HOST_EXPORTS }, HOST_FILES, [
+        "show",
+        `${NAME}/interfaces/nope`,
+      ]),
+    /has no interface 'interfaces\/nope'/,
+  );
+});
+
+void test("list leaves out a host interface that exports maps to null (a listing of the directories fails)", () => {
+  const output = runWithPackage({ exports: HOST_EXPORTS }, HOST_FILES, [
+    "list",
+  ]);
+
+  assert.match(output, /interfaces\/open/);
+  assert.doesNotMatch(output, /interfaces\/hidden/);
+});
