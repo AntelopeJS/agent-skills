@@ -380,6 +380,32 @@ function symlinkPointsTo(name, dir, target) {
 }
 
 /**
+ * Removes a link, which another sync may have removed already.
+ * @param {string} name
+ */
+function removeLink(name) {
+  try {
+    unlinkSync(name);
+  } catch (error) {
+    if (fieldOf(error, "code") !== "ENOENT") throw error;
+  }
+}
+
+/**
+ * Makes a link, which another sync may have made already.
+ * @param {string} name
+ * @param {string} dir The real path of the directory holding `name`.
+ * @param {string} target
+ */
+function makeLink(name, dir, target) {
+  try {
+    symlinkSync(relative(dir, target), name);
+  } catch (error) {
+    if (!symlinkPointsTo(name, dir, target)) throw error;
+  }
+}
+
+/**
  * Drops managed entries that are no longer desired. A managed entry the user
  * replaced with a real file or directory becomes theirs and leaves the manifest.
  * @param {SyncState} state
@@ -399,13 +425,15 @@ function pruneManaged(state) {
       continue;
     }
     if (wanted) continue;
-    if (st && !DRY_RUN) unlinkSync(name);
+    if (st && !DRY_RUN) removeLink(name);
     if (st) removed.push(name);
     managed.delete(name);
   }
 }
 
 /**
+ * Links a skill. A link that already leads to it is taken as managed, whoever
+ * made it: a sync stopped before it wrote its manifest leaves such links.
  * @param {string} name
  * @param {string} skillDir
  * @param {SyncState} state
@@ -414,6 +442,10 @@ function pruneManaged(state) {
 function linkSkill(name, skillDir, state) {
   const { target, dir } = state;
   const st = lstatSafe(name);
+  if (symlinkPointsTo(name, dir, skillDir)) {
+    state.managed.add(name);
+    return STATUS.linked;
+  }
   if (st && !state.managed.has(name)) {
     state.warnings.push(
       `${name}: already exists in ${target.label} and is not managed — skipped.`,
@@ -421,10 +453,9 @@ function linkSkill(name, skillDir, state) {
     return STATUS.skipped;
   }
   state.managed.add(name);
-  if (symlinkPointsTo(name, dir, skillDir)) return STATUS.linked;
   if (!DRY_RUN) {
-    if (st) unlinkSync(name);
-    symlinkSync(relative(dir, skillDir), name);
+    if (st) removeLink(name);
+    makeLink(name, dir, skillDir);
   }
   return STATUS.added;
 }

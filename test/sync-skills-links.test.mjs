@@ -7,6 +7,7 @@ import {
   mkdirSync,
   realpathSync,
   renameSync,
+  rmSync,
   symlinkSync,
 } from "node:fs";
 import { join } from "node:path";
@@ -241,4 +242,41 @@ void test("a .claude that is a file is left alone with one line and the other ta
   );
   assert.equal(readText(join(project, ".claude")), MARKER);
   assert.ok(existsSync(join(project, ".agents", "skills", "mod-a-alpha")));
+});
+
+/**
+ * @param {string[]} [nodeArgs]
+ * @returns {import("node:child_process").SpawnSyncReturns<string>}
+ */
+function syncQuietly(nodeArgs = []) {
+  return spawnSync(process.execPath, [...nodeArgs, SCRIPT, "--quiet"], {
+    cwd: project,
+    encoding: "utf8",
+  });
+}
+
+void test("a sync that stopped before it wrote its manifest is finished by the next one (its links then read as the user's, and fail)", () => {
+  const manifest = join(project, ".claude", "skills", ".ajs-managed.json");
+  syncQuietly();
+  rmSync(manifest);
+
+  syncQuietly();
+
+  assert.deepEqual(readJson(manifest), { entries: ["mod-a-alpha"] });
+});
+
+/** Makes every link a sync is about to make, as another sync would between its check and its write. */
+const RIVAL = `data:text/javascript,${encodeURIComponent(
+  'import fs from "node:fs"; import { syncBuiltinESMExports } from "node:module"; const make = fs.symlinkSync; fs.symlinkSync = (...args) => { make(...args); make(...args); }; syncBuiltinESMExports();',
+)}`;
+
+void test("a sync whose link another one makes first succeeds and manages it (a link made without expecting it fails)", () => {
+  const result = syncQuietly(["--import", RIVAL]);
+
+  assert.equal(result.stderr, "");
+  assert.equal(result.status, 0);
+  assert.deepEqual(
+    readJson(join(project, ".claude", "skills", ".ajs-managed.json")),
+    { entries: ["mod-a-alpha"] },
+  );
 });
