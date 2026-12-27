@@ -172,8 +172,19 @@ function exportedNames(text) {
   ];
 }
 
-/** @type {FileNames} */
-const EMPTY = { names: new Set(), permissive: false };
+/**
+ * What one declaration file exports by itself, and the modules it re-exports whole.
+ * @param {string} file
+ * @returns {FileNames & { stars: string[] }}
+ */
+function readExports(file) {
+  const text = readFileSync(file, "utf8").replace(COMMENT_RE, "");
+  return {
+    names: new Set(exportedNames(text)),
+    permissive: EXPORT_ASSIGNMENT_RE.test(text),
+    stars: [...text.matchAll(STAR_RE)].map((match) => match[1]),
+  };
+}
 
 /** Resolves module specifiers against one project, with its own caches. */
 export class ModuleResolver {
@@ -183,8 +194,8 @@ export class ModuleResolver {
   #packages = new Map();
   /** @type {Map<string, Promise<FileNames>>} */
   #files = new Map();
-  /** @type {Set<string>} */
-  #visiting = new Set();
+  /** @type {Map<string, ReturnType<typeof readExports>>} */
+  #own = new Map();
   /** @type {Map<string, Promise<ModuleResolution>>} */
   #modules = new Map();
 
@@ -223,22 +234,27 @@ export class ModuleResolver {
   }
 
   /**
+   * @param {string} file
+   * @returns {ReturnType<typeof readExports>}
+   */
+  #ownExports(file) {
+    const own = this.#own.get(file) ?? readExports(file);
+    this.#own.set(file, own);
+    return own;
+  }
+
+  /**
+   * The declaration file behind a specifier that `fromFile` re-exports whole.
    * @param {string} specifier
    * @param {string} fromFile
-   * @returns {Promise<FileNames>}
+   * @returns {string | null}
    */
-  async #starNames(specifier, fromFile) {
-    if (!specifier.startsWith("."))
-      return (
-        (await this.resolveModule(specifier)).names ?? {
-          names: new Set(),
-          permissive: true,
-        }
-      );
-    const target = declarationAt(resolve(dirname(fromFile), specifier));
-    return target && !this.#visiting.has(target)
-      ? this.#fileNames(target)
-      : EMPTY;
+  #starFile(specifier, fromFile) {
+    if (specifier.startsWith("."))
+      return declarationAt(resolve(dirname(fromFile), specifier));
+    const { name, subpath } = splitSpecifier(specifier);
+    const entry = this.#packageEntry(name);
+    return entry ? (entryDts(entry.dir, entry.pkg, subpath).dts ?? null) : null;
   }
 
   /**
@@ -252,20 +268,30 @@ export class ModuleResolver {
   }
 
   /**
+   * The names a file exports, those of every file it re-exports included. A
+   * re-export that leads to no file makes the result permissive.
    * @param {string} file
    * @returns {Promise<FileNames>}
    */
   async #readFileNames(file) {
-    this.#visiting.add(file);
-    const text = readFileSync(file, "utf8").replace(COMMENT_RE, "");
-    const names = new Set(exportedNames(text));
-    let permissive = EXPORT_ASSIGNMENT_RE.test(text);
-    for (const match of text.matchAll(STAR_RE)) {
-      const nested = await this.#starNames(match[1], file);
-      for (const name of nested.names) if (name !== "default") names.add(name);
-      permissive ||= nested.permissive;
+    const names = new Set(this.#ownExports(file).names);
+    let permissive = false;
+    const reached = new Set([file]);
+    for (const current of reached) {
+      const own = this.#ownExports(current);
+      for (const name of own.names) if (name !== "default") names.add(name);
+      permissive ||= own.permissive;
+      for (const specifier of own.stars) {
+        if (isBuiltin(specifier)) {
+          const builtin = await this.resolveModule(specifier);
+          for (const name of builtin.names?.names ?? []) names.add(name);
+          continue;
+        }
+        const target = this.#starFile(specifier, current);
+        if (target) reached.add(target);
+        else permissive = true;
+      }
     }
-    this.#visiting.delete(file);
     return { names, permissive };
   }
 

@@ -339,3 +339,31 @@ void test("does not call a type of a node built-in invented (a check against the
   assert.deepEqual(unknownNames(report), ["spawnAll"]);
   assert.equal(report.checked, 3);
 });
+
+void test("reads every file of an export * cycle whole, whichever is read first (a cache filled inside the cycle fails)", async () => {
+  writePackage(
+    project,
+    "@antelopejs/interface-loop",
+    { exports: { "./*": { types: "./*.d.ts" } } },
+    {
+      "a.d.ts": "export * from './b';\nexport declare const InA: 1;\n",
+      "b.d.ts": "export * from './a';\nexport declare const InB: 1;\n",
+      "c.d.ts": "export * from './gone';\nexport declare const InC: 1;\n",
+    },
+  );
+
+  const report = await verify(
+    [
+      fence,
+      'import { InA, InB } from "@antelopejs/interface-loop/a";',
+      'import { InA as A, InB as B, InD } from "@antelopejs/interface-loop/b";',
+      fence,
+    ].join("\n"),
+  );
+  const unreadable = await verify(
+    `${fence}\nimport { FromGone } from "@antelopejs/interface-loop/c";\n${fence}`,
+  );
+
+  assert.deepEqual(unknownNames(report), ["InD"]);
+  assert.deepEqual(unreadable.findings, []);
+});
