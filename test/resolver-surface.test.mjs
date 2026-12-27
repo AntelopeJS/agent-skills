@@ -148,3 +148,34 @@ void test("show leaves out a subpath that exports maps to null (a wildcard listi
     [`${NAME}/open`],
   );
 });
+
+void test("show names import aliases, type and multi-line export lists, const enums and $ names (a line-by-line reader of declarations fails)", () => {
+  const [{ symbols }] = show(
+    { exports: { ".": { types: "./dist/index.d.ts" } } },
+    {
+      "dist/index.d.ts": [
+        "export import Get = routes.Get;",
+        'export type { Body, Reply as Answer } from "./http";',
+        "export {",
+        "  one,",
+        "  type Two,",
+        '} from "./parts";',
+        "export declare const enum Level {",
+        "}",
+        "export declare const $root: 1;",
+        "export {};",
+        "",
+      ].join("\n"),
+    },
+  );
+
+  assert.deepEqual([...symbols].sort(), [
+    "const $root",
+    "enum Level",
+    "import Get",
+    "re-export Answer",
+    "re-export Body",
+    "re-export Two",
+    "re-export one",
+  ]);
+});

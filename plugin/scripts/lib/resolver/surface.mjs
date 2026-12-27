@@ -175,25 +175,27 @@ export function dmsGroupParts(entry, groupSub) {
 }
 
 const DECL_RE =
-  /^export\s+(?:declare\s+)?(?:default\s+)?(?:abstract\s+)?(class|interface|type|enum|const|function|namespace|let|var)\s+([A-Za-z0-9_]+)/;
-const DEFAULT_RE = /^export\s+default\s+([A-Za-z0-9_]+)\s*;/;
-const REEXPORT_RE = /^export\s*\{([^}]*)\}\s*(?:from\b|;)/;
+  /^export\s+(?:declare\s+)?(?:default\s+)?(?:abstract\s+)?(?:const\s+(?=enum\b))?(class|interface|type|enum|const|function|namespace|let|var|import)\s+([\w$]+)/gm;
+const DEFAULT_RE = /^export\s+(default)\s+([\w$]+)\s*;/gm;
+const REEXPORT_RE = /^export\s+(?:type\s+)?\{([^}]*)\}/gm;
 /**
  * `export * from "./form"` / `export * as NS from "./x"` — barrel index files
  * (e.g. a group's index) aggregate their parts this way; surface the source so
  * the index isn't reported as empty.
  */
 const REEXPORT_STAR_RE =
-  /^export\s+\*\s+(?:as\s+([A-Za-z0-9_]+)\s+)?from\s*["']([^"']+)["']/;
+  /^export\s+(?:type\s+)?\*\s+(?:as\s+([\w$]+)\s+)?from\s*["']([^"']+)["']/gm;
 
 /**
- * @param {string} token
- * @returns {string}
+ * @param {string} list The names between the braces of an `export { … }`.
+ * @returns {string[]}
  */
-function reexportName(token) {
-  const aliased = token.match(/\bas\s+([A-Za-z0-9_]+)/);
-  if (aliased) return aliased[1];
-  return token.replace(/^type\s+/, "").trim();
+function reexportNames(list) {
+  return list
+    .split(",")
+    .map((token) => token.trim().replace(/^type\s+/, ""))
+    .map((token) => token.match(/\bas\s+([\w$]+)$/)?.[1] ?? token)
+    .filter(Boolean);
 }
 
 /**
@@ -203,46 +205,28 @@ function reexportName(token) {
  */
 export function exportedSymbols(dtsPath) {
   if (!dtsPath || !existsSync(dtsPath)) return [];
-  /** @type {{ kind: string, name: string }[]} */
-  const out = [];
-  /** @type {Set<string>} */
-  const seen = new Set();
-  /**
-   * @param {string} kind
-   * @param {string} name
-   */
-  const push = (kind, name) => {
-    if (!name) return;
-    const key = `${kind} ${name}`;
-    if (seen.has(key)) return;
-    seen.add(key);
-    out.push({ kind, name });
-  };
-  for (const line of readFileSync(dtsPath, "utf8").split("\n")) {
-    const decl = line.match(DECL_RE);
-    if (decl) {
-      push(decl[1], decl[2]);
-      continue;
-    }
-    const def = line.match(DEFAULT_RE);
-    if (def) {
-      push("default", def[1]);
-      continue;
-    }
-    const re = line.match(REEXPORT_RE);
-    if (re) {
-      for (const token of re[1].split(",")) {
-        const name = reexportName(token);
-        if (name) push("re-export", name);
-      }
-      continue;
-    }
-    const star = line.match(REEXPORT_STAR_RE);
-    if (star)
-      push(
-        "re-export",
-        star[1] ? `${star[1]} (* from ${star[2]})` : `* from ${star[2]}`,
-      );
-  }
-  return out;
+  const text = readFileSync(dtsPath, "utf8");
+  const found = [
+    ...[DECL_RE, DEFAULT_RE].flatMap((re) =>
+      [...text.matchAll(re)].map(({ index, 1: kind, 2: name }) => ({
+        index,
+        kind,
+        name,
+      })),
+    ),
+    ...[...text.matchAll(REEXPORT_RE)].flatMap(({ index, 1: list }) =>
+      reexportNames(list).map((name) => ({ index, kind: "re-export", name })),
+    ),
+    ...[...text.matchAll(REEXPORT_STAR_RE)].map(
+      ({ index, 1: alias, 2: source }) => ({
+        index,
+        kind: "re-export",
+        name: alias ? `${alias} (* from ${source})` : `* from ${source}`,
+      }),
+    ),
+  ].sort((a, b) => a.index - b.index);
+  const unique = new Map(
+    found.map(({ kind, name }) => [`${kind} ${name}`, { kind, name }]),
+  );
+  return [...unique.values()];
 }
