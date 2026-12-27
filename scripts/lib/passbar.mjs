@@ -260,7 +260,10 @@ function commonSummary(result, ids) {
  * @returns {Failure[]}
  */
 function corpusFailures(current, against) {
-  const ids = new Set(against.trigger.map((item) => item.id));
+  const scored = new Set(current.trigger.map((item) => item.id));
+  const ids = new Set(
+    against.trigger.map((item) => item.id).filter((id) => scored.has(id)),
+  );
   const now = commonSummary(current, ids);
   const before = commonSummary(against, ids);
   return METRICS.filter(
@@ -276,7 +279,7 @@ function corpusFailures(current, against) {
  * Applies the pass bar of decisions 19 to 21 and 23 to a scored run:
  * no regression against `main`'s run, every new case passing on every model,
  * the per-skill floors and invented-name rule for the touched skills, and at
- * most a 2-point drop of the full-corpus means.
+ * most a 2-point drop of the full-corpus means, over the cases both runs hold.
  * @param {ScoredRun} current
  * @param {PassBarOptions} [options]
  * @returns {PassBar}
