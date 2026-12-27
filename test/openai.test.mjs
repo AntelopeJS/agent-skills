@@ -89,3 +89,29 @@ void test("an API error, an incomplete response and a missing key are all refuse
     /OPENAI_API_KEY is not set/,
   );
 });
+
+void test("a refusal and an error page are reported as what they are (an empty answer, or a JSON syntax error, fails)", async () => {
+  const request = { system: "s", user: "u" };
+  const refused = fakeFetch({
+    status: "completed",
+    output: [{ content: [{ type: "refusal", refusal: "not this" }] }],
+  });
+
+  await assert.rejects(
+    createOpenAIBackend({ apiKey: "k", fetchImpl: refused.impl }).complete(
+      request,
+    ),
+    /refused \(not this\)/,
+  );
+  await assert.rejects(
+    createOpenAIBackend({
+      apiKey: "k",
+      fetchImpl: async () => ({
+        ok: false,
+        status: 502,
+        json: () => Promise.reject(new SyntaxError("Unexpected token '<'")),
+      }),
+    }).complete(request),
+    /OpenAI 502/,
+  );
+});

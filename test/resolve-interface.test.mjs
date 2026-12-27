@@ -128,6 +128,10 @@ function showPackageExport(subpath, target) {
       join(pkg, "dist", "extras.d.ts"),
       "export declare const b: number;\n",
     );
+    writeFile(
+      join(pkg, "dist", "extras.d.mts"),
+      "export declare const b: number;\n",
+    );
     const shown = parseJson(
       runScript(SCRIPT, root, [
         "show",
@@ -319,6 +323,44 @@ void test("an offline pinned host resolves the matching version the CLI cached",
 
     if (!isRecord(shown)) assert.fail("show printed no object");
     assert.equal(shown.version, "2.0.0");
+  } finally {
+    removeDir(root);
+  }
+});
+
+void test("an offline pin finds the cached copy of that version beside other copies (a lookup of the installed or highest copy alone fails)", () => {
+  const root = makeTempDir();
+  const names = ["@acme/interface-shop", "@acme/module-billing"];
+  try {
+    writeJson(join(root, "package.json"), {
+      name: "consumer",
+      dependencies: Object.fromEntries(names.map((name) => [name, "^2.0.0"])),
+    });
+    for (const name of names)
+      for (const [dir, version] of [
+        [join("node_modules", name), "2.0.0"],
+        [join(".antelope", "cache", `${name}@1.1.0`), "1.1.0"],
+        [join(".antelope", "cache", `${name}@1.0.0`), "1.0.0"],
+      ]) {
+        const types = { types: "./index.d.ts" };
+        writeJson(join(root, dir, "package.json"), {
+          name,
+          version,
+          exports: { ".": types, "./interface": types },
+        });
+        writeFile(join(root, dir, "index.d.ts"), "export type A = 1;\n");
+      }
+
+    const versions = [`${names[0]}@1.0.0`, `${names[1]}@1.0.0/interface`].map(
+      (spec) => {
+        const shown = parseJson(
+          runScript(SCRIPT, root, ["show", spec, ...OFFLINE, "--json"]),
+        );
+        return isRecord(shown) ? shown.version : undefined;
+      },
+    );
+
+    assert.deepEqual(versions, ["1.0.0", "1.0.0"]);
   } finally {
     removeDir(root);
   }

@@ -1,3 +1,5 @@
+import { BEHAVIOUR_FAILURES } from "./answers.mjs";
+
 /** @typedef {import("./executors.mjs").StoredExecutorRecord} StoredExecutorRecord */
 /** @typedef {import("./matrix.mjs").MatrixEntry} MatrixEntry */
 /** @typedef {import("./passbar.mjs").PassBar} PassBar */
@@ -133,18 +135,6 @@ function failingTriggers(scored) {
       ),
   );
 }
-
-/** @type {Record<import("./dataset.mjs").EvalBehaviour, string>} */
-const BEHAVIOUR_FAILURES = {
-  "asks-first": "did not ask first",
-  "no-colour-literals": "wrote a colour literal",
-  "public-sketch-variables": "wrote a colour literal or an unlisted variable",
-  "composition-patch":
-    "wrote no Composition node, a sketch node or a colour literal",
-  "reuses-by-name": "placed no component by name, or copied a tree",
-  "composes-atoms":
-    "drew with fewer than three atoms, too much markup of its own, a bare control or a colour literal",
-};
 
 /**
  * @param {MatrixEntry} model

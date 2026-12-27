@@ -1,14 +1,18 @@
-import { existsSync, readFileSync, readdirSync } from "node:fs";
-import { dirname, join, relative, resolve } from "node:path";
+import { existsSync, readFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
 import { execFileSync } from "node:child_process";
 import { isBuiltin } from "node:module";
 import { fileURLToPath } from "node:url";
 
 import { parseJson } from "../../plugin/scripts/lib/json.mjs";
 import {
-  readManifest,
+  declarationAt,
+  entryDts,
+  exportsMap,
+  patternMatches,
   typesTarget,
-} from "../../plugin/scripts/lib/resolver/support.mjs";
+} from "../../plugin/scripts/lib/package-exports.mjs";
+import { readManifest } from "../../plugin/scripts/lib/resolver/support.mjs";
 import { cachedModuleDirs } from "../../plugin/scripts/lib/module-cache.mjs";
 import { isRecord, isText } from "../../plugin/scripts/lib/values.mjs";
 
@@ -54,14 +58,14 @@ const RESOLVER_SCRIPT = join(
 );
 const INTERFACE_PACKAGE_RE = /^@[^/]+\/interface-/;
 const RESOLVER_TIMEOUT_MS = 120_000;
-const PATTERN_SCAN_DEPTH = 6;
-const DTS_RE = /\.d\.[mc]?ts$/;
-const COMMENT_RE = /\/\*[\s\S]*?\*\/|\/\/[^\n]*/g;
+const STRING_OR_COMMENT_RE =
+  /(["'`])(?:\\.|(?!\1)[^\\\n])*\1|\/\*[\s\S]*?\*\/|\/\/[^\n]*/g;
 const DECLARATION_RE =
   /\bexport\s+(?:declare\s+)?(?:default\s+)?(?:abstract\s+)?(?:async\s+)?(?:const\s+enum|class|interface|type|enum|const|function\*?|namespace|module|let|var|import)\s+([A-Za-z_$][\w$]*)/g;
 const NAMED_EXPORT_RE = /\bexport\s+(?:type\s+)?\{([^}]*)\}/g;
-const STAR_AS_RE = /\bexport\s+\*\s+as\s+([A-Za-z_$][\w$]*)\s+from/g;
-const STAR_RE = /\bexport\s+\*\s+from\s*["']([^"']+)["']/g;
+const STAR_AS_RE =
+  /\bexport\s+(?:type\s+)?\*\s+as\s+([A-Za-z_$][\w$]*)\s+from/g;
+const STAR_RE = /\bexport\s+(?:type\s+)?\*\s+from\s*["']([^"']+)["']/g;
 const DEFAULT_RE = /\bexport\s+default\b/;
 const EXPORT_ASSIGNMENT_RE = /\bexport\s*=/;
 
@@ -146,150 +150,6 @@ function resolverPackageDir(context, name) {
 }
 
 /**
- * @param {unknown} exports
- * @returns {Record<string, unknown>}
- */
-function exportsMap(exports) {
-  if (
-    isRecord(exports) &&
-    !Array.isArray(exports) &&
-    Object.keys(exports).every((key) => key.startsWith("."))
-  )
-    return exports;
-  return { ".": exports };
-}
-
-/**
- * @param {Record<string, unknown>} map
- * @param {string} key
- * @returns {string | null | undefined}
- */
-function matchPattern(map, key) {
-  for (const [pattern, target] of Object.entries(map)) {
-    const star = pattern.indexOf("*");
-    if (star < 0) continue;
-    const [prefix, suffix] = [pattern.slice(0, star), pattern.slice(star + 1)];
-    if (
-      !key.startsWith(prefix) ||
-      !key.endsWith(suffix) ||
-      key.length < pattern.length - 1
-    )
-      continue;
-    const captured = key.slice(prefix.length, key.length - suffix.length);
-    const types = typesTarget(target);
-    return isText(types) ? types.replaceAll("*", captured) : null;
-  }
-  return undefined;
-}
-
-/**
- * @param {string} path
- * @returns {string[]}
- */
-function dtsCandidates(path) {
-  if (DTS_RE.test(path)) return [path];
-  const base = path.replace(/\.[mc]?[jt]s$/, "");
-  return [
-    `${base}.d.ts`,
-    `${base}.d.mts`,
-    `${base}.d.cts`,
-    join(base, "index.d.ts"),
-  ];
-}
-
-/**
- * @param {string[]} paths
- * @returns {string | null}
- */
-function firstExisting(paths) {
-  return paths.find((path) => existsSync(path)) ?? null;
-}
-
-/**
- * @param {string} dir
- * @param {PackageManifest} pkg
- * @param {string} subpath
- * @returns {string | null}
- */
-function legacyEntry(dir, pkg, subpath) {
-  if (subpath) {
-    const typesVersions = pkg.typesVersions;
-    const star = isRecord(typesVersions) ? typesVersions["*"] : undefined;
-    const mapped = typesTarget(isRecord(star) ? star[subpath] : undefined);
-    return firstExisting([
-      ...(mapped ? dtsCandidates(join(dir, mapped)) : []),
-      ...dtsCandidates(join(dir, subpath)),
-    ]);
-  }
-  const declared = pkg.types ?? pkg.typings ?? pkg.main ?? "index.js";
-  return firstExisting(dtsCandidates(join(dir, declared)));
-}
-
-/**
- * @param {string} dir
- * @param {number} [depth]
- * @returns {string[]}
- */
-function filesUnder(dir, depth = PATTERN_SCAN_DEPTH) {
-  if (depth === 0 || !existsSync(dir)) return [];
-  return readdirSync(dir, { withFileTypes: true })
-    .filter((entry) => entry.name !== "node_modules")
-    .flatMap((entry) =>
-      entry.isDirectory()
-        ? filesUnder(join(dir, entry.name), depth - 1)
-        : [join(dir, entry.name)],
-    );
-}
-
-/**
- * @param {string} path
- * @returns {string}
- */
-function withDotSlash(path) {
-  return path.startsWith("./") ? path : `./${path}`;
-}
-
-/**
- * @param {string} dir
- * @param {string} key
- * @param {unknown} target
- * @returns {string[]}
- */
-function expandPattern(dir, key, target) {
-  if (!isText(target) || !target.includes("*")) return [];
-  const [targetPrefix, targetSuffix] = withDotSlash(target).split("*");
-  const [keyPrefix, keySuffix] = key.split("*");
-  const root = join(dir, targetPrefix);
-  return filesUnder(targetPrefix.endsWith("/") ? root : dirname(root))
-    .map((file) => withDotSlash(relative(dir, file)))
-    .filter(
-      (file) => file.startsWith(targetPrefix) && file.endsWith(targetSuffix),
-    )
-    .map(
-      (file) =>
-        `${keyPrefix}${file.slice(targetPrefix.length, file.length - targetSuffix.length)}${keySuffix}`,
-    );
-}
-
-/**
- * `{ dts }` for the subpath, `{ dts: null }` when untyped, `{ missing: true }` when not exported.
- * @param {string} dir
- * @param {PackageManifest} pkg
- * @param {string} subpath
- * @returns {{ dts?: string | null, missing?: boolean }}
- */
-export function entryDts(dir, pkg, subpath) {
-  if (pkg.exports == null) return { dts: legacyEntry(dir, pkg, subpath) };
-  const map = exportsMap(pkg.exports);
-  const key = subpath ? `./${subpath}` : ".";
-  const target = Object.hasOwn(map, key)
-    ? typesTarget(map[key])
-    : matchPattern(map, key);
-  if (target === undefined || target === null) return { missing: true };
-  return { dts: firstExisting(dtsCandidates(join(dir, target))) };
-}
-
-/**
  * @param {string} text
  * @returns {string[]}
  */
@@ -314,8 +174,21 @@ function exportedNames(text) {
   ];
 }
 
-/** @type {FileNames} */
-const EMPTY = { names: new Set(), permissive: false };
+/**
+ * @param {string} file
+ * @returns {FileNames & { stars: string[] }}
+ */
+function readExports(file) {
+  const text = readFileSync(file, "utf8").replace(
+    STRING_OR_COMMENT_RE,
+    (match) => (match.startsWith("/") ? "" : match),
+  );
+  return {
+    names: new Set(exportedNames(text)),
+    permissive: EXPORT_ASSIGNMENT_RE.test(text),
+    stars: [...text.matchAll(STAR_RE)].map((match) => match[1]),
+  };
+}
 
 /** Resolves module specifiers against one project, with its own caches. */
 export class ModuleResolver {
@@ -325,8 +198,8 @@ export class ModuleResolver {
   #packages = new Map();
   /** @type {Map<string, Promise<FileNames>>} */
   #files = new Map();
-  /** @type {Set<string>} */
-  #visiting = new Set();
+  /** @type {Map<string, ReturnType<typeof readExports>>} */
+  #own = new Map();
   /** @type {Map<string, Promise<ModuleResolution>>} */
   #modules = new Map();
 
@@ -365,24 +238,26 @@ export class ModuleResolver {
   }
 
   /**
+   * @param {string} file
+   * @returns {ReturnType<typeof readExports>}
+   */
+  #ownExports(file) {
+    const own = this.#own.get(file) ?? readExports(file);
+    this.#own.set(file, own);
+    return own;
+  }
+
+  /**
    * @param {string} specifier
    * @param {string} fromFile
-   * @returns {Promise<FileNames>}
+   * @returns {string | null}
    */
-  async #starNames(specifier, fromFile) {
-    if (!specifier.startsWith("."))
-      return (
-        (await this.resolveModule(specifier)).names ?? {
-          names: new Set(),
-          permissive: true,
-        }
-      );
-    const target = firstExisting(
-      dtsCandidates(resolve(dirname(fromFile), specifier)),
-    );
-    return target && !this.#visiting.has(target)
-      ? this.#fileNames(target)
-      : EMPTY;
+  #starFile(specifier, fromFile) {
+    if (specifier.startsWith("."))
+      return declarationAt(resolve(dirname(fromFile), specifier));
+    const { name, subpath } = splitSpecifier(specifier);
+    const entry = this.#packageEntry(name);
+    return entry ? (entryDts(entry.dir, entry.pkg, subpath).dts ?? null) : null;
   }
 
   /**
@@ -396,20 +271,30 @@ export class ModuleResolver {
   }
 
   /**
+   * The names a file exports, those of every file it re-exports included. A
+   * re-export that leads to no file makes the result permissive.
    * @param {string} file
    * @returns {Promise<FileNames>}
    */
   async #readFileNames(file) {
-    this.#visiting.add(file);
-    const text = readFileSync(file, "utf8").replace(COMMENT_RE, "");
-    const names = new Set(exportedNames(text));
-    let permissive = EXPORT_ASSIGNMENT_RE.test(text);
-    for (const match of text.matchAll(STAR_RE)) {
-      const nested = await this.#starNames(match[1], file);
-      for (const name of nested.names) if (name !== "default") names.add(name);
-      permissive ||= nested.permissive;
+    const names = new Set(this.#ownExports(file).names);
+    let permissive = false;
+    const reached = new Set([file]);
+    for (const current of reached) {
+      const own = this.#ownExports(current);
+      for (const name of own.names) if (name !== "default") names.add(name);
+      permissive ||= own.permissive;
+      for (const specifier of own.stars) {
+        if (isBuiltin(specifier)) {
+          const builtin = await this.resolveModule(specifier);
+          for (const name of builtin.names?.names ?? []) names.add(name);
+          continue;
+        }
+        const target = this.#starFile(specifier, current);
+        if (target) reached.add(target);
+        else permissive = true;
+      }
     }
-    this.#visiting.delete(file);
     return { names, permissive };
   }
 
@@ -482,7 +367,9 @@ export class ModuleResolver {
       .filter(([key]) => key !== "./package.json")
       .flatMap(([key, target]) =>
         key.includes("*")
-          ? expandPattern(entry.dir, key, typesTarget(target))
+          ? patternMatches(entry.dir, typesTarget(target)).map((name) =>
+              key.replace("*", () => name),
+            )
           : [key],
       )
       .map((key) => (key === "." ? name : `${name}/${key.slice(2)}`));

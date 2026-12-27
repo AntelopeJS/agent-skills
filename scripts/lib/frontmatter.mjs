@@ -2,6 +2,7 @@ const FRONTMATTER_RE = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?/;
 const KEY_RE = /^([A-Za-z0-9_-]+):\s*(.*)$/;
 const BLOCK_SCALAR_RE = /^[>|][+-]?$/;
 const INLINE_LIST_RE = /^\[(.*)\]$/;
+const NESTED_RE = /^(?:-\s|[\w-]+:(?:\s|$))/;
 const QUOTED_RE = /^(["'])([\s\S]*)\1$/;
 
 /**
@@ -47,8 +48,21 @@ function blockScalar(indicator, lines) {
 }
 
 /**
+ * The text of a plain or quoted value, joined over the lines it runs on; empty
+ * for a nested list or map.
+ * @param {string} rest What follows the key on its line.
+ * @param {string[]} lines
+ * @returns {string}
+ */
+function flowText(rest, lines) {
+  const parts = [rest, ...lines].map((line) => line.trim()).filter(Boolean);
+  return !rest.trim() && NESTED_RE.test(parts[0] ?? "") ? "" : parts.join(" ");
+}
+
+/**
  * Minimal YAML frontmatter reader for SKILL.md files: scalar keys, quoted
- * strings, inline lists and block scalars (`>`, `|`). No dependency.
+ * strings, inline lists and block scalars (`>`, `|`), each over one line or
+ * more. No dependency.
  * @param {string} text
  * @returns {{ data: Record<string, string | string[]>, body: string }}
  */
@@ -62,14 +76,12 @@ export function parseFrontmatter(text) {
     const key = lines[index].match(KEY_RE);
     if (!key) continue;
     const [, name, rest] = key;
-    if (!BLOCK_SCALAR_RE.test(rest.trim())) {
-      data[name] = parseScalar(rest);
-      continue;
-    }
     const block = [];
     while (index + 1 < lines.length && isIndented(lines[index + 1]))
       block.push(lines[(index += 1)]);
-    data[name] = blockScalar(rest.trim(), block);
+    data[name] = BLOCK_SCALAR_RE.test(rest.trim())
+      ? blockScalar(rest.trim(), block)
+      : parseScalar(flowText(rest, block));
   }
   return { data, body: text.slice(match[0].length) };
 }

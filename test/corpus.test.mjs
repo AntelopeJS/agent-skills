@@ -265,3 +265,41 @@ void test("fails on a listed repository skill whose frontmatter names another sk
     /AntelopeJS\/dms names \.agents\/skills\/verify-dms otherwise/,
   );
 });
+
+void test("frontmatter joins a plain or quoted value that runs over several lines (a reader of the first line only fails)", () => {
+  const { data } = parseFrontmatter(
+    [
+      "---",
+      "description: Use when the",
+      "  user wants a page.",
+      "summary:",
+      "  Starts on the next line.",
+      'quoted: "one',
+      '  two"',
+      "tools:",
+      "  - Bash(ls)",
+      "name: dms-pages",
+      "---",
+      "",
+    ].join("\n"),
+  );
+
+  assert.deepEqual(data, {
+    description: "Use when the user wants a page.",
+    summary: "Starts on the next line.",
+    quoted: "one two",
+    tools: "",
+    name: "dms-pages",
+  });
+});
+
+void test("a project whose packages clash is refused with the reason (an error that names only the command fails)", async () => {
+  writeAntelopeConfig(root);
+  for (const name of ["foo", "foo-bar"])
+    writeSkillPackage(join(root, "node_modules", name), name, ["foo-bar-x"]);
+
+  await assert.rejects(
+    loadCorpus({ project: root }),
+    /foo-bar-x: provided by foo /,
+  );
+});

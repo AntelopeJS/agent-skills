@@ -253,3 +253,19 @@ void test("the full-corpus means may fall by 2 points, not more", () => {
   assert.equal(lose(49).length, 0);
   assert.equal(lose(48).length, 1);
 });
+
+void test("a run scored on some cases is compared with main on those cases only (a mean over all of main's fails)", () => {
+  const cases = ["hard", "easy"].map((id) => caseOf(id, ["dms-pages"]));
+  const hard = trigger("hard", { expected: ["dms-pages"], predicted: [] });
+  const easy = trigger("easy", {
+    expected: ["dms-pages"],
+    predicted: ["dms-pages"],
+  });
+
+  const { failures } = applyPassBar(scored(OPUS, cases, { trigger: [hard] }), {
+    against: scored(OPUS, cases, { trigger: [hard, easy] }),
+    touched: new Set(["none"]),
+  });
+
+  assert.deepEqual(failures, []);
+});

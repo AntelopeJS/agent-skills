@@ -319,3 +319,92 @@ void test("reads a package ajs cached in a name@version folder", async () => {
     removeDir(cached);
   }
 });
+
+void test("leaves a missing package of a scope other than AntelopeJS's unchecked (a check of every imported scope fails)", async () => {
+  const report = await verify(
+    `${fence}\nimport { z } from "@hapi/joi";\n${fence}`,
+  );
+
+  assert.deepEqual(report.findings, []);
+  assert.deepEqual(report.unchecked, [
+    { specifier: "@hapi/joi", reason: "not installed" },
+  ]);
+});
+
+void test("does not call a type of a node built-in invented (a check against the runtime exports alone fails)", async () => {
+  const report = await verify(
+    `${fence}\nimport { spawn, SpawnOptions, spawnAll } from "node:child_process";\n${fence}`,
+  );
+
+  assert.deepEqual(unknownNames(report), ["spawnAll"]);
+  assert.equal(report.checked, 3);
+});
+
+void test("reads every file of an export * cycle whole, whichever is read first (a cache filled inside the cycle fails)", async () => {
+  writePackage(
+    project,
+    "@antelopejs/interface-loop",
+    { exports: { "./*": { types: "./*.d.ts" } } },
+    {
+      "a.d.ts": "export * from './b';\nexport declare const InA: 1;\n",
+      "b.d.ts": "export * from './a';\nexport declare const InB: 1;\n",
+      "c.d.ts": "export * from './gone';\nexport declare const InC: 1;\n",
+    },
+  );
+
+  const report = await verify(
+    [
+      fence,
+      'import { InA, InB } from "@antelopejs/interface-loop/a";',
+      'import { InA as A, InB as B, InD } from "@antelopejs/interface-loop/b";',
+      fence,
+    ].join("\n"),
+  );
+  const unreadable = await verify(
+    `${fence}\nimport { FromGone } from "@antelopejs/interface-loop/c";\n${fence}`,
+  );
+
+  assert.deepEqual(unknownNames(report), ["InD"]);
+  assert.deepEqual(unreadable.findings, []);
+});
+
+void test("follows export type * and names export type * as (a reader of plain export * calls their names invented, and fails)", async () => {
+  writePackage(
+    project,
+    "@antelopejs/interface-typestar",
+    { types: "index.d.ts" },
+    {
+      "index.d.ts":
+        "export type * from './shapes';\nexport type * as Shapes from './shapes';\n",
+      "shapes.d.ts": "export interface Square { side: number }\n",
+    },
+  );
+
+  const report = await verify(
+    `${fence}\nimport type { Shapes, Square, Circle } from "@antelopejs/interface-typestar";\n${fence}`,
+  );
+
+  assert.deepEqual(unknownNames(report), ["Circle"]);
+});
+
+void test("reads the declarations after a string that holds a comment marker (a strip of comments that ignores strings fails)", async () => {
+  writePackage(
+    project,
+    "@antelopejs/interface-globs",
+    { types: "index.d.ts" },
+    {
+      "index.d.ts": [
+        'export declare const Sources: "src/*";',
+        "export declare const Hidden: 1;",
+        "/** It's export declare const Commented: 1; */",
+        "",
+      ].join("\n"),
+    },
+  );
+
+  const report = await verify(
+    `${fence}\nimport { Sources, Hidden, Commented } from "@antelopejs/interface-globs";\n${fence}`,
+  );
+
+  assert.deepEqual(unknownNames(report), ["Commented"]);
+});

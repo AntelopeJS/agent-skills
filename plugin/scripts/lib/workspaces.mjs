@@ -1,5 +1,5 @@
 import { existsSync } from "node:fs";
-import { join } from "node:path";
+import { join, relative, sep } from "node:path";
 
 import {
   fieldOf,
@@ -12,11 +12,17 @@ import { isText } from "./values.mjs";
 
 const WORKSPACE_FILE = "pnpm-workspace.yaml";
 const RECURSIVE_GLOB_DEPTH = 3;
+/** @type {Record<string, string>} */
+const GLOB_SOURCES = {
+  "/**": "(?:/.*)?",
+  "**/": "(?:.*/)?",
+  "**": ".*",
+  "*": "[^/]*",
+};
 
 /**
- * The directories a repository root declares as workspace packages, through
- * its pnpm-workspace.yaml or the `workspaces` of its package.json.
- *
+ * Whether a repository root declares workspace packages, through its
+ * pnpm-workspace.yaml or the `workspaces` of its package.json.
  * @param {string} dir
  * @returns {boolean}
  */
@@ -32,15 +38,23 @@ export function declaresWorkspaces(dir) {
  * @returns {string[]}
  */
 function pnpmWorkspaceGlobs(root) {
-  const lines = readTextSafe(join(root, WORKSPACE_FILE)).split("\n");
-  const start = lines.findIndex((line) => /^packages:\s*$/.test(line));
+  const text = readTextSafe(join(root, WORKSPACE_FILE));
+  const inline = text.match(/^packages:\s*\[([^\]]*)\]/m);
+  if (inline)
+    return inline[1]
+      .split(",")
+      .map((item) => item.trim().replace(/^(["'])(.*)\1$/, "$2"))
+      .filter(Boolean);
+  const lines = text.split("\n");
+  const start = lines.findIndex((line) => /^packages:\s*(#.*)?$/.test(line));
   if (start < 0) return [];
   /** @type {string[]} */
   const globs = [];
   for (const line of lines.slice(start + 1)) {
-    if (/^\S/.test(line)) break;
+    if (/^\s*(#.*)?$/.test(line)) continue;
     const match = line.match(/^\s*-\s*["']?([^"'#]+?)["']?\s*(#.*)?$/);
-    if (match) globs.push(match[1]);
+    if (!match) break;
+    globs.push(match[1]);
   }
   return globs;
 }
@@ -85,18 +99,45 @@ function descendantDirs(dir, depth) {
 }
 
 /**
- * Supports the glob forms workspaces use in practice: `dir`, `dir/*`, `dir/**`.
+ * @param {string} glob
+ * @returns {RegExp}
+ */
+function globPattern(glob) {
+  const source = glob
+    .replace(/[.+?^${}()|[\]\\]/g, "\\$&")
+    .replace(/\/\*\*|\*\*\/|\*\*|\*/g, (stars) => GLOB_SOURCES[stars]);
+  return new RegExp(`^${source}$`);
+}
+
+/**
+ * The folders a glob names, `*` matching inside a path segment and `**` up to
+ * three of them.
  * @param {string} root
  * @param {string} glob
  * @returns {string[]}
  */
 function expandWorkspaceGlob(root, glob) {
-  if (glob.startsWith("!")) return [];
-  const clean = glob.replace(/^\.\//, "").replace(/\/$/, "");
-  if (clean.endsWith("/**"))
-    return descendantDirs(join(root, clean.slice(0, -3)), RECURSIVE_GLOB_DEPTH);
-  if (clean.endsWith("/*")) return childDirs(join(root, clean.slice(0, -2)));
-  return [join(root, clean)];
+  const segments = glob.split("/");
+  const fixed = segments.findIndex((segment) => segment.includes("*"));
+  if (fixed < 0) return [join(root, glob)];
+  const base = join(root, ...segments.slice(0, fixed));
+  const depth =
+    segments.length -
+    fixed +
+    (glob.includes("**") ? RECURSIVE_GLOB_DEPTH - 1 : 0);
+  const pattern = globPattern(glob);
+  return [base, ...descendantDirs(base, depth)].filter((dir) =>
+    pattern.test(pathFrom(root, dir)),
+  );
+}
+
+/**
+ * @param {string} root
+ * @param {string} dir
+ * @returns {string} The path of `dir` from `root`, with forward slashes.
+ */
+function pathFrom(root, dir) {
+  return relative(root, dir).split(sep).join("/");
 }
 
 /**
@@ -107,6 +148,14 @@ export function workspacePackageDirs(root) {
   const globs = [
     ...pnpmWorkspaceGlobs(root),
     ...packageJsonWorkspaceGlobs(root),
-  ];
-  return globs.flatMap((glob) => expandWorkspaceGlob(root, glob));
+  ].map((glob) => glob.replace(/^(!?)\.\//, "$1").replace(/\/$/, ""));
+  const excluded = globs
+    .filter((glob) => glob.startsWith("!"))
+    .map((glob) => globPattern(glob.slice(1)));
+  return globs
+    .filter((glob) => !glob.startsWith("!"))
+    .flatMap((glob) => expandWorkspaceGlob(root, glob))
+    .filter(
+      (dir) => !excluded.some((pattern) => pattern.test(pathFrom(root, dir))),
+    );
 }

@@ -82,9 +82,9 @@ function tally(withResults, withoutResults, byCase) {
 /**
  * The baseline lift of decision 5: per skill and model, the share of its
  * answers cases that pass with the skills loaded against with none loaded.
- * Cases missing an answer in either run are left out, and a skill left with
- * no case on a model has no entry for it. A skill has no lift when its mean
- * lift over the models that ran is not above zero.
+ * A model of one run only and a case missing an answer in either run are left
+ * out, and a skill left with no case on a model has no entry for it. A skill
+ * has no lift when its mean lift over the models that ran is not above zero.
  * @param {ScoredRun} withSkills
  * @param {ScoredRun} withoutSkills
  * @returns {SkillLift[]}
@@ -93,8 +93,10 @@ export function computeLift(withSkills, withoutSkills) {
   const before = answered(withoutSkills);
   /** @type {Map<string, ModelLift[]>} */
   const rows = new Map();
-  answered(withSkills).forEach(({ model, byCase, results }, index) => {
-    const bySkill = tally(results, before[index].results, byCase);
+  for (const { model, byCase, results } of answered(withSkills)) {
+    const base = before.find((item) => item.model.id === model.id);
+    if (!base) continue;
+    const bySkill = tally(results, base.results, byCase);
     for (const [skill, count] of bySkill) {
       rows.set(skill, [
         ...(rows.get(skill) ?? []),
@@ -107,7 +109,7 @@ export function computeLift(withSkills, withoutSkills) {
         },
       ]);
     }
-  });
+  }
   return [...rows]
     .map(([skill, models]) => {
       const meanLift =

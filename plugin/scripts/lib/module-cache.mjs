@@ -1,6 +1,7 @@
 import { join } from "node:path";
 
 import { isDirectorySafe, readdirSafe } from "./safe-read.mjs";
+import { compareText } from "./values.mjs";
 
 /**
  * @typedef {object} CachedModule
@@ -21,9 +22,35 @@ function splitEntry(entry) {
 }
 
 /**
+ * @param {string} a
+ * @param {string} b
+ * @returns {number}
+ */
+function compareNumeric(a, b) {
+  return a.localeCompare(b, "en", { numeric: true });
+}
+
+/**
+ * @param {string | null} a
+ * @param {string | null} b
+ * @returns {number}
+ */
+function byVersionDescending(a, b) {
+  if (a === null || b === null) return Number(a === null) - Number(b === null);
+  const [coreA, preA] = a.split(/-(.*)/);
+  const [coreB, preB] = b.split(/-(.*)/);
+  const core = compareNumeric(coreB, coreA);
+  if (core !== 0) return core;
+  if (preA === undefined || preB === undefined)
+    return Number(preA !== undefined) - Number(preB !== undefined);
+  return compareNumeric(preB, preA);
+}
+
+/**
  * Every module in `<root>/.antelope/cache`, the only place that knows the
  * layout: `<pkg>` or `<pkg>@<version>` (written by ajs since core 1.23.1),
- * under `@scope/` for a scoped package.
+ * under `@scope/` for a scoped package. The versions of a module are listed
+ * from the highest down, then its unversioned folder.
  * @param {string} root
  * @returns {CachedModule[]}
  */
@@ -48,7 +75,10 @@ export function cachedModules(root) {
       modules.push({ name: `${entry}/${base}`, version, dir });
     }
   }
-  return modules;
+  return modules.sort(
+    (a, b) =>
+      compareText(a.name, b.name) || byVersionDescending(a.version, b.version),
+  );
 }
 
 /**
@@ -62,15 +92,9 @@ export function cachedModules(root) {
 export function cachedModuleDirs(root, name, version) {
   const pinned = version?.replace(/^v/, "");
   /** @param {CachedModule} m */
-  const rank = (m) => (m.version === null ? 2 : m.version === pinned ? 0 : 1);
+  const isPinned = (m) => m.version !== null && m.version === pinned;
   return cachedModules(root)
     .filter((m) => m.name === name)
-    .sort(
-      (a, b) =>
-        rank(a) - rank(b) ||
-        (b.version ?? "").localeCompare(a.version ?? "", "en", {
-          numeric: true,
-        }),
-    )
+    .sort((a, b) => Number(isPinned(b)) - Number(isPinned(a)))
     .map((m) => m.dir);
 }

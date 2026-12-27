@@ -16,7 +16,7 @@ Once per checkout: `pnpm install`. pnpm 10 (`packageManager` in `package.json`) 
 | You changed | Run |
 | --- | --- |
 | Any `.mjs`, `.json` or Markdown file | `pnpm exec oxlint <files>` and `pnpm exec oxfmt --check <files>` |
-| A type, a signature or `plugin/packages/agent-skills/index.mjs` or `index.d.ts` | `pnpm run typecheck` (`tsc` over that package only; it is fast) |
+| A type, a signature or `plugin/packages/agent-skills/index.mjs` or `index.d.ts` | `pnpm run typecheck` (`tsc` over that package, the test files `test/tsconfig.json` lists and the scripts they import; it is fast) |
 | A script in `scripts/`, `plugin/scripts/` or `bin/` | The one test file that covers it: `node --test --test-concurrency=4 test/<name>.test.mjs`. A new test file also goes in `test/tsconfig.json`. |
 | Scoring, the pass bar or an executor in `scripts/lib/` | Its test, `node --test --test-concurrency=4 test/<name>.test.mjs` (`scoring`, `passbar`, `executors`, `run-score`, `rubric`). A change here needs a test. |
 | A plugin skill in `plugin/skills/`, a manifest, a marketplace or a hook file | `pnpm check:plugin` |

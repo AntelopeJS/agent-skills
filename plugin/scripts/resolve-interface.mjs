@@ -7,6 +7,11 @@ import {
   cmdVersions,
 } from "./lib/resolver/commands.mjs";
 import { fail, flags } from "./lib/resolver/support.mjs";
+import { fieldOf } from "./lib/safe-read.mjs";
+
+process.stdout.on("error", (error) => {
+  if (fieldOf(error, "code") !== "EPIPE") throw error;
+});
 
 const argv = process.argv.slice(2);
 const cmd = argv[0];
@@ -22,12 +27,11 @@ const COMMANDS = {
   implementations: () => cmdImplementations(positional[0]),
 };
 
-const handler = COMMANDS[cmd];
-if (!handler) {
+if (!Object.hasOwn(COMMANDS, cmd)) {
   fail(
     `unknown command '${cmd ?? ""}'. One of: ${Object.keys(COMMANDS).join(", ")}`,
   );
 }
 if (cmd !== "list" && !positional[0])
   fail(`'${cmd}' requires an interface name`);
-await handler();
+await COMMANDS[cmd]();

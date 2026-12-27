@@ -129,3 +129,16 @@ void test("the model comes from EVAL_MODEL, else the default", () => {
     "claude-sonnet-5-5",
   );
 });
+
+void test("a reply cut at the token limit is refused (half an answer scored as a whole one fails)", async () => {
+  const { client } = stubClient({
+    stop_reason: "max_tokens",
+    content: [{ type: "text", text: "half" }],
+  });
+  const backend = createAnthropicBackend({ model: DEFAULT_MODEL, client });
+
+  await assert.rejects(
+    backend.complete({ system: "s", user: "u" }),
+    /max_tokens/,
+  );
+});

@@ -88,12 +88,17 @@ function outputText(response) {
   if (!isRecord(response)) return "";
   if (isText(response.output_text) && response.output_text)
     return response.output_text;
-  return listOf(response.output)
+  const parts = listOf(response.output)
     .flatMap((item) => (isRecord(item) ? listOf(item.content) : []))
-    .flatMap((part) =>
-      isRecord(part) && part.type === "output_text" ? [part.text] : [],
-    )
+    .filter(isRecord);
+  const text = parts
+    .filter((part) => part.type === "output_text")
+    .map((part) => part.text)
     .join("");
+  const refused = parts.find((part) => part.type === "refusal");
+  if (!text && refused)
+    throw new Error(`the model refused (${String(refused.refusal)})`);
+  return text;
 }
 
 /**
@@ -143,9 +148,11 @@ export function createOpenAIBackend({
         },
         body: JSON.stringify(openaiParams(model, request)),
       });
+      if (!response.ok) {
+        const error = await response.json().catch(() => null);
+        throw new Error(`OpenAI ${response.status}: ${errorMessage(error)}`);
+      }
       const body = await response.json();
-      if (!response.ok)
-        throw new Error(`OpenAI ${response.status}: ${errorMessage(body)}`);
       if (isRecord(body) && body.status === "incomplete")
         throw new Error(`OpenAI stopped early (${incompleteReason(body)})`);
       return outputText(body);

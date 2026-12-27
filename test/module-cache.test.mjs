@@ -52,3 +52,19 @@ void test("lists a versioned scoped entry under its package name, never name@ver
     [["@antelopejs/dms", "1.0.0"]],
   );
 });
+
+void test("lists the versions of a module from the highest down, a prerelease below its release (folder order, or a plain numeric text order, fails)", () => {
+  for (const version of ["1.10.0", "1.9.0", "2.0.0", "2.0.0-beta.2"])
+    cacheDir(`@antelopejs/dms@${version}`);
+  cacheDir("@antelopejs/dms");
+
+  const highestFirst = ["2.0.0", "2.0.0-beta.2", "1.10.0", "1.9.0", null];
+  assert.deepEqual(
+    cachedModules(root).map((m) => m.version),
+    highestFirst,
+  );
+  assert.deepEqual(
+    cachedModuleDirs(root, "@antelopejs/dms"),
+    cachedModules(root).map((m) => m.dir),
+  );
+});

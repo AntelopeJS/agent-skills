@@ -10,7 +10,6 @@ import {
   makeTempDir,
   removeDir,
   writeAntelopeConfig,
-  writeFile,
   writeSkillPackage,
 } from "./helpers.mjs";
 import { listDir } from "./helpers/read.mjs";
@@ -151,9 +150,10 @@ void test("agent-skills sync leaves a skills directory linked out of the project
   removeDir(outside);
 });
 
-void test("agent-skills sync warns and still exits 0 when the sync throws (a bin that propagates the child's failure fails an install)", () => {
+void test("agent-skills sync warns and still exits 0 when the sync fails (a bin that propagates the child's failure fails an install)", () => {
   const project = makeSkillProject();
-  writeFile(join(project, ".claude"), "not a directory");
+  for (const name of ["foo", "foo-bar"])
+    writeSkillPackage(join(project, "node_modules", name), name, ["foo-bar-x"]);
 
   const result = runBin(["sync"], project);
 

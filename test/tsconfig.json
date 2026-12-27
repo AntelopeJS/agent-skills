@@ -14,6 +14,7 @@
     "agent-skills-pack.test.mjs",
     "check-plugin-version.test.mjs",
     "packages.test.mjs",
+    "resolver-surface.test.mjs",
     "skill-discovery.test.mjs",
     "sync-skills-links.test.mjs",
     "sync-skills-packages.test.mjs"
