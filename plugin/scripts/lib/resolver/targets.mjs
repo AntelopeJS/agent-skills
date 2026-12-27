@@ -210,7 +210,7 @@ export function resolveTarget(input) {
   }
 
   if (OFFLINE) {
-    const local = findLocalInterface(rawName);
+    const local = findLocalInterface(rawName, version);
     if (local) {
       const pinned =
         version && version !== "latest" ? version.replace(/^v/, "") : null;

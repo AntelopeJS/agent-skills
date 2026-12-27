@@ -132,11 +132,12 @@ export function candidateFullNames(rawName) {
 
 /**
  * @param {string} rawName
+ * @param {string} [wanted] The version to prefer among the local copies.
  * @returns {PackageEntry | null}
  */
-export function findLocalInterface(rawName) {
+export function findLocalInterface(rawName, wanted) {
   for (const c of candidateFullNames(rawName)) {
-    const hit = discoverInterfaces().get(c);
+    const hit = pinnedPackageEntry(c, wanted) ?? discoverInterfaces().get(c);
     if (hit) return hit;
   }
   return null;
@@ -182,17 +183,31 @@ function cachedPackageEntry(pkgName, wanted) {
 }
 
 /**
- * A package by name as installed in the current project: node_modules first,
- * then the CLI's `.antelope/cache` (modules from antelope.config live there).
+ * The copy the CLI cached at exactly the wanted version, null without one.
  * @param {string} pkgName
- * @param {string} [wanted] The version to prefer among cached copies.
+ * @param {string | undefined} wanted
+ * @returns {PackageEntry | null}
+ */
+function pinnedPackageEntry(pkgName, wanted) {
+  const entry = wanted ? cachedPackageEntry(pkgName, wanted) : null;
+  return entry?.pkg.version === wanted?.replace(/^v/, "") ? entry : null;
+}
+
+/**
+ * A package by name as installed in the current project: the cached copy of the
+ * wanted version, else node_modules, then the CLI's `.antelope/cache` (modules
+ * from antelope.config live there).
+ * @param {string} pkgName
+ * @param {string} [wanted] The version to prefer among the local copies.
  * @returns {PackageEntry | null}
  */
 function installedPackageEntry(pkgName, wanted) {
   return (
+    pinnedPackageEntry(pkgName, wanted) ??
     packageEntryAt(
       join(process.cwd(), "node_modules", ...pkgName.split("/")),
-    ) ?? cachedPackageEntry(pkgName, wanted)
+    ) ??
+    cachedPackageEntry(pkgName, wanted)
   );
 }
 
