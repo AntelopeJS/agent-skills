@@ -2,6 +2,16 @@
 
 Releases of the `antelopejs` plugin for Claude Code and OpenAI Codex. The `@antelopejs/agent-skills` npm package has its own releases, tagged `agent-skills-v<version>`.
 
+## 0.20.4
+
+- The sync refuses an argument it does not know, and `--help` prints its options. A mistyped `--dry-run` synced the project before.
+- `show` and `contract` read a host interface whose files lie outside the package's interfaces folder. `list` named it, and the two others refused it.
+- `show <host interface> --remote` shows the published copy. It showed the installed one.
+- `implementations` fails when the registry cannot be reached. It said that no manifest exists, which reads as no provider.
+- The `skills` skill explains both reasons for `skipped`, and the `sync-skills` skill names the `postinstall` or `prepare` sync.
+- `verify` checks the names a diff adds to an existing import, `export * from` and `await import()`. It no longer reports relative imports, browser globals, words in comments and strings, or a package that npm could not be asked about.
+- `evals score` fails when it scored nothing or when `main`'s run lacks an answer. `evals exec` retries an empty reply, holds its timeout, stops the CLIs when it is interrupted and shows claude's own error. `evals prepare` refuses a run folder that holds files of yours. Empty and unknown option values are refused.
+
 ## 0.20.3
 
 - The sync keeps the lines of a `.gitignore` you wrote in `.claude/skills` or `.agents/skills` and writes its own block below them. It replaced the file before.

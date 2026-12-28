@@ -77,7 +77,9 @@ function dmsTarget(entry, group, focusSub) {
     versionsPkg: nameOf(entry.pkg),
     parts,
     defaultSubpath: rel,
-    findPart: (sub) => parts.find((s) => s.subpath === sub),
+    findPart: (sub) =>
+      parts.find((s) => s.subpath === sub) ??
+      packagePart(entry, `${group.sub}/${sub}`),
   };
 }
 
@@ -159,12 +161,6 @@ function groupForSub(entry, interfaceSub) {
  * @returns {Target | null}
  */
 function resolveDmsBare(name, version) {
-  if (!version) {
-    for (const [, entry] of discoverDmsHosts()) {
-      const g = dmsGroups(entry).find((g) => g.name === name);
-      if (g) return dmsTarget(entry, g);
-    }
-  }
   const hosts = [...discoverDmsHosts().keys(), ...DMS_EXTRA_HOSTS];
   for (const host of hosts) {
     try {

@@ -332,17 +332,18 @@ export function cmdVersions(input) {
 }
 
 /**
- * The registry manifest of an interface, from the `main` branch, else `master`; null when neither can be fetched.
+ * The registry manifest of an interface, from the `main` branch, else `master`;
+ * null when neither holds one. Throws when the registry gives no such answer.
  * @param {string} name
  * @returns {Promise<unknown>}
  */
 async function fetchRegistryManifest(name) {
   for (const branch of ["main", "master"]) {
     const url = `https://raw.githubusercontent.com/AntelopeJS/interfaces/${branch}/interfaces/${name}/manifest.json`;
-    try {
-      const res = await fetch(url, { signal: AbortSignal.timeout(15_000) });
-      if (res.ok) return await res.json();
-    } catch {}
+    const res = await fetch(url, { signal: AbortSignal.timeout(15_000) });
+    if (res.ok) return await res.json();
+    if (res.status !== 404)
+      throw new Error(`the registry answered ${res.status}`);
   }
   return null;
 }
@@ -387,13 +388,20 @@ export async function cmdImplementations(input) {
       );
     }
   }
-  if (!OFFLINE) {
-    const m = await fetchRegistryManifest(name);
-    if (m)
-      return console.log(
-        JSON.stringify((isRecord(m) ? m.modules : undefined) ?? m, null, 2),
-      );
+  /** @type {unknown} */
+  let m;
+  try {
+    if (OFFLINE) throw new Error("offline");
+    m = await fetchRegistryManifest(name);
+  } catch (e) {
+    fail(
+      `could not look up the implementations of ${name} (${npmErrText(e)}); it may have some`,
+    );
   }
+  if (m)
+    return console.log(
+      JSON.stringify((isRecord(m) ? m.modules : undefined) ?? m, null, 2),
+    );
   console.log(
     `No manifest found for ${name}. Implementing modules are listed in the registry at\n` +
       `  AntelopeJS/interfaces.git -> interfaces/${name}/manifest.json\n` +
