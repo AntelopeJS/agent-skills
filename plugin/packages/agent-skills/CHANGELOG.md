@@ -1,6 +1,25 @@
 # Changelog
 
 
+## v0.13.2
+
+[compare changes](https://github.com/AntelopeJS/agent-skills/compare/agent-skills-v0.13.1...agent-skills-v0.13.2)
+
+### 🩹 Fixes
+
+- Repair 30 defects in the resolver, sync, verify and evals ([#211](https://github.com/AntelopeJS/agent-skills/pull/211))
+- **plugin:** Read every host interface, refuse unknown sync arguments, say when a lookup failed ([#218](https://github.com/AntelopeJS/agent-skills/pull/218))
+- **cli:** Stop with the CLI, answer --help and --version, and close six gaps of check-plugin ([#219](https://github.com/AntelopeJS/agent-skills/pull/219))
+- Correct how linked skill folders are read ([#223](https://github.com/AntelopeJS/agent-skills/pull/223))
+
+### 📖 Documentation
+
+- Sync skills from prepare in a package that gets published ([#221](https://github.com/AntelopeJS/agent-skills/pull/221))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
 ## v0.13.1
 
 [compare changes](https://github.com/AntelopeJS/agent-skills/compare/agent-skills-v0.13.0...agent-skills-v0.13.1)
