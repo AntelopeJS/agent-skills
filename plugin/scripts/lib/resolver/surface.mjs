@@ -133,7 +133,7 @@ export function dmsGroups(entry) {
 /**
  * The importable parts of one host interface group: every .d.ts under its dir
  * (depth-limited), as { subpath, import, dts } with the index folded to '.',
- * and the group's own export when that is a file beside the directory.
+ * and every export under the group that leads to a file elsewhere.
  * @param {PackageEntry} entry
  * @param {string} groupSub
  * @returns {InterfacePart[]}
@@ -173,9 +173,15 @@ export function dmsGroupParts(entry, groupSub) {
     }
   };
   walk(root, "", 2);
-  const own = packagePart(entry, groupSub);
-  if (own && !parts.some((part) => part.subpath === "."))
-    parts.push({ ...own, subpath: "." });
+  const exported = subpathKeys(entry)
+    .map((key) => key.replace(/^\.\//, ""))
+    .filter((sub) => sub.startsWith(`${groupSub}/`));
+  for (const sub of new Set([groupSub, ...exported])) {
+    const part = packagePart(entry, sub);
+    const subpath = sub.slice(groupSub.length + 1) || ".";
+    if (part && !parts.some((known) => known.subpath === subpath))
+      parts.push({ ...part, subpath });
+  }
   return parts.sort((a, b) =>
     a.subpath === "."
       ? -1

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { once } from "node:events";
 import { chmodSync, rmSync } from "node:fs";
 import { delimiter, join } from "node:path";
@@ -345,6 +345,130 @@ void test("contract piped to a reader that stops early prints no stack trace (an
     await once(child, "close");
 
     assert.equal(stderr, "");
+  } finally {
+    removeDir(root);
+  }
+});
+
+void test("show and contract read a host interface that exports maps to files outside the interfaces folder (a walk of that folder alone fails)", () => {
+  const files = {
+    "build/mail/dev.d.ts": "export declare const dev: 1;\n",
+    "build/deep/kit/part.d.ts": "export declare const part: 1;\n",
+  };
+  const manifest = {
+    exports: {
+      "./interfaces/mail/dev": { types: "./build/mail/dev.d.ts" },
+      "./interfaces/deep/*": { types: "./build/deep/*.d.ts" },
+    },
+  };
+  const mail = `${NAME}/interfaces/mail`;
+
+  const shown = runWithPackage(manifest, files, ["show", mail]);
+
+  assert.match(shown, new RegExp(`import "${mail}/dev"\\n    const     dev`));
+  assert.match(
+    runWithPackage(manifest, files, ["contract", `${mail}/dev`]),
+    /const dev: 1/,
+  );
+  assert.match(
+    runWithPackage(manifest, files, [
+      "contract",
+      `${NAME}/interfaces/deep`,
+      "kit/part",
+    ]),
+    /const part: 1/,
+  );
+});
+
+/**
+ * Runs `implementations auth` with a `fetch` that runs `body`.
+ * @param {string} body
+ * @param {string[]} [flags]
+ * @returns {{ status: number | null, stdout: string, stderr: string }}
+ */
+function implementations(body, flags = []) {
+  const root = makeTempDir();
+  try {
+    const preload = `globalThis.fetch = async () => { ${body} };`;
+    return spawnSync(
+      process.execPath,
+      [
+        "--import",
+        `data:text/javascript,${encodeURIComponent(preload)}`,
+        join(import.meta.dirname, "..", "plugin", "scripts", SCRIPT),
+        "implementations",
+        "auth",
+        ...flags,
+      ],
+      { cwd: root, encoding: "utf8" },
+    );
+  } finally {
+    removeDir(root);
+  }
+}
+
+void test("implementations says there is no manifest only when the registry answers so (a failed lookup reported as no provider fails)", () => {
+  const absent = implementations("return new Response('', { status: 404 });");
+  assert.equal(absent.status, 0);
+  assert.match(absent.stdout, /No manifest found for auth/);
+
+  for (const { failed, reason } of [
+    {
+      failed: implementations("throw new TypeError('fetch failed');"),
+      reason: /fetch failed/,
+    },
+    {
+      failed: implementations("return new Response('', { status: 503 });"),
+      reason: /503/,
+    },
+    { failed: implementations("", ["--offline"]), reason: /offline/ },
+  ]) {
+    assert.equal(failed.status, 1);
+    assert.equal(failed.stdout, "");
+    assert.match(failed.stderr, reason);
+  }
+});
+
+void test("show --remote of a host interface by its short name reads the published copy, not the installed one", () => {
+  const root = makeTempDir();
+  try {
+    /**
+     * @param {string} dir
+     * @param {string} version
+     */
+    const writeHost = (dir, version) => {
+      writeJson(join(dir, "package.json"), {
+        name: "@acme/mqtt",
+        version,
+        exports: { "./interface": { types: "./dist/interface.d.ts" } },
+      });
+      writeFile(join(dir, "dist", "interface.d.ts"), LINE);
+    };
+    const app = join(root, "app");
+    writeJson(join(app, "package.json"), {
+      name: "consumer",
+      dependencies: { "@acme/mqtt": "^0.1.0" },
+    });
+    writeHost(join(app, "node_modules", "@acme", "mqtt"), "0.1.0");
+    writeHost(join(root, "cache", "acme__mqtt", "9.0.0", "package"), "9.0.0");
+    const npm = join(root, "bin", "npm");
+    writeFile(
+      npm,
+      [
+        "#!/bin/sh",
+        'if [ "$2" != @acme/mqtt ]; then echo "npm error code E404" >&2; exit 1; fi',
+        'echo \'{"versions":["0.1.0","9.0.0"],"dist-tags":{"latest":"9.0.0"}}\'',
+      ].join("\n"),
+    );
+    chmodSync(npm, 0o755);
+
+    const shown = runScript(SCRIPT, app, ["show", "mqtt", "--remote"], {
+      ...process.env,
+      AJS_RESOLVER_CACHE: join(root, "cache"),
+      PATH: `${join(root, "bin")}${delimiter}${process.env.PATH}`,
+    });
+
+    assert.match(shown, /@acme\/mqtt v9\.0\.0, npm/);
   } finally {
     removeDir(root);
   }

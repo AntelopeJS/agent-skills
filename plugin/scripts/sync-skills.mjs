@@ -23,6 +23,7 @@ import {
 } from "./lib/safe-read.mjs";
 import { compareText, isText, textIfTruthy } from "./lib/values.mjs";
 import { candidatePackages } from "./lib/skill-packages.mjs";
+import { USAGE_EXIT_CODE, readOptions } from "./lib/sync-options.mjs";
 
 /**
  * @typedef {object} Target
@@ -84,12 +85,11 @@ import { candidatePackages } from "./lib/skill-packages.mjs";
  * @property {ListedSkill[]} skills
  */
 
-const args = process.argv.slice(2);
-const argv = new Set(args);
-const LIST = argv.has("--list");
-const QUIET = argv.has("--quiet");
-const JSON_OUT = argv.has("--json");
-const DRY_RUN = argv.has("--dry-run") || LIST;
+const options = readOptions();
+const LIST = options.list;
+const QUIET = options.quiet;
+const JSON_OUT = options.json;
+const DRY_RUN = options["dry-run"] || LIST;
 
 const cwd = realpathSync(process.cwd());
 const MANIFEST_FILE = ".ajs-managed.json";
@@ -98,7 +98,6 @@ const GITIGNORE_HEADER =
   "# Managed by the antelopejs agent skills sync — do not edit.";
 const TARGET_FLAG = "--target";
 const ALL_TARGETS = "all";
-const USAGE_EXIT_CODE = 2;
 const CLASH_EXIT_CODE = 1;
 const DMS_PACKAGE = "@antelopejs/dms";
 const DMS_MARKER_SKILL = "dms-pages";
@@ -155,15 +154,6 @@ const STATUS = { linked: "linked", added: "added", skipped: "skipped" };
  * disappeared are pruned. A target directory may be a link to another folder of
  * the project; the script leaves any other link alone, says why and still exits 0.
  *
- * Flags:
- *   --target claude|codex|all
- *              Which skills directories to sync (default: all).
- *   --quiet    Errors only: no summary and no warnings (hook mode).
- *   --json     Machine-readable summary on stdout.
- *   --dry-run  Report what would change without touching the filesystem.
- *   --list     Show every package-shipped skill, its source and its status;
- *              changes nothing.
- *
  * @param {string} msg
  */
 function log(msg) {
@@ -188,23 +178,12 @@ function refuse(reason, warnings) {
 }
 
 /**
- * @returns {string | undefined}
- */
-function targetFlagValue() {
-  const inline = args.find((arg) => arg.startsWith(`${TARGET_FLAG}=`));
-  if (inline) return inline.slice(TARGET_FLAG.length + 1);
-  const index = args.indexOf(TARGET_FLAG);
-  return index < 0 ? ALL_TARGETS : args[index + 1];
-}
-
-/**
  * @returns {Target[]}
  */
 function selectedTargets() {
-  const value = targetFlagValue();
+  const value = options.target;
   if (value === ALL_TARGETS) return Object.values(TARGETS);
-  if (value !== undefined && Object.hasOwn(TARGETS, value))
-    return [TARGETS[value]];
+  if (Object.hasOwn(TARGETS, value)) return [TARGETS[value]];
   process.stderr.write(
     `error: ${TARGET_FLAG} expects one of ${[...Object.keys(TARGETS), ALL_TARGETS].join(", ")}.\n`,
   );
