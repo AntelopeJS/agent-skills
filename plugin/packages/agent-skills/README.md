@@ -20,7 +20,7 @@ In a package that gets published, call it from `prepare` instead: npm also runs 
 }
 ```
 
-`agent-skills sync` runs the same sync as the plugin's `/antelopejs:sync-skills`, from a copy of `plugin/scripts/sync-skills.mjs` made when the package is packed. It prints nothing on success and never fails the install: outside an AntelopeJS project (no `antelope.config.*` and no `@antelopejs/core` dependency), or when the sync fails, it prints a warning and exits 0. The plugin's Claude Code side has no hooks, so this script or the skill is how Claude Code gets the package skills.
+`agent-skills sync` runs the same sync as the plugin's `/antelopejs:sync-skills`, from a copy of `plugin/scripts/sync-skills.mjs` made when the package is packed. It prints nothing on success. Outside an AntelopeJS project (no `antelope.config.*` and no `@antelopejs/core` dependency), or when the sync fails, it prints a warning and exits 0, so the install goes on. With either script, though, an install without dev dependencies (`npm install --omit=dev`, `pnpm install --prod`) fails, because `agent-skills` is not there to run: if you use one, for example to deploy, write the script as `agent-skills sync || exit 0`. The plugin's Claude Code side has no hooks, so this script or the skill is how Claude Code gets the package skills.
 
 ## Skill discovery
 
