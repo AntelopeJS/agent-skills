@@ -22,8 +22,10 @@ Once per checkout: `pnpm install`. pnpm 10 (`packageManager` in `package.json`) 
 | A plugin skill in `plugin/skills/`, a manifest, a marketplace or a hook file | `pnpm check:plugin` |
 | Any file the plugin ships (everything under `plugin/` except the package's files other than `index.mjs`) | Bump `version` in `plugin/.claude-plugin/plugin.json`, `plugin/.codex-plugin/plugin.json` and `package.json` together, add the `CHANGELOG.md` entry, then `pnpm check:plugin-version` |
 | `evals/cases.json`, `evals/verify-cases.json`, `evals/commands/*/cases.json` or a package's `cases.json` | `pnpm evals:check` |
+| `@antelopejs/dms-design` or `evals/sketch-variables.md` | `pnpm check:sketch-variables`; `pnpm sketch-variables` writes the file |
 | A lint directive, `@ts-expect-error` or `SAFETY:` comment | `pnpm run suppressions`; after removing one, `pnpm run suppressions:update` and commit `guardrails.suppressions.json` |
-| A file `antelopejs-sync` writes (`ci.yml`, `lefthook.yml`, the Guardrails block, `verify-changes`) | Nothing by hand: change `@antelopejs/tooling-configs`, run `pnpm run sync`, then `pnpm run sync:check` |
+| The `extra-commands` of `ci.yml`, which this repository owns | The command you added, then `pnpm run sync:check` |
+| Anything else `antelopejs-sync` writes (the triggers and jobs of `ci.yml`, `lefthook.yml`, the Guardrails block, `verify-changes`) | Nothing by hand: change `@antelopejs/tooling-configs`, run `pnpm run sync`, then `pnpm run sync:check` |
 
 The commit hook formats and lints the staged files again.
 
@@ -43,7 +45,7 @@ One test file at a time, with `--test-concurrency=4` at most. Never run `pnpm te
 
 The agent reads these on its pull request and reruns none of them locally, apart from the scoped command of a failing check:
 
-- `ci / checks` (`ci.yml`, job `ci`, shared `ci-node.yml`): `pnpm run checks`, the full suite, `knip`, `size` and `sync:check`, plus `extra-commands`: `pnpm check:plugin`, `pnpm check:plugin-version`, `pnpm evals:check` and `pnpm evals:baseline`.
+- `ci / checks` (`ci.yml`, job `ci`, shared `ci-node.yml`): `pnpm run checks`, the full suite, `knip`, `size` and `sync:check`, plus `extra-commands`: `pnpm check:plugin`, `pnpm check:sketch-variables`, `pnpm check:plugin-version`, `pnpm evals:check` and `pnpm evals:baseline`.
 - The merge queue (`merge_group`) runs the full suite again on the merged result; `check:plugin-version` then compares with the commit the group builds on.
 - The nightly run (`schedule` or `workflow_dispatch` with `nightly`) adds the nightly tier. There is no Windows leg: the plugin has no Windows-specific code.
 - `verdict` (`ci.yml`) fails when any job it needs failed.
