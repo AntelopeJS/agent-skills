@@ -1,16 +1,25 @@
 import { test, beforeEach, afterEach } from "node:test";
 import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { chmodSync } from "node:fs";
+import { homedir } from "node:os";
 import { join } from "node:path";
+import { setTimeout as delay } from "node:timers/promises";
 
 import { codexInvocation, codexPrompt } from "../scripts/lib/codex.mjs";
 import {
   claudeInvocation,
   execRun,
   readExecutorRecords,
-  spawnRun,
 } from "../scripts/lib/executors.mjs";
 import { MATRIX } from "../scripts/lib/matrix.mjs";
-import { listTasks, readAnswer, writeRun } from "../scripts/lib/requests.mjs";
+import {
+  listTasks,
+  readAnswer,
+  writeAnswer,
+  writeRun,
+} from "../scripts/lib/requests.mjs";
+import { spawnRun } from "../scripts/lib/spawn.mjs";
 import {
   caseOf,
   makeTempDir,
@@ -18,7 +27,7 @@ import {
   skillOf,
   writeFile,
 } from "./helpers.mjs";
-import { exists, readJson } from "./helpers/read.mjs";
+import { exists, listDir, readJson, readText } from "./helpers/read.mjs";
 
 const [OPUS, SONNET, CODEX] = MATRIX;
 const REQUEST = {
@@ -73,7 +82,7 @@ void test("codex ignores the user config and rules, keeps the CLI's default mode
   assert.equal(pinned.args.includes("--output-schema"), false);
 });
 
-void test("codex gets no tool that runs a command, opens a file, starts an agent or searches the web", () => {
+void test("codex gets no tool that runs a command, opens a file, starts an agent or searches the web, and no list of skills", () => {
   const { args } = codexInvocation(CODEX, REQUEST, {
     out: "/tmp/o.txt",
     schema: "/tmp/s.json",
@@ -86,12 +95,13 @@ void test("codex gets no tool that runs a command, opens a file, starts an agent
     "--disable view_image",
     "--config agents.enabled=false",
     '--config web_search="disabled"',
+    "--config skills.include_instructions=false",
   ])
     assert.ok(pairs.includes(pair), pair);
 });
 
-/** @typedef {import("../scripts/lib/executors.mjs").SpawnCall} SpawnCall */
-/** @typedef {import("../scripts/lib/executors.mjs").SpawnRunner} SpawnRunner */
+/** @typedef {import("../scripts/lib/spawn.mjs").SpawnCall} SpawnCall */
+/** @typedef {import("../scripts/lib/spawn.mjs").SpawnRunner} SpawnRunner */
 
 /** @type {string} */
 let dir;
@@ -219,6 +229,7 @@ void test("the codex call gets a home with only the auth link, none of the calle
   const run = async (call) => {
     assert.equal(call.env.EXAMPLE_TOKEN, undefined);
     assert.equal(call.env.PATH, process.env.PATH);
+    assert.notEqual(call.env.HOME, homedir());
     homes.push(call.env.CODEX_HOME);
     const out = call.args[call.args.indexOf("--output-last-message") + 1];
     writeFile(out, '{"skills":[]}');
@@ -386,3 +397,155 @@ void test("a codex model cache that cannot be read leaves the answers and remove
   assert.equal(homes.length, 1);
   assert.equal(exists(homes[0]), false);
 });
+
+/**
+ * @param {string} name
+ * @param {string[]} lines
+ * @returns {string} the path of an executable shell script
+ */
+function shellScript(name, lines) {
+  const file = join(dir, "..", name);
+  writeFile(file, ["#!/bin/sh", ...lines, ""].join("\n"));
+  chmodSync(file, 0o755);
+  return file;
+}
+
+/**
+ * @param {string} script
+ * @param {number} timeoutMs
+ */
+const runShell = (script, timeoutMs) =>
+  spawnRun({
+    command: "sh",
+    args: ["-c", script],
+    input: "",
+    env: process.env,
+    cwd: "/",
+    timeoutMs,
+  });
+
+void test("a timeout holds and a finished command returns at once, though a process it started keeps the output open", async () => {
+  const start = performance.now();
+
+  await assert.rejects(runShell("sleep 20 & sleep 20", 200), /timed out/);
+  const { stdout } = await runShell("sleep 20 & echo done", 10_000);
+
+  assert.equal(stdout, "done\n");
+  assert.ok(performance.now() - start < 5000);
+});
+
+void test("a timeout holds against a process that left the command's group", async () => {
+  const start = performance.now();
+  const escape = `require("node:child_process").spawn("sleep", ["8"], { detached: true, stdio: "inherit" }).unref()`;
+
+  await runShell(`'${process.execPath}' -e '${escape}'`, 1000);
+
+  assert.ok(performance.now() - start < 5000);
+});
+
+void test("the reason claude prints as JSON when it exits 1 reaches the failure", async () => {
+  prepared();
+  const claude = shellScript("claude", [
+    `echo '{"is_error":true,"result":"Not logged in"}'`,
+    "exit 1",
+  ]);
+
+  const { failed } = await execRun({
+    dir,
+    models: [OPUS.id],
+    options: { bins: { claude } },
+  });
+
+  assert.deepEqual(
+    failed.map((item) => item.error),
+    ["claude reported an error: Not logged in"],
+  );
+});
+
+void test("an empty reply is a failure to run again, not an answer", async () => {
+  const manifest = prepared();
+  const task = listTasks(manifest).find((item) => item.model === OPUS.id);
+  /** @type {SpawnCall[]} */
+  const calls = [];
+
+  const { failed } = await execRun({
+    dir,
+    models: [OPUS.id],
+    options: { run: fakeRun(calls, () => " \n") },
+  });
+  assert.equal(calls.length, 2);
+  assert.match(failed[0].error, /empty reply/);
+  assert.equal(readAnswer(dir, task), undefined);
+
+  writeAnswer(dir, task, "\n");
+  await execRun({ dir, models: [OPUS.id], options: { run: fakeRun(calls) } });
+  assert.equal(readAnswer(dir, task), '{"skills":["dms-pages"]}');
+});
+
+void test("claude keeps the login token of the environment and none of its session variables", async (t) => {
+  prepared();
+  process.env.CLAUDE_CODE_OAUTH_TOKEN = "made-up";
+  process.env.CLAUDE_CODE_SESSION_ID = "made-up";
+  t.after(() => {
+    delete process.env.CLAUDE_CODE_OAUTH_TOKEN;
+    delete process.env.CLAUDE_CODE_SESSION_ID;
+  });
+  /** @type {SpawnCall[]} */
+  const calls = [];
+
+  await execRun({ dir, models: [OPUS.id], options: { run: fakeRun(calls) } });
+
+  assert.equal(calls[0].env.CLAUDE_CODE_OAUTH_TOKEN, "made-up");
+  assert.equal(calls[0].env.CLAUDE_CODE_SESSION_ID, undefined);
+});
+
+void test("exec keeps the record of who answered before it, and adds itself only when it answers", async () => {
+  const manifest = prepared();
+  const file = join(dir, OPUS.id, "executor.json");
+  const amp = { executor: "amp", effort: "medium", cli: "amp 1" };
+  const task = listTasks(manifest).find((item) => item.model === OPUS.id);
+  const options = { run: fakeRun([]) };
+  writeAnswer(dir, task, '{"skills":[]}');
+  writeFile(file, JSON.stringify(amp));
+
+  await execRun({ dir, models: [OPUS.id], options });
+  assert.deepEqual(readJson(file), amp);
+
+  writeAnswer(dir, task, "");
+  await execRun({ dir, models: [OPUS.id], options });
+  assert.equal(readJson(file).executor, "amp, claude");
+  assert.equal(readJson(file).effort, "medium, low");
+});
+
+for (const signal of ["SIGTERM", "SIGINT"])
+  void test(`${signal} to exec stops the CLIs it started and leaves no temporary folder`, async () => {
+    prepared();
+    const temporary = join(dir, "..", "tmp");
+    const pids = join(dir, "..", "pids");
+    writeFile(join(temporary, "keep"), "");
+    const claude = shellScript("claude", [`echo $$ >> '${pids}'`, "sleep 30"]);
+    const child = spawn(
+      process.execPath,
+      [
+        join(import.meta.dirname, "..", "scripts", "evals.mjs"),
+        "exec",
+        dir,
+        `--claude-bin=${claude}`,
+        `--models=${OPUS.id},${SONNET.id}`,
+      ],
+      { env: { ...process.env, TMPDIR: temporary }, stdio: "ignore" },
+    );
+    const closed = new Promise((resolve) => child.on("close", resolve));
+    const started = () =>
+      exists(pids) ? readText(pids).trim().split("\n").map(Number) : [];
+    while (started().length < 2) await delay(20);
+
+    child.kill(signal);
+    await closed;
+    await delay(100);
+
+    assert.equal(child.signalCode, signal);
+    for (const pid of started())
+      assert.throws(() => process.kill(pid, 0), /ESRCH/);
+    assert.deepEqual(listDir(temporary), ["keep"]);
+  });

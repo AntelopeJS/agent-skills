@@ -3,7 +3,6 @@ import assert from "node:assert/strict";
 
 import {
   createAnthropicBackend,
-  createModelPicker,
   triggerRequest,
   answerRequest,
   DEFAULT_MODEL,
@@ -26,7 +25,6 @@ const SKILLS = [
 /** @typedef {import("../scripts/lib/model.mjs").AnthropicParams} AnthropicParams */
 /** @typedef {import("../scripts/lib/model.mjs").AnthropicReply} AnthropicReply */
 /** @typedef {import("../scripts/lib/model.mjs").AnthropicClient} AnthropicClient */
-/** @typedef {import("../scripts/lib/model.mjs").ModelBackend} ModelBackend */
 
 /**
  * @param {AnthropicReply} reply
@@ -69,14 +67,6 @@ void test("the answer request loads the full skill bodies", () => {
 
   assert.match(system, /SECRET BODY OF DMS-PAGES/);
   assert.doesNotMatch(system, /DMS-MAILING/);
-});
-
-void test("the model picker returns the skills the backend chose", async () => {
-  const backend = { complete: async () => '{"skills":["dms-mailing"]}' };
-
-  const pick = createModelPicker(backend, SKILLS);
-
-  assert.deepEqual(await pick("send the welcome mail"), ["dms-mailing"]);
 });
 
 void test("the Anthropic backend sends structured output, low effort and the default fallback", async () => {

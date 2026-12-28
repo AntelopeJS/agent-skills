@@ -140,6 +140,21 @@ void test("a run replaces an earlier run only, never a directory or a file of th
   assert.equal(readAnswer(dir, task), undefined);
 });
 
+void test("a run that holds a file of the user's is refused, named and kept (a check of the manifest alone deletes it)", () => {
+  const [task] = listTasks(prepare());
+  writeAnswer(dir, task, "old");
+  writeJson(join(dir, task.model, "executor.json"), {});
+  for (const mine of ["notes.md", "src/a.ts", `${task.model}/trigger/me.txt`]) {
+    writeFile(join(dir, mine), "mine\n");
+    assert.throws(() => prepare(), new RegExp(RegExp.escape(mine)));
+    assert.equal(readText(join(dir, mine)), "mine\n");
+    removeDir(join(dir, mine));
+  }
+
+  prepare();
+  assert.equal(readAnswer(dir, task), undefined);
+});
+
 void test("a directory without a manifest is refused", () => {
   assert.throws(() => readManifest(dir), /holds no manifest.json/);
 });

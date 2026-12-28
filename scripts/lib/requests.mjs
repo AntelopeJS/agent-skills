@@ -2,10 +2,11 @@ import {
   existsSync,
   mkdirSync,
   readFileSync,
+  readdirSync,
   rmSync,
   writeFileSync,
 } from "node:fs";
-import { dirname, join } from "node:path";
+import { dirname, join, relative } from "node:path";
 
 import { isAnswersCase } from "./cases.mjs";
 import { answerRequest, triggerRequest } from "./model.mjs";
@@ -64,6 +65,8 @@ import {
  */
 
 export const MANIFEST_FILE = "manifest.json";
+/** How a model's answers were produced, beside its requests. */
+export const EXECUTOR_FILE = "executor.json";
 export const MANIFEST_VERSION = 1;
 /** @type {Mode[]} */
 export const MODES = ["trigger", "answers"];
@@ -166,15 +169,54 @@ function buildRequest(manifest, skills, task) {
  * @param {string} dir
  * @returns {boolean}
  */
-function isReplaceable(dir) {
-  if (!existsSync(dir)) return true;
-  if (!isDirectorySafe(dir)) return false;
-  if (readdirSafe(dir).length === 0) return true;
+function isRun(dir) {
   const manifest = readJsonSafe(join(dir, MANIFEST_FILE));
   return (
     fieldOf(manifest, "version") === MANIFEST_VERSION &&
     Array.isArray(fieldOf(manifest, "cases"))
   );
+}
+
+/**
+ * The files under the run in `dir` that neither `prepare` nor an executor writes.
+ * @param {string} dir
+ * @returns {string[]}
+ */
+function foreignFiles(dir) {
+  const manifest = readManifest(dir);
+  const own = new Set([
+    join(dir, MANIFEST_FILE),
+    ...manifest.models.map((model) => join(dir, model.id, EXECUTOR_FILE)),
+    ...listTasks(manifest).flatMap((task) => [
+      requestFile(dir, task),
+      answerFile(dir, task),
+      errorFile(dir, task),
+    ]),
+  ]);
+  return readdirSync(dir, { recursive: true, withFileTypes: true })
+    .filter((entry) => !entry.isDirectory())
+    .map((entry) => join(entry.parentPath, entry.name))
+    .filter((file) => !own.has(file))
+    .map((file) => relative(dir, file));
+}
+
+/**
+ * Throws unless `dir` is missing, empty or an earlier run and nothing else.
+ * @param {string} dir
+ * @returns {void}
+ */
+function assertReplaceable(dir) {
+  if (!existsSync(dir)) return;
+  if (isDirectorySafe(dir) && readdirSafe(dir).length === 0) return;
+  if (!isRun(dir))
+    throw new Error(
+      `${dir} holds files that are not an eval run; name a new or empty directory`,
+    );
+  const foreign = foreignFiles(dir);
+  if (foreign.length)
+    throw new Error(
+      `${dir} holds files that no eval run writes (${foreign.join(", ")}); move them, or name a new or empty directory`,
+    );
 }
 
 /**
@@ -207,10 +249,7 @@ export function writeRun({ dir, cases, skills, models, options = {} }) {
     corpus: skills.map(({ name, source }) => ({ name, source })),
     cases,
   };
-  if (!isReplaceable(dir))
-    throw new Error(
-      `${dir} holds files that are not an eval run; name a new or empty directory`,
-    );
+  assertReplaceable(dir);
   rmSync(dir, { recursive: true, force: true });
   for (const task of listTasks(manifest)) {
     const file = requestFile(dir, task);
@@ -257,14 +296,16 @@ export function readRequest(dir, task) {
 }
 
 /**
- * The answer text of a task, or `undefined` when no executor wrote it yet.
+ * The answer text of a task, or `undefined` when no executor wrote it yet or
+ * what it wrote is blank.
  * @param {string} dir
  * @param {RunTask} task
  * @returns {string | undefined}
  */
 export function readAnswer(dir, task) {
   const file = answerFile(dir, task);
-  return existsSync(file) ? readFileSync(file, "utf8") : undefined;
+  const text = existsSync(file) ? readFileSync(file, "utf8") : "";
+  return text.trim() ? text : undefined;
 }
 
 /**

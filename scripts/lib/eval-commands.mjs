@@ -1,5 +1,5 @@
 import { readdirSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { loadCases, minimumGaps, unsupportedMentions } from "./cases.mjs";
@@ -123,6 +123,14 @@ export async function prepare(values) {
 }
 
 /**
+ * A name is looked up on PATH; a path is resolved here, since each call runs in
+ * a directory of its own.
+ * @param {string} bin
+ * @returns {string}
+ */
+const binPath = (bin) => (basename(bin) === bin ? bin : resolve(bin));
+
+/**
  * @param {EvalValues} values
  * @param {string[]} positionals
  * @returns {Promise<number>}
@@ -135,8 +143,8 @@ export async function exec(values, positionals) {
     options: {
       jobs: parseCount(values.jobs, "jobs", undefined),
       bins: {
-        claude: values["claude-bin"] ?? "claude",
-        codex: values["codex-bin"] ?? "codex",
+        claude: binPath(values["claude-bin"] ?? "claude"),
+        codex: binPath(values["codex-bin"] ?? "codex"),
       },
       timeoutMs:
         parseCount(values.timeout, "timeout", DEFAULT_TIMEOUT_SECONDS) *

@@ -1,7 +1,3 @@
-import { parseJson } from "../../plugin/scripts/lib/json.mjs";
-import { fieldOf } from "../../plugin/scripts/lib/safe-read.mjs";
-import { isText } from "../../plugin/scripts/lib/values.mjs";
-
 /** @typedef {"low" | "medium" | "high" | "xhigh" | "max"} Effort */
 
 /**
@@ -40,11 +36,6 @@ import { isText } from "../../plugin/scripts/lib/values.mjs";
  * @typedef {object} ModelBackend
  * @property {string} [name]
  * @property {(request: ModelRequest) => Promise<string>} complete
- */
-
-/**
- * Picks the skills a model would load for a prompt.
- * @typedef {(prompt: string) => Promise<string[]>} SkillPicker
  */
 
 /**
@@ -181,22 +172,6 @@ export function answerRequest(skills, prompt) {
     system: `${ANSWER_SYSTEM}\n${loaded}\n`,
     user: prompt,
     effort: "medium",
-  };
-}
-
-/**
- * `(prompt) => Promise<skillNames>` backed by a model.
- * @param {ModelBackend} backend
- * @param {RequestSkill[]} skills
- * @returns {SkillPicker}
- */
-export function createModelPicker(backend, skills) {
-  return async (prompt) => {
-    const text = await backend.complete(triggerRequest(skills, prompt));
-    const parsed = parseJson(text);
-    if (parsed === null) throw new TypeError("the model reply is null");
-    const picked = fieldOf(parsed, "skills");
-    return Array.isArray(picked) ? picked.filter(isText) : [];
   };
 }
 

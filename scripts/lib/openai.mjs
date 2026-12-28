@@ -153,6 +153,8 @@ export function createOpenAIBackend({
         throw new Error(`OpenAI ${response.status}: ${errorMessage(error)}`);
       }
       const body = await response.json();
+      if (isRecord(body) && body.status === "failed")
+        throw new Error(`OpenAI failed: ${errorMessage(body)}`);
       if (isRecord(body) && body.status === "incomplete")
         throw new Error(`OpenAI stopped early (${incompleteReason(body)})`);
       return outputText(body);

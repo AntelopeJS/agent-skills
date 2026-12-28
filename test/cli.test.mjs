@@ -6,7 +6,7 @@ import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 import { makeTempDir, removeDir, writeFile, writeJson } from "./helpers.mjs";
-import { readText } from "./helpers/read.mjs";
+import { listDir, readText } from "./helpers/read.mjs";
 import { parseJson } from "../plugin/scripts/lib/json.mjs";
 import { fieldOf } from "../plugin/scripts/lib/safe-read.mjs";
 
@@ -230,7 +230,13 @@ void test("prepare writes requests, exec fills them, score reports and exits 1 o
   });
   chmodSync(stub, 0o755);
 
-  const exec = run(["evals", "exec", rubricDir(), "--claude-bin", stub]);
+  const exec = run([
+    "evals",
+    "exec",
+    rubricDir(),
+    "--claude-bin",
+    "./claude-stub.sh",
+  ]);
   const score = run([
     "evals",
     "score",
@@ -247,6 +253,81 @@ void test("prepare writes requests, exec fills them, score reports and exits 1 o
   assert.equal(score.status, 1);
   assert.match(score.stdout, /Verdict: FAIL/);
   assert.match(score.stdout, /unknown names: KpiRow/);
+});
+
+/** @param {string[]} lines the body of a backend's complete({ user }) */
+function backendModule(lines) {
+  const file = join(root, "backend.mjs");
+  writeFile(
+    file,
+    [
+      'import { appendFileSync } from "node:fs";',
+      "export async function complete({ user }) {",
+      '  appendFileSync("calls", "x");',
+      ...lines,
+      "}",
+    ].join("\n"),
+  );
+  writeFile(join(root, "calls"), "");
+  return ["--backend", file, "--offline"];
+}
+
+void test("a failed call of a direct run costs its own case only: the others are scored and saved, and the run exits 1", () => {
+  const failing = [
+    '  if (user.includes("KPI")) throw new Error("overloaded");',
+    '  return "Use `KpiCard`.";',
+  ];
+  const answers = run([
+    "evals",
+    "answers",
+    ...CORPUS,
+    ...backendModule(failing),
+    "--out",
+    "saved",
+  ]);
+  const trigger = run([
+    "evals",
+    ...CORPUS,
+    ...backendModule([failing[0], '  return \'{"skills":["dms-mailing"]}\';']),
+  ]);
+
+  for (const { status, stderr } of [answers, trigger]) {
+    assert.equal(status, 1);
+    assert.match(stderr, /kpi: overloaded/);
+  }
+  assert.match(answers.stdout, /over 2 answers/);
+  assert.deepEqual(listDir(join(root, "saved")).sort(), [
+    "mail.md",
+    "orders.md",
+  ]);
+  assert.match(trigger.stdout, /overall \(2 scored/);
+});
+
+void test("a wrong threshold is refused before the first call is paid", () => {
+  for (const args of [
+    ["evals", "answers", "--max-invented", "2"],
+    ["evals", "trigger", "--min-recall", "high"],
+  ]) {
+    const backend = backendModule(['  return "x";']);
+    const { status } = run([...args, ...CORPUS, ...backend]);
+    assert.equal(status, 2, args.join(" "));
+    assert.equal(readText(join(root, "calls")), "");
+  }
+});
+
+void test("a direct trigger run reads a fenced reply, and a reply without a list is an error, not an empty pick", () => {
+  const kpi = ["evals", ...CORPUS, "--only", "kpi"];
+  const fenced = run([
+    ...kpi,
+    ...backendModule([
+      `  return '${fence}json\\n{"skills":["dms-pages"]}\\n${fence}';`,
+    ]),
+  ]);
+  const listless = run([...kpi, ...backendModule(['  return "{}";'])]);
+
+  assert.equal(fenced.status, 0, fenced.stderr);
+  assert.equal(listless.status, 1);
+  assert.match(listless.stderr, /no skills array/);
 });
 
 void test("check passes the committed case files and fails a skill below the minimum", () => {

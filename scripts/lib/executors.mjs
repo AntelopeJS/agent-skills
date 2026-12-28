@@ -1,4 +1,4 @@
-import { spawn, execFileSync } from "node:child_process";
+import { execFileSync } from "node:child_process";
 import {
   existsSync,
   mkdirSync,
@@ -13,13 +13,15 @@ import { join } from "node:path";
 
 import { codexEnv, codexInvocation } from "./codex.mjs";
 import {
-  answerFile,
+  EXECUTOR_FILE,
   errorFile,
   listTasks,
+  readAnswer,
   readManifest,
   readRequest,
   writeAnswer,
 } from "./requests.mjs";
+import { spawnRun } from "./spawn.mjs";
 import { parseJson } from "../../plugin/scripts/lib/json.mjs";
 import { fieldOf, readJsonSafe } from "../../plugin/scripts/lib/safe-read.mjs";
 import { isRecord, isText } from "../../plugin/scripts/lib/values.mjs";
@@ -27,34 +29,7 @@ import { isRecord, isText } from "../../plugin/scripts/lib/values.mjs";
 /** @typedef {import("./matrix.mjs").MatrixEntry} MatrixEntry */
 /** @typedef {import("./model.mjs").ModelRequest} ModelRequest */
 /** @typedef {import("./requests.mjs").RunTask} RunTask */
-
-/**
- * One command to run: what to execute, what to feed it, where and for how long.
- * @typedef {object} SpawnCall
- * @property {string} command
- * @property {string[]} args
- * @property {string} input Written to the command's stdin.
- * @property {NodeJS.ProcessEnv} env
- * @property {string} cwd
- * @property {number} timeoutMs
- * @property {boolean} [group] Whether the command leads its own process group.
- * @property {AbortSignal} [signal]
- */
-
-/**
- * @typedef {object} SpawnResult
- * @property {string} stdout
- */
-
-/**
- * Runs a command; `spawnRun` is the real one.
- * @typedef {(call: SpawnCall) => Promise<SpawnResult>} SpawnRunner
- */
-
-/**
- * What a run that failed carries besides the error message.
- * @typedef {Error & { stdout: string, timedOut: boolean, interrupted: boolean }} SpawnFailure
- */
+/** @typedef {import("./spawn.mjs").SpawnRunner} SpawnRunner */
 
 /**
  * A command line and the text it reads on stdin.
@@ -89,6 +64,7 @@ import { isRecord, isText } from "../../plugin/scripts/lib/values.mjs";
  * @property {ExecutorBins} bins
  * @property {number} timeoutMs
  * @property {string} codexHome
+ * @property {AbortSignal} signal
  */
 
 /**
@@ -127,8 +103,11 @@ import { isRecord, isText } from "../../plugin/scripts/lib/values.mjs";
 export const DEFAULT_JOBS = 4;
 const DEFAULT_TIMEOUT_MS = 300_000;
 const ATTEMPTS = 2;
-const SCRUBBED_ENV_RE = /^(?:CLAUDECODE|CLAUDE_(?!CONFIG_DIR$).*|AI_AGENT)$/;
-const EXECUTOR_FILE = "executor.json";
+const SCRUBBED_ENV_RE =
+  /^(?:CLAUDECODE|CLAUDE_(?!(?:CONFIG_DIR|CODE_OAUTH_TOKEN)$).*|AI_AGENT)$/;
+const CLI_DEFAULT = "CLI default";
+/** @type {NodeJS.Signals[]} */
+const STOP_SIGNALS = ["SIGINT", "SIGTERM", "SIGHUP"];
 
 /**
  * What each local executor does so that none loads the user's own setup.
@@ -144,15 +123,16 @@ export const SANITIZATION = {
     "--strict-mcp-config (no MCP servers)",
     "--system-prompt-file replaces the default system prompt",
     "--no-session-persistence",
-    "CLAUDECODE and CLAUDE_* variables removed from the environment",
+    "CLAUDECODE and CLAUDE_* variables removed from the environment, except the configuration directory and the login token",
   ],
   codex: [
     "empty temporary working directory",
-    "CODEX_HOME is a temporary directory holding only a link to auth.json and an empty config.toml (no AGENTS.md, skills, memories or plugins)",
+    "HOME and CODEX_HOME are a temporary directory holding only a link to auth.json and an empty config.toml (no AGENTS.md, skills, memories or plugins)",
+    "no list of the skills built into the CLI",
     "--ignore-user-config and --ignore-rules",
     "--ephemeral and a read-only sandbox",
     "no shell, image viewer, subagents or web search",
-    "only PATH, HOME, locale, temporary directory, certificate and proxy variables in the environment",
+    "only PATH, locale, temporary directory, certificate and proxy variables in the environment",
     "the CLI's own default GPT model and effort",
   ],
 };
@@ -165,91 +145,6 @@ function scrubbedEnv(env) {
   return Object.fromEntries(
     Object.entries(env).filter(([name]) => !SCRUBBED_ENV_RE.test(name)),
   );
-}
-
-/**
- * @param {import("node:child_process").ChildProcess} child
- * @param {boolean} group
- * @returns {void}
- */
-function killTree(child, group) {
-  try {
-    if (group && child.pid !== undefined) process.kill(-child.pid, "SIGKILL");
-    else child.kill("SIGKILL");
-  } catch {
-    child.kill("SIGKILL");
-  }
-}
-
-/**
- * Runs a command with `input` on stdin; resolves with its stdout. With
- * `group`, the command leads its own process group and a timeout or a finished
- * run kills the whole group, so processes it started do not outlive it. When
- * `signal` aborts, the command (its whole group with `group`) is killed and the
- * run rejects with `interrupted` set. A rejection carries the `stdout` and
- * whether it `timedOut`.
- * @param {SpawnCall} call
- * @returns {Promise<SpawnResult>}
- */
-export function spawnRun({
-  command,
-  args,
-  input,
-  env,
-  cwd,
-  timeoutMs,
-  group = false,
-  signal,
-}) {
-  return new Promise((resolve, reject) => {
-    const child = spawn(command, args, {
-      cwd,
-      env,
-      detached: group,
-      stdio: ["pipe", "pipe", "pipe"],
-    });
-    /** @type {Buffer[]} */
-    const out = [];
-    /** @type {Buffer[]} */
-    const err = [];
-    let timedOut = false;
-    let interrupted = false;
-    const timer = setTimeout(() => {
-      timedOut = true;
-      killTree(child, group);
-    }, timeoutMs);
-    const onAbort = () => {
-      interrupted = true;
-      killTree(child, group);
-    };
-    if (signal?.aborted) onAbort();
-    else signal?.addEventListener("abort", onAbort, { once: true });
-    child.stdout.on(
-      "data",
-      /** @param {Buffer} chunk */ (chunk) => out.push(chunk),
-    );
-    child.stderr.on(
-      "data",
-      /** @param {Buffer} chunk */ (chunk) => err.push(chunk),
-    );
-    child.on("error", reject);
-    child.on("close", (code, killedBy) => {
-      clearTimeout(timer);
-      signal?.removeEventListener("abort", onAbort);
-      if (group) killTree(child, group);
-      const stdout = Buffer.concat(out).toString("utf8");
-      if (code === 0) return resolve({ stdout });
-      const tail = Buffer.concat(err).toString("utf8").trim().slice(-400);
-      reject(
-        Object.assign(
-          new Error(`${command} exited with ${code ?? killedBy}: ${tail}`),
-          { stdout, timedOut, interrupted },
-        ),
-      );
-    });
-    child.stdin.on("error", () => undefined);
-    child.stdin.end(input);
-  });
 }
 
 /**
@@ -286,14 +181,35 @@ export function claudeInvocation(entry, request, systemFile) {
 }
 
 /**
+ * The reason claude printed on stdout as JSON before it failed, or `error`.
+ * @param {unknown} error
+ * @returns {unknown}
+ */
+function claudeFailure(error) {
+  try {
+    const result = parseJson(String(fieldOf(error, "stdout")));
+    return isRecord(result) && result.is_error ? reportedError(result) : error;
+  } catch {
+    return error;
+  }
+}
+
+/**
+ * @param {Record<string, unknown>} result
+ * @returns {Error}
+ */
+function reportedError(result) {
+  return new Error(`claude reported an error: ${String(result.result)}`);
+}
+
+/**
  * @param {string} stdout
  * @returns {ExecutorReply}
  */
 function parseClaude(stdout) {
   const result = parseJson(stdout);
   if (!isRecord(result)) throw new Error("claude printed no JSON object");
-  if (result.is_error)
-    throw new Error(`claude reported an error: ${String(result.result)}`);
+  if (result.is_error) throw reportedError(result);
   if (!isText(result.result)) throw new Error("claude gave no result text");
   return {
     text: result.result,
@@ -312,15 +228,20 @@ async function runClaude(context, entry, request, scratch) {
   const systemFile = join(scratch, "system.txt");
   writeFileSync(systemFile, request.system);
   const { args, input } = claudeInvocation(entry, request, systemFile);
-  const { stdout } = await context.run({
-    command: context.bins.claude,
-    args,
-    input,
-    env: scrubbedEnv(process.env),
-    cwd: scratch,
-    timeoutMs: context.timeoutMs,
-  });
-  return parseClaude(stdout);
+  try {
+    const { stdout } = await context.run({
+      command: context.bins.claude,
+      args,
+      input,
+      env: scrubbedEnv(process.env),
+      cwd: scratch,
+      timeoutMs: context.timeoutMs,
+      signal: context.signal,
+    });
+    return parseClaude(stdout);
+  } catch (error) {
+    throw claudeFailure(error);
+  }
 }
 
 /**
@@ -345,6 +266,7 @@ async function runCodex(context, entry, request, scratch) {
     env: codexEnv(process.env, context.codexHome),
     cwd: scratch,
     timeoutMs: context.timeoutMs,
+    signal: context.signal,
   });
   return { text: readFileSync(files.out, "utf8"), models: [] };
 }
@@ -374,7 +296,11 @@ function binOf(bins, executor) {
 async function execute(context, entry, request) {
   const scratch = mkdtempSync(join(tmpdir(), "ajs-eval-job-"));
   try {
-    return await RUNNERS[entry.executor](context, entry, request, scratch);
+    const run = RUNNERS[entry.executor];
+    const reply = await run(context, entry, request, scratch);
+    if (!reply.text.trim())
+      throw new Error(`${entry.executor} gave an empty reply`);
+    return reply;
   } finally {
     rmSync(scratch, { recursive: true, force: true });
   }
@@ -407,7 +333,11 @@ async function attempt(context, entry, request) {
     try {
       return await execute(context, entry, request);
     } catch (error) {
-      if (isMissingCli(error, binOf(context.bins, entry.executor))) throw error;
+      if (
+        context.signal.aborted ||
+        isMissingCli(error, binOf(context.bins, entry.executor))
+      )
+        throw error;
       last = error;
     }
   }
@@ -518,6 +448,18 @@ function cliVersion(bin) {
 }
 
 /**
+ * A record field once another executor or effort added its own value to it.
+ * @param {string | null | undefined} before
+ * @param {string | null} now
+ * @returns {string | null}
+ */
+function joined(before, now) {
+  if (before === undefined || before === now) return now;
+  const values = (before ?? CLI_DEFAULT).split(", ");
+  return [...new Set([...values, now ?? CLI_DEFAULT])].join(", ");
+}
+
+/**
  * @param {string} dir
  * @param {MatrixEntry} entry
  * @param {{ bins: ExecutorBins, observed: string[], at: string }} seen
@@ -526,13 +468,13 @@ function cliVersion(bin) {
 function writeExecutorRecord(dir, entry, { bins, observed, at }) {
   const previous = readExecutorRecord(dir, entry);
   const record = {
-    executor: entry.executor,
-    requestedModel: entry.model,
-    effort: entry.effort,
+    executor: joined(previous.executor, entry.executor),
+    requestedModel: joined(previous.requestedModel, entry.model),
+    effort: joined(previous.effort, entry.effort),
     observedModels: [
       ...new Set([...(previous.observedModels ?? []), ...observed]),
     ],
-    cli: cliVersion(binOf(bins, entry.executor)),
+    cli: joined(previous.cli, cliVersion(binOf(bins, entry.executor))),
     sanitization: SANITIZATION[entry.executor],
     at,
   };
@@ -550,6 +492,9 @@ function writeExecutorRecord(dir, entry, { bins, observed, at }) {
  * tasks that failed after a retry; each leaves an `.error.txt` beside it. An
  * executor whose CLI is not found is called no more: it is listed in
  * `missing`, and its tasks stay pending with no error file or `executor.json`.
+ * A model whose answers came from elsewhere keeps its record: a run adds itself
+ * to it only once it answered. SIGINT, SIGTERM and SIGHUP stop the CLIs, remove
+ * the temporary directories, keep the finished answers and then end the process.
  * @param {object} run
  * @param {string} run.dir
  * @param {string[]} [run.models] The matrix ids to answer; all of the run's by default.
@@ -566,20 +511,33 @@ export async function execRun({ dir, models, options = {} }) {
   const manifest = readManifest(dir);
   const wanted = new Set(models ?? manifest.models.map((entry) => entry.id));
   const root = mkdtempSync(join(tmpdir(), "ajs-eval-exec-"));
-  const context = { run, bins, timeoutMs, codexHome: prepareCodexHome(root) };
+  const controller = new AbortController();
+  const { signal } = controller;
+  /** @type {NodeJS.Signals | undefined} */
+  let stopSignal;
+  /** @param {NodeJS.Signals} name */
+  const onStop = (name) => {
+    stopSignal = name;
+    controller.abort();
+  };
+  for (const name of STOP_SIGNALS) process.on(name, onStop);
+  const codexHome = prepareCodexHome(root);
+  const context = { run, bins, timeoutMs, codexHome, signal };
   /** @type {Map<string, string[]>} */
   const observed = new Map();
   /** @type {ExecFailure[]} */
   const failed = [];
   /** @type {Set<string>} */
   const missing = new Set();
+  /** @type {Set<string>} */
+  const answered = new Set();
   const pending = listTasks(manifest).filter(
-    (task) => wanted.has(task.model) && !existsSync(answerFile(dir, task)),
+    (task) => wanted.has(task.model) && readAnswer(dir, task) === undefined,
   );
   try {
     await pool(pending, jobs, async (task) => {
       const entry = manifest.models.find((item) => item.id === task.model);
-      if (missing.has(entry.executor)) return;
+      if (signal.aborted || missing.has(entry.executor)) return;
       try {
         const { text, models: seen } = await attempt(
           context,
@@ -587,9 +545,11 @@ export async function execRun({ dir, models, options = {} }) {
           readRequest(dir, task),
         );
         writeAnswer(dir, task, text);
+        answered.add(entry.id);
         rmSync(errorFile(dir, task), { force: true });
         observed.set(entry.id, [...(observed.get(entry.id) ?? []), ...seen]);
       } catch (error) {
+        if (signal.aborted) return;
         if (isMissingCli(error, binOf(bins, entry.executor))) {
           missing.add(entry.executor);
           return;
@@ -608,14 +568,20 @@ export async function execRun({ dir, models, options = {} }) {
   }
   const at = new Date().toISOString();
   for (const entry of manifest.models.filter(
-    (item) => wanted.has(item.id) && !missing.has(item.executor),
+    (item) =>
+      wanted.has(item.id) &&
+      !missing.has(item.executor) &&
+      (answered.has(item.id) ||
+        (!signal.aborted && !existsSync(join(dir, item.id, EXECUTOR_FILE)))),
   ))
     writeExecutorRecord(dir, entry, {
       bins,
       observed: observed.get(entry.id) ?? [],
       at,
     });
-  const skipped = pending.filter((task) => !existsSync(answerFile(dir, task)));
+  for (const name of STOP_SIGNALS) process.off(name, onStop);
+  if (stopSignal) process.kill(process.pid, stopSignal);
+  const skipped = pending.filter((task) => readAnswer(dir, task) === undefined);
   return {
     executed: pending.length - skipped.length,
     failed,

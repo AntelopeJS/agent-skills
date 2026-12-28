@@ -86,16 +86,19 @@ function modelRow(result) {
  */
 function executorRows(scored, records) {
   return scored.models.map(({ model }) => {
-    const record = records.get(model.id) ?? {};
-    const observed = record.observedModels?.length
-      ? record.observedModels.join(", ")
-      : (model.model ?? "CLI default");
+    const {
+      executor = model.executor,
+      requestedModel = model.model,
+      effort = model.effort,
+      observedModels = [],
+      cli = "not recorded",
+    } = records.get(model.id) ?? {};
     return [
       model.id,
-      model.executor,
-      observed,
-      model.effort ?? "CLI default",
-      record.cli ?? "not recorded",
+      executor,
+      observedModels.join(", ") || (requestedModel ?? "CLI default"),
+      effort ?? "CLI default",
+      cli,
     ];
   });
 }

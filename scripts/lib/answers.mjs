@@ -247,11 +247,13 @@ export function checkAnswer(evalCase, answer) {
 }
 
 /**
+ * Answers one case with the skills it expects loaded and checks the answer;
+ * `verify(answer)` returns a verify report.
  * @param {EvalCase} evalCase
  * @param {{ skills: RequestSkill[], backend: ModelBackend, verify: AnswerVerifier }} run
  * @returns {Promise<AnswerResult>}
  */
-async function answerCase(evalCase, { skills, backend, verify }) {
+export async function answerCase(evalCase, { skills, backend, verify }) {
   const loaded = skills.filter((skill) =>
     evalCase.expect.skills.includes(skill.name),
   );
@@ -268,23 +270,6 @@ async function answerCase(evalCase, { skills, backend, verify }) {
     ...checkAnswer(evalCase, answer),
     behaviour: evalCase.expect.behaviour,
   };
-}
-
-/**
- * Runs the cases one after the other; `verify(answer)` returns a verify report.
- * @param {object} run
- * @param {EvalCase[]} run.cases
- * @param {RequestSkill[]} run.skills
- * @param {ModelBackend} run.backend
- * @param {AnswerVerifier} run.verify
- * @returns {Promise<AnswerResult[]>}
- */
-export async function runAnswerEval({ cases, skills, backend, verify }) {
-  /** @type {AnswerResult[]} */
-  const results = [];
-  for (const evalCase of cases)
-    results.push(await answerCase(evalCase, { skills, backend, verify }));
-  return results;
 }
 
 /**
