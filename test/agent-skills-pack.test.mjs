@@ -1,7 +1,7 @@
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
-import { existsSync } from "node:fs";
-import { join } from "node:path";
+import { cpSync, existsSync } from "node:fs";
+import { basename, join } from "node:path";
 import { execFileSync, spawnSync } from "node:child_process";
 import { pathToFileURL } from "node:url";
 
@@ -16,15 +16,15 @@ import { listDir } from "./helpers/read.mjs";
 import { fieldOf } from "../plugin/scripts/lib/safe-read.mjs";
 import { isText } from "../plugin/scripts/lib/values.mjs";
 
-const PACKAGE_DIR = join(
-  import.meta.dirname,
-  "..",
-  "plugin",
-  "packages",
-  "agent-skills",
-);
-const PLUGIN_SKILLS_DIR = join(PACKAGE_DIR, "..", "..", "skills");
+const PLUGIN_DIR = join(import.meta.dirname, "..", "plugin");
 const work = makeTempDir();
+const checkout = join(work, "plugin");
+const checkoutPackage = join(checkout, "packages", "agent-skills");
+
+cpSync(PLUGIN_DIR, checkout, {
+  recursive: true,
+  filter: (path) => basename(path) !== "node_modules",
+});
 
 after(() => removeDir(work));
 
@@ -44,7 +44,11 @@ function pack() {
   const output = execFileSync(
     "npm",
     ["pack", "--json", "--pack-destination", work],
-    { cwd: PACKAGE_DIR, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] },
+    {
+      cwd: checkoutPackage,
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "ignore"],
+    },
   );
   /** @type {unknown} */
   const packed = JSON.parse(output);
@@ -92,15 +96,30 @@ void test("the published package's pluginSkillsDir holds every skill of the plug
   const dir = textField(published, "pluginSkillsDir");
 
   const packed = listDir(dir).sort();
-  assert.deepEqual(packed, listDir(PLUGIN_SKILLS_DIR).sort());
+  assert.deepEqual(packed, listDir(join(PLUGIN_DIR, "skills")).sort());
   for (const name of packed)
     assert.ok(existsSync(join(dir, name, "SKILL.md")), name);
   assert.equal(fieldOf(published, "workflowSkillsDir"), undefined);
 });
 
 void test("packing leaves no copied skills or sync scripts in the source checkout", () => {
-  assert.equal(existsSync(join(PACKAGE_DIR, "skills")), false);
-  assert.equal(existsSync(join(PACKAGE_DIR, "sync")), false);
+  assert.equal(existsSync(join(checkoutPackage, "skills")), false);
+  assert.equal(existsSync(join(checkoutPackage, "sync")), false);
+});
+
+void test("git ignores what a pack that stopped halfway leaves behind (an unignored copy gets committed)", () => {
+  /** @param {string[]} args */
+  const git = (...args) =>
+    execFileSync("git", args, { cwd: checkout, encoding: "utf8" });
+  const packScript = join(checkoutPackage, "scripts", "pack.mjs");
+  git("init", "--quiet");
+  git("add", "--all");
+
+  execFileSync(process.execPath, [packScript]);
+  const untracked = git("ls-files", "--others", "--exclude-standard");
+  execFileSync(process.execPath, [packScript, "--clean"]);
+
+  assert.equal(untracked, "");
 });
 
 void test("agent-skills sync links the skill into both targets and prints nothing (a bin that logs or syncs one target fails)", () => {
@@ -158,8 +177,7 @@ void test("agent-skills sync warns and still exits 0 when the sync fails (a bin 
   const result = runBin(["sync"], project);
 
   assert.equal(result.status, 0);
-  assert.match(result.stderr, /warning: /);
-  assert.match(result.stderr, /agent-skills sync/);
+  assert.match(result.stderr, /warning: .*fix the error above/);
   removeDir(project);
 });
 

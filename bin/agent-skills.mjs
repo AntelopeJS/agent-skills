@@ -1,10 +1,12 @@
 #!/usr/bin/env node
-import { spawnSync } from "node:child_process";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
 
-const ROOT_DIR = join(dirname(fileURLToPath(import.meta.url)), "..");
+import manifest from "../package.json" with { type: "json" };
+
+const ROOT_DIR = join(import.meta.dirname, "..");
 const FAILURE_EXIT_CODE = 1;
+const HELP_FLAGS = ["--help", "-h"];
 /**
  * @typedef {object} Command
  * @property {string} script
@@ -55,16 +57,17 @@ function printUsage() {
 }
 
 const [name, ...rest] = process.argv.slice(2);
+if (name === "--version") {
+  process.stdout.write(`${manifest.version}\n`);
+  process.exit();
+}
 const command =
   name !== undefined && Object.hasOwn(COMMANDS, name) ? COMMANDS[name] : null;
 if (!command) {
   printUsage();
-  process.exit(name ? FAILURE_EXIT_CODE : 0);
+  process.exit(!name || HELP_FLAGS.includes(name) ? 0 : FAILURE_EXIT_CODE);
 }
 
-const child = spawnSync(
-  process.execPath,
-  [join(ROOT_DIR, command.script), ...command.args, ...rest],
-  { stdio: "inherit" },
-);
-process.exit(child.status ?? FAILURE_EXIT_CODE);
+const script = join(ROOT_DIR, command.script);
+process.argv = [process.execPath, script, ...command.args, ...rest];
+await import(pathToFileURL(script).href);

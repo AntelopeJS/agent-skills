@@ -135,13 +135,20 @@ void test("fails on Claude hooks, which run a script the plugin directory cannot
   assertFails("^plugin/hooks/hooks\\.json: ");
 });
 
-void test("fails on a hooks field in the Claude manifest", () => {
-  writeJson(join(plugin, ".claude-plugin", "plugin.json"), {
-    version: "1.0.0",
-    hooks: "./hooks/codex-hooks.json",
+for (const field of ["hooks", "commands"]) {
+  void test(`fails on ${field} in the Claude manifest or its marketplace entry, which load like the folder's own`, () => {
+    const inline = { [field]: "./extra" };
+    writeJson(join(plugin, ".claude-plugin", "plugin.json"), {
+      version: "1.0.0",
+      ...inline,
+    });
+    writeJson(join(root, ".claude-plugin", "marketplace.json"), {
+      plugins: [{ name: "antelopejs", source: "./plugin", ...inline }],
+    });
+    assertFails(`^plugin/\\.claude-plugin/plugin\\.json: "${field}" must be`);
+    assertFails(`^\\.claude-plugin/marketplace\\.json: "${field}" must be`);
   });
-  assertFails('\\.claude-plugin/plugin\\.json: "hooks" must be absent');
-});
+}
 
 void test("fails on a commands directory", () => {
   writeFile(join(plugin, "commands", "interface.md"), "Look up the name.\n");
@@ -154,6 +161,28 @@ for (const placeholder of ["$ARGUMENTS", "$1", "${CLAUDE_PLUGIN_ROOT}"]) {
     const { status, output } = check();
     assert.equal(status, 1);
     assert.ok(output.includes(`"${placeholder}"`), output);
+  });
+}
+
+for (const [form, body] of Object.entries({
+  "an inline command": "Status: !`git status`",
+  "a command block": "```!\ngit status\n```",
+})) {
+  void test(`fails on a skill body with ${form}, which Claude Code runs as the skill loads`, () => {
+    writeSkill("interface", body);
+    assertFails(
+      "^plugin/skills/interface/SKILL\\.md: Claude Code runs a shell command",
+    );
+  });
+}
+
+for (const hooks of ["hooks:\n  Stop: []", "hooks: { Stop: [] }"]) {
+  void test(`fails on ${JSON.stringify(hooks)} in a skill's frontmatter`, () => {
+    writeFile(
+      join(plugin, "skills", "interface", "SKILL.md"),
+      `---\nname: interface\ndescription: Does interface.\n${hooks}\n---\nResolve.\n`,
+    );
+    assertFails('^plugin/skills/interface/SKILL\\.md: "hooks" must be absent');
   });
 }
 
@@ -263,6 +292,9 @@ void test("fails, naming the file, when the Codex hook file is not shaped as hoo
 void test("fails on a CLAUDE.md in the plugin folder, which is never loaded", () => {
   writeFile(join(plugin, "CLAUDE.md"), "@AGENTS.md\n");
   assertFails("^plugin/CLAUDE\\.md: ");
+  removeDir(join(plugin, "CLAUDE.md"));
+  writeFile(join(plugin, "scripts", "lib", "CLAUDE.md"), "Notes.\n");
+  assertFails("^plugin/scripts/lib/CLAUDE\\.md: ");
 });
 
 void test("fails on a symbolic link in the plugin folder", () => {
@@ -276,6 +308,25 @@ void test("fails on a download-and-run launcher in a plugin file", () => {
     "Run `npx -y github:AntelopeJS/agent-skills interface`.",
   );
   assertFails('^plugin/skills/interface/SKILL\\.md: "npx"');
+});
+
+for (const [name, call] of [
+  ["npx", 'spawnSync("npx", ["-y", "tool"]);'],
+  ["pnpm dlx", 'spawnSync("pnpm", ["dlx", "tool"]);'],
+  ["uv run", "spawnSync('uv', ['run', 'tool']);"],
+]) {
+  void test(`fails on a script that runs ${call}`, () => {
+    writeFile(join(plugin, "scripts", "sync-skills.mjs"), `${call}\n`);
+    assertFails(`^plugin/scripts/sync-skills\\.mjs: "${name}"`);
+  });
+}
+
+void test("passes a word that only contains a launcher's name", () => {
+  writeFile(
+    join(plugin, "scripts", "sync-skills.mjs"),
+    "const npxVersion = lib.npx_path;\n",
+  );
+  assert.deepEqual(check(), { status: 0, output: "" });
 });
 
 void test("ignores symbolic links in node_modules, which the plugin does not commit", () => {
