@@ -5,6 +5,7 @@ import { computeLift, formatLift } from "../scripts/lib/lift.mjs";
 import { applyPassBar } from "../scripts/lib/passbar.mjs";
 import { formatEvalReport } from "../scripts/lib/report.mjs";
 import { MATRIX } from "../scripts/lib/matrix.mjs";
+import { scoreCase } from "../scripts/lib/scoring.mjs";
 import { caseOf } from "./helpers.mjs";
 
 /** @typedef {import("../scripts/lib/matrix.mjs").MatrixEntry} MatrixEntry */
@@ -186,4 +187,50 @@ void test("lift compares each model with itself, whatever the order or the model
       ["dms-pages", [[SONNET.id, 1]]],
     ],
   );
+});
+
+void test("a model that gave no answer shows no recall or precision (100% precision fails)", () => {
+  const scored = run(OPUS, [true, true]);
+  scored.models[0].trigger = [
+    {
+      ...scoreCase(caseOf("pages", ["dms-pages"]), [], new Set(["dms-pages"])),
+      pass: false,
+      error: "no answer file",
+    },
+  ];
+
+  const report = formatEvalReport({ scored, bar: applyPassBar(scored, {}) });
+
+  assert.match(report, /\| claude-opus-5-5-low \| - \| - \| 0\/1 \|/);
+});
+
+void test("lifts that cancel out are no lift, whatever the rounding of their sum", () => {
+  const lifts = [
+    [1, 3],
+    [3, 0],
+    [0, 1],
+  ];
+  /** @param {number} side */
+  const side = (side) => ({
+    ...run(OPUS, [true, true]),
+    models: lifts.map((passes, index) => ({
+      model: { ...OPUS, id: `m${index}` },
+      trigger: [],
+      answers: ["a", "b", "c"].map((id, position) => ({
+        id,
+        pass: position < passes[side],
+        runs: [],
+      })),
+    })),
+  });
+  const cases = ["a", "b", "c"].map((id) => caseOf(id, ["dms-pages"]));
+  const [now, before] = [side(0), side(1)].map((scored) => ({
+    ...scored,
+    manifest: { ...scored.manifest, cases },
+  }));
+
+  const rows = computeLift(now, before);
+
+  assert.equal(rows[0].noLift, true);
+  assert.match(formatLift(rows), /\| 0 \(no lift\) \|$/);
 });

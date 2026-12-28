@@ -134,3 +134,15 @@ void test("a case cannot both allow and avoid a skill", () => {
     "case x: expect.avoid lists dms-pages, which the case also allows",
   ]);
 });
+
+void test("one id in two skills' cases is refused with both names (dropping the second leaves a case that never runs)", () => {
+  const centralFile = writeCentral([]);
+  const skills = ["dms-pages", "dms-auth"].map((name) =>
+    skillWithCases(name, [caseOf("same", [name])]),
+  );
+
+  assert.throws(
+    () => loadCases({ skills, centralFile }),
+    /case same .*dms-pages.*dms-auth/,
+  );
+});

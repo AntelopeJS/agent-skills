@@ -322,3 +322,40 @@ void test("the answers table names the behaviour an answer failed (a row that al
   assert.match(table, /wrote a colour literal/);
   assert.doesNotMatch(table, /did not ask first/);
 });
+
+void test("answers that skipped every case do not pass", () => {
+  const { passed } = summarizeAnswers([{ id: "a", skipped: true }]);
+
+  assert.equal(passed, false);
+});
+
+void test("a slot name and a private member are no colours, and a colour next to them still counts", () => {
+  const code = (/** @type {string} */ body) => `${fence}\n${body}\n${fence}`;
+  const none = [
+    "<template #add><DmsButton /></template>",
+    '<template v-if="open" #bed="{ row }">',
+    "class A {\n  #face = 1;\n  static #bad(x) {}\n  get() { return this.#face; }\n}",
+  ];
+
+  for (const body of none)
+    assert.equal(countColourLiterals(code(body)), 0, body);
+  assert.equal(
+    countColourLiterals(
+      code('<template #add><p style="color:#add">x</p></template>'),
+    ),
+    1,
+  );
+  assert.equal(
+    countColourLiterals(
+      code("background: linear-gradient(\n  #add,\n  #fff 50%\n)"),
+    ),
+    2,
+  );
+});
+
+void test("a code block the answer never closes is read to the end", () => {
+  assert.equal(
+    countColourLiterals(`Here:\n${fence}css\na { color: #fff; }`),
+    1,
+  );
+});

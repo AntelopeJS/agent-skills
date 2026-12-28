@@ -269,3 +269,72 @@ void test("a run scored on some cases is compared with main on those cases only 
 
   assert.deepEqual(failures, []);
 });
+
+/** @param {string[]} ids */
+const missed = (ids) =>
+  ids.map((id) => trigger(id, { expected: ["dms-pages"], predicted: [] }));
+
+void test("a case main's run has no answer for fails the bar, trigger and answers (a gate that reads it as a failure of main hides the regression)", () => {
+  const now = scored(OPUS, [PAGES], {
+    trigger: missed(["pages"]),
+    answers: [answer("pages", 1)],
+  });
+  const [noTrigger] = missed(["pages"]);
+  const noAnswer = answer("pages");
+  noAnswer.pass = false;
+  noAnswer.runs[1] = { run: 2, missing: true, pass: false };
+
+  /** @param {Parameters<typeof scored>[2]} results */
+  const against = (results) =>
+    applyPassBar(now, {
+      against: scored(OPUS, [PAGES], results),
+      touched: new Set(["none"]),
+    }).failures.map(({ rule, message }) => [rule, /\bpages\b/.test(message)]);
+
+  assert.deepEqual(
+    against({ trigger: [{ ...noTrigger, error: "no answer file" }] }),
+    [["no-baseline", true]],
+  );
+  assert.deepEqual(against({ answers: [noAnswer] }), [["no-baseline", true]]);
+});
+
+void test("a model main's run lacks fails the bar, since nothing checked its regressions", () => {
+  const passing = [
+    trigger("pages", { expected: ["dms-pages"], predicted: ["dms-pages"] }),
+  ];
+
+  const { failures } = applyPassBar(
+    scored(OPUS, [PAGES], { trigger: passing }),
+    { against: scored(SONNET, [PAGES], { trigger: passing }) },
+  );
+
+  assert.deepEqual(
+    failures.map(({ rule, model }) => [rule, model]),
+    [["no-baseline", OPUS.id]],
+  );
+});
+
+void test("a run with no scored case fails the bar", () => {
+  assert.equal(applyPassBar(scored(OPUS, [PAGES], {}), {}).passed, false);
+});
+
+void test("a figure just under its floor is not rounded up to it in the message", () => {
+  const ids = Array.from({ length: 400 }, (_, index) => `c${index}`);
+  const now = scored(
+    OPUS,
+    ids.map((id) => caseOf(id, ["dms-pages"])),
+    {
+      trigger: ids.map((id, index) =>
+        trigger(id, {
+          expected: ["dms-pages"],
+          predicted: index < 319 ? ["dms-pages"] : [],
+        }),
+      ),
+    },
+  );
+
+  assert.deepEqual(
+    applyPassBar(now, {}).failures.map((failure) => failure.message),
+    ["dms-pages: recall 0.7975 is under 0.8"],
+  );
+});

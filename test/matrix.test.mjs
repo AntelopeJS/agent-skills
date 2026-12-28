@@ -52,3 +52,8 @@ void test("only Sonnet is allowed 0.1 under the floors", () => {
     [0, 0.1, 0],
   );
 });
+
+void test("a list that names no model is refused, and a model named twice runs once", () => {
+  assert.throws(() => parseModels(","), /names no model/);
+  assert.deepEqual(parseModels("codex-gpt, codex-gpt"), [MATRIX[2]]);
+});
