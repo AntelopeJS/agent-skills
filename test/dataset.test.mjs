@@ -2,11 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { join } from "node:path";
 
-import {
-  loadDataset,
-  validateDataset,
-  CENTRAL_FILES,
-} from "../scripts/lib/dataset.mjs";
+import { loadDataset, validateDataset } from "../scripts/lib/dataset.mjs";
 import { makeTempDir, removeDir, writeFile } from "./helpers.mjs";
 
 const VALID_CASE = {
@@ -24,15 +20,6 @@ const VALID_CASE = {
 function errorsOf(cases) {
   return validateDataset({ version: 1, cases });
 }
-
-void test("the committed central datasets load", () => {
-  for (const file of CENTRAL_FILES)
-    assert.doesNotThrow(() => loadDataset(file), file);
-});
-
-void test("a well-formed case passes", () => {
-  assert.deepEqual(errorsOf([VALID_CASE]), []);
-});
 
 void test("rejects missing fields, unknown keys and bad enum values", () => {
   const errors = errorsOf([

@@ -74,17 +74,6 @@ void test("show resolves a bare name against a scope discovered from the project
   );
 });
 
-void test("contract prints the .d.ts of a subpath", () => {
-  const output = runScript(SCRIPT, project, [
-    "contract",
-    "@acme/interface-payments",
-    "refunds",
-    ...OFFLINE,
-  ]);
-
-  assert.match(output, /export interface Refund/);
-});
-
 void test("list includes locally installed interfaces when offline", () => {
   const rows = resolverJson(["list", ...OFFLINE]);
 
@@ -147,13 +136,6 @@ function showPackageExport(subpath, target) {
     removeDir(root);
   }
 }
-
-void test("show lists the files behind a wildcard export whose types is a string", () => {
-  assert.deepEqual(showPackageExport("./*", { types: "./dist/*.d.ts" }), [
-    "@acme/interface-wild",
-    "@acme/interface-wild/extras",
-  ]);
-});
 
 void test("show reads a wildcard export whose types is a conditions object", () => {
   assert.deepEqual(

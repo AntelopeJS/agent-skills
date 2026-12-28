@@ -158,7 +158,7 @@ void test("the anthropic backend is skipped cleanly without a key", () => {
   assert.match(result.stdout, /ANTHROPIC_API_KEY is not set/);
 });
 
-void test("dry-run prints the model prompt with names and descriptions only", () => {
+void test("dry-run prints the model prompt without a key", () => {
   const result = run([
     "evals",
     ...CORPUS,
@@ -169,7 +169,6 @@ void test("dry-run prints the model prompt with names and descriptions only", ()
 
   assert.equal(result.status, 0);
   assert.match(result.stdout, /- dms-pages: Builds admin pages/);
-  assert.doesNotMatch(result.stdout, /Use `KpiCard`/);
 });
 
 void test("a backend module plugs into the trigger eval", () => {

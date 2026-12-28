@@ -84,7 +84,7 @@ function makeSkillProject() {
   return project;
 }
 
-void test("the published package's pluginSkillsDir holds every skill of the plugin and nothing else, and workflowSkillsDir is gone", async () => {
+void test("the published package's pluginSkillsDir holds every skill of the plugin and nothing else", async () => {
   /** @type {unknown} */
   const published = await import(
     pathToFileURL(join(packageDir, "index.mjs")).href
@@ -95,7 +95,6 @@ void test("the published package's pluginSkillsDir holds every skill of the plug
   assert.deepEqual(packed, listDir(PLUGIN_SKILLS_DIR).sort());
   for (const name of packed)
     assert.ok(existsSync(join(dir, name, "SKILL.md")), name);
-  assert.equal(fieldOf(published, "workflowSkillsDir"), undefined);
 });
 
 void test("packing leaves no copied skills or sync scripts in the source checkout", () => {

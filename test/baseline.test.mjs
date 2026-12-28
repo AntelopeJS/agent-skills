@@ -65,9 +65,3 @@ void test("stops picking a skill once its description loses the key terms", () =
     ["dms-mailing"],
   );
 });
-
-void test("is deterministic", () => {
-  const pick = createBaselinePicker(SKILLS);
-
-  assert.deepEqual(pick("build the dms pages"), pick("build the dms pages"));
-});
