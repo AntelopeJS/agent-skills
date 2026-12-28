@@ -189,3 +189,86 @@ void test("a fence closes only on the marker that opened it, at least as long (a
   ]);
   assert.deepEqual(referencesOf(answer), ["KpiCard"]);
 });
+
+/** @param {string[]} lines */
+const codeFence = (lines) => [`${fence}ts`, ...lines, fence].join("\n");
+
+/** @param {string[]} hunk */
+const diffOf = (hunk) =>
+  ["--- a/x.ts", "+++ b/x.ts", "@@ -1,4 +1,5 @@", ...hunk].join("\n");
+
+void test("a diff that adds a name to an existing import contributes that name only, and every name when it changes the module", () => {
+  const added = diffOf([
+    " import {",
+    "   Kept,",
+    "-  Dropped,",
+    "+  Added,",
+    ' } from "pkg-a";',
+    ' import { Untouched } from "pkg-b";',
+  ]);
+  const moved = diffOf([
+    " import {",
+    "   Kept,",
+    '-} from "pkg-a";',
+    '+} from "pkg-b";',
+  ]);
+
+  assert.deepEqual(importsOf(added), [["pkg-a", ["Added"]]]);
+  assert.deepEqual(importsOf(moved), [["pkg-b", ["Kept"]]]);
+  assert.deepEqual(importsOf(`${fence}diff\n${added}\n${fence}`), [
+    ["pkg-a", ["Added"]],
+  ]);
+});
+
+void test("an import never spans two hunks of a diff (a plain join of the lines fails)", () => {
+  const diff = diffOf([
+    "+import {",
+    "+  First,",
+    "@@ -40,2 +41,2 @@",
+    "+  Last,",
+    '+} from "pkg-a";',
+  ]);
+
+  assert.deepEqual(importsOf(diff), []);
+});
+
+void test("reads export *, await import() and an import list that holds comments", () => {
+  const code = codeFence([
+    'export * from "pkg-a";',
+    'export * as Media from "pkg-b";',
+    'const { Late, Old: Renamed, default: Main } = await import("pkg-c");',
+    "import {",
+    "  First, // the first, not Hidden",
+    "  /* Second, */ Third,",
+    '} from "pkg-d";',
+    '// import { Commented } from "pkg-e";',
+  ]);
+
+  assert.deepEqual(importsOf(code), [
+    ["pkg-a", []],
+    ["pkg-b", []],
+    ["pkg-c", ["Late", "Old"]],
+    ["pkg-d", ["First", "Third"]],
+  ]);
+});
+
+void test("browser globals and words in comments or strings are no references, code in a template is", () => {
+  const code = codeFence([
+    "// Remember(this), see Settings.page",
+    "/* Call(once)",
+    "   Then.stop */",
+    "const label = \"Total (net)\" + 'Price.per';",
+    "const html = `Hello (you)",
+    "  Dear.customer ${KpiCard()}`;",
+    "new IntersectionObserver(show);",
+    "new FileReader();",
+    "class Panel extends HTMLElement {}",
+    "class Icon extends SVGPathElement {}",
+    'const link = "https://x.test"; Invented();',
+  ]);
+
+  assert.deepEqual(referencesOf(code).sort(compareText), [
+    "Invented",
+    "KpiCard",
+  ]);
+});

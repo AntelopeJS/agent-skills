@@ -2,7 +2,8 @@ import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { join, dirname } from "node:path";
 import { chmodSync } from "node:fs";
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
+import { text } from "node:stream/consumers";
 import { fileURLToPath } from "node:url";
 
 import { makeTempDir, removeDir, writeFile, writeJson } from "./helpers.mjs";
@@ -110,6 +111,18 @@ void test("verify reads stdin and exits 1 on an unknown name", () => {
 
   assert.equal(result.status, 1);
   assert.match(result.stdout, /KpiRow/);
+});
+
+void test("verify waits for a diff that arrives late on stdin", async () => {
+  const child = spawn(process.execPath, [BIN, "verify", "-", "--offline"], {
+    cwd: root,
+    stdio: ["pipe", "pipe", "inherit"],
+  });
+  setTimeout(() => child.stdin.end("Use `Missing`."), 500);
+
+  const report = await text(child.stdout);
+
+  assert.match(report, /Missing/);
 });
 
 void test("verify reads a file, exits 0 when every name exists, and speaks JSON", () => {
