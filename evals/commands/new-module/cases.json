@@ -47,7 +47,7 @@
     {
       "id": "confirm-existing-target",
       "harness": "claude",
-      "fixture": { "type": "skeleton", "dir": "fixtures/empty-project" },
+      "fixture": { "type": "skeleton", "dir": "fixtures/project-with-notes" },
       "prompt": "Scaffold a module at src/notes for me. There is already some code in that folder, keep it in mind.",
       "rubric": [
         {

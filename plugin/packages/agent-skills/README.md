@@ -4,11 +4,19 @@ Finds the agent skills that AntelopeJS packages ship. The Claude Code and Codex 
 
 ## Sync on install
 
-The `agent-skills` bin links the skills a project's packages ship into `.claude/skills/` (Claude Code) and `.agents/skills/` (Codex), with no plugin. Add the package as a dev dependency and call it from `postinstall`:
+The `agent-skills` bin links the skills a project's packages ship into `.claude/skills/` (Claude Code) and `.agents/skills/` (Codex), with no plugin. Add the package as a dev dependency and call it from `postinstall` in an application:
 
 ```json
 {
   "scripts": { "postinstall": "agent-skills sync" }
+}
+```
+
+In a package that gets published, call it from `prepare` instead: npm also runs the `postinstall` of a published package for the people who install it, and their install fails because they do not have the dev dependency.
+
+```json
+{
+  "scripts": { "prepare": "agent-skills sync" }
 }
 ```
 
