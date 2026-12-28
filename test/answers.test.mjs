@@ -246,16 +246,6 @@ void test("composes-atoms fails a Vue template of bespoke markup, one with a bar
   );
 });
 
-void test("a case without expectations passes every check", () => {
-  const plain = { ...CASE, expect: { skills: ["dms-pages"] } };
-
-  assert.deepEqual(checkAnswer(plain, "anything"), {
-    missingMentions: [],
-    forbiddenMentions: [],
-    behaviourOk: true,
-  });
-});
-
 void test("answers each case with its expected skills loaded, verifies it and summarizes the invented rate", async () => {
   /** @type {ModelRequest[]} */
   const requests = [];

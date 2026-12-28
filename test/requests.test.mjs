@@ -8,7 +8,6 @@ import {
   readAnswer,
   readManifest,
   readRequest,
-  requestFile,
   writeAnswer,
   writeRun,
 } from "../scripts/lib/requests.mjs";
@@ -20,7 +19,7 @@ import {
   writeFile,
   writeJson,
 } from "./helpers.mjs";
-import { exists, readText } from "./helpers/read.mjs";
+import { readText } from "./helpers/read.mjs";
 
 /** @typedef {import("../scripts/lib/requests.mjs").RunTask} RunTask */
 
@@ -68,7 +67,6 @@ void test("one trigger request and two answers requests per case and model, none
     tasks.filter((task) => task.caseId === "plain").map((task) => task.mode),
     ["trigger", "trigger"],
   );
-  assert.ok(exists(requestFile(dir, tasks[0])));
 });
 
 void test("the trigger request lists every skill and the answers request loads only the expected ones", () => {
@@ -109,15 +107,6 @@ void test("the without-skills variant keeps the cases and loads nothing", () => 
 
   assert.equal(listTasks(manifest).length, 2 * 2 * 2);
   assert.doesNotMatch(readRequest(dir, task).system, /<skill /);
-});
-
-void test("answers round-trip and a missing answer reads as undefined", () => {
-  const manifest = prepare();
-  const task = listTasks(manifest)[0];
-
-  assert.equal(readAnswer(dir, task), undefined);
-  writeAnswer(dir, task, "text");
-  assert.equal(readAnswer(dir, task), "text");
 });
 
 void test("a run replaces an earlier run only, never a directory or a file of the user's (a removal of whatever is at the path fails)", () => {

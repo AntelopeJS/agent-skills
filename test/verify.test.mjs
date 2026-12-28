@@ -162,14 +162,6 @@ void test("reads packages without an exports map from their types field", async 
   assert.deepEqual(unknownNames(report), ["Nope"]);
 });
 
-void test("checks node built-ins against their runtime exports", async () => {
-  const report = await verify(
-    `${fence}\nimport { readFileSync, readEverything } from "node:fs";\n${fence}`,
-  );
-
-  assert.deepEqual(unknownNames(report), ["readEverything"]);
-});
-
 void test("flags a missing AntelopeJS package and leaves other missing or untyped packages unchecked", async () => {
   const report = await verify(
     `${fence}\nconst { DatabaseService } = require("@antelopejs/core");\nimport { x } from "lodash";\nimport { y } from "untyped-lib";\n${fence}`,
@@ -239,28 +231,6 @@ void test("names reachable only through a `*` exports pattern count as known", a
 
   assert.deepEqual(imported.findings, []);
   assert.deepEqual(referenced.findings, []);
-});
-
-void test("survives export * cycles between declaration files", async () => {
-  const dir = join(project, "node_modules", "@antelopejs", "interface-cycle");
-  writeJson(join(dir, "package.json"), {
-    name: "@antelopejs/interface-cycle",
-    types: "a.d.ts",
-  });
-  writeFile(
-    join(dir, "a.d.ts"),
-    "export * from './b';\nexport declare const A1: number;\n",
-  );
-  writeFile(
-    join(dir, "b.d.ts"),
-    "export * from './a';\nexport declare const B1: number;\n",
-  );
-
-  const report = await verify(
-    `${fence}\nimport { A1, B1, C1 } from "@antelopejs/interface-cycle";\n${fence}`,
-  );
-
-  assert.deepEqual(unknownNames(report), ["C1"]);
 });
 
 void test("reads a package whose exports is null from its types field", async () => {

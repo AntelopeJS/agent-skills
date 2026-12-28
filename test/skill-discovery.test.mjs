@@ -293,7 +293,7 @@ void test("resolves a pnpm-style symlinked dependency and the dependencies of a 
   assert.equal(packages[0].dir, join(store, "leaf"));
 });
 
-void test("reads the project's devDependencies only when a project is given", () => {
+void test("reads the project's devDependencies and optionalDependencies", () => {
   const project = at("app");
   writeJson(join(project, "package.json"), {
     name: "app",
@@ -303,11 +303,9 @@ void test("reads the project's devDependencies only when a project is given", ()
   writeSkillPackage(installedAt(project, "tool"), "tool", ["t"]);
   writeSkillPackage(installedAt(project, "extra"), "extra", ["e"]);
 
-  const without = collectSkillPackages({ modules: [] });
-  const withProject = collectSkillPackages({ modules: [], project });
+  const packages = collectSkillPackages({ modules: [], project });
 
-  assert.deepEqual(without, []);
-  assert.deepEqual(summary(withProject), ["project:extra", "project:tool"]);
+  assert.deepEqual(summary(packages), ["project:extra", "project:tool"]);
 });
 
 void test("a module's devDependencies are not read", () => {

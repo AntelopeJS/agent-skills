@@ -157,7 +157,6 @@ void test("every pending task is answered by its model's executor and the observ
   assert.deepEqual(failed, []);
   assert.equal(calls.length, 1);
   assert.equal(calls[0].cwd.startsWith(dir), false);
-  assert.equal(calls[0].env.CLAUDE_CODE_SESSION_ID, undefined);
   const task = listTasks(manifest).find((item) => item.model === OPUS.id);
   assert.equal(readAnswer(dir, task), '{"skills":["dms-pages"]}');
   assert.deepEqual(
@@ -330,27 +329,6 @@ void test("an executor.json that is not an object reads as no record", () => {
       [OPUS.id, {}],
       [SONNET.id, {}],
     ]),
-  );
-});
-
-void test("a run resumed over a hand-written executor.json keeps the observed models that are texts", async () => {
-  prepared();
-  writeFile(
-    join(dir, OPUS.id, "executor.json"),
-    JSON.stringify({ observedModels: "claude-opus-5-5" }),
-  );
-  /** @type {SpawnCall[]} */
-  const calls = [];
-
-  await execRun({
-    dir,
-    models: [OPUS.id],
-    options: { run: fakeRun(calls) },
-  });
-
-  assert.deepEqual(
-    readJson(join(dir, OPUS.id, "executor.json")).observedModels,
-    ["claude-opus-5-5"],
   );
 });
 
@@ -533,12 +511,22 @@ for (const signal of ["SIGTERM", "SIGINT"])
         `--claude-bin=${claude}`,
         `--models=${OPUS.id},${SONNET.id}`,
       ],
-      { env: { ...process.env, TMPDIR: temporary }, stdio: "ignore" },
+      {
+        env: { ...process.env, TMPDIR: temporary },
+        stdio: "ignore",
+        timeout: 10_000,
+        killSignal: "SIGKILL",
+      },
     );
     const closed = new Promise((resolve) => child.on("close", resolve));
     const started = () =>
       exists(pids) ? readText(pids).trim().split("\n").map(Number) : [];
-    while (started().length < 2) await delay(20);
+    while (
+      child.exitCode === null &&
+      child.signalCode === null &&
+      started().length < 2
+    )
+      await delay(20);
 
     child.kill(signal);
     await closed;

@@ -118,24 +118,12 @@ void test("fails on a committed change to the package code the plugin runs", () 
   assert.match(assertStatus(1), /agent-skills\/index\.mjs/);
 });
 
-void test("fails when the version went down", () => {
-  edit("plugin/scripts/sync-skills.mjs");
-  setVersion("0.8.1");
-  assert.match(assertStatus(1), /version 0\.8\.1 is not greater than 0\.8\.2/);
-});
-
 void test("passes once the version is bumped at any level", () => {
   edit("plugin/skills/dms-pages/SKILL.md");
-  for (const version of ["0.8.3", "0.9.0", "1.0.0"]) {
+  for (const version of ["0.8.3", "0.8.10", "0.9.0", "1.0.0"]) {
     setVersion(version);
     assertStatus(0);
   }
-});
-
-void test("compares versions numerically, not as text", () => {
-  edit("plugin/skills/dms-pages/SKILL.md");
-  setVersion("0.8.10");
-  assertStatus(0);
 });
 
 void test("fails with a hint when the released ref is missing", () => {

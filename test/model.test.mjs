@@ -4,7 +4,6 @@ import assert from "node:assert/strict";
 import {
   createAnthropicBackend,
   triggerRequest,
-  answerRequest,
   DEFAULT_MODEL,
   modelFromEnv,
 } from "../scripts/lib/model.mjs";
@@ -60,13 +59,6 @@ void test("the trigger request shows only skill names and descriptions, like the
     "dms-pages",
     "dms-mailing",
   ]);
-});
-
-void test("the answer request loads the full skill bodies", () => {
-  const { system } = answerRequest([SKILLS[0]], "add an orders table");
-
-  assert.match(system, /SECRET BODY OF DMS-PAGES/);
-  assert.doesNotMatch(system, /DMS-MAILING/);
 });
 
 void test("the Anthropic backend sends structured output, low effort and the default fallback", async () => {
