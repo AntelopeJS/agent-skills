@@ -36,7 +36,7 @@ Or from inside a Claude Code session:
 
 `antelopejs@antelopejs` is the plugin `antelopejs` from the marketplace `antelopejs` (this repository). The install lands in your user scope, so every project sees it. Restart the session (or run `/reload-plugins`) to load it. To install it for one repository only, recorded in that repository's `.claude/settings.json`, add `--scope project` to both commands.
 
-Then sync the project's package-shipped skills into `.claude/skills/`. In Claude Code the plugin has no hooks, so nothing syncs on its own: the Claude plugin directory accepts hooks only from Verified organizations. Either have the project sync on every install, through the [`postinstall` script](#sync-on-install), or run `/antelopejs:sync-skills` in the project, and again after installing or upgrading packages.
+Then sync the project's package-shipped skills into `.claude/skills/`. In Claude Code the plugin has no hooks, so nothing syncs on its own: the Claude plugin directory accepts hooks only from Verified organizations. Either have the project sync on every install, through [`postinstall` in an application or `prepare` in a package that gets published](#sync-on-install), or run `/antelopejs:sync-skills` in the project, and again after installing or upgrading packages. A published package uses `prepare` because npm also runs its `postinstall` for its users, who do not have `agent-skills`, so their install fails.
 
 ### Codex
 
@@ -59,11 +59,19 @@ npx -y github:AntelopeJS/agent-skills sync --target codex
 
 ### Sync on install
 
-A project can sync on every install, with no plugin: add [`@antelopejs/agent-skills`](plugin/packages/agent-skills) as a dev dependency (`pnpm add -D @antelopejs/agent-skills`) and call its `agent-skills sync` from `postinstall` in the project's `package.json`:
+A project can sync on every install, with no plugin: add [`@antelopejs/agent-skills`](plugin/packages/agent-skills) as a dev dependency (`pnpm add -D @antelopejs/agent-skills`) and call its `agent-skills sync` from `postinstall` in the `package.json` of an application:
 
 ```json
 {
   "scripts": { "postinstall": "agent-skills sync" }
+}
+```
+
+In a package that gets published, call it from `prepare` instead: npm also runs the `postinstall` of a published package for the people who install it, and their install fails because they do not have the dev dependency.
+
+```json
+{
+  "scripts": { "prepare": "agent-skills sync" }
 }
 ```
 
@@ -101,7 +109,7 @@ The DMS workflow skills (`dms-pages`, `dms-best-practices`, `dms-builder-mcp`, `
 
 Packages ship their own skills: a package declares `antelopeJs.skills` in its `package.json` (directories whose subdirectories each hold a `SKILL.md`). The sync links every such skill into the open project's `.claude/skills/` (Claude Code) and `.agents/skills/` (Codex), named after its directory: `<skill>` when that is the package's short name (its name after the last `/`) or starts with it and a dash (`dms-pages` from `@antelopejs/dms`), else `<package-short-name>-<skill>` (`core-antelopejs` from `@antelopejs/core`). A name two packages both produce is an error: the sync prints one `error:` line per clash naming both packages and their skill directories, syncs nothing and exits 1. When the installed `@antelopejs/dms` ships no `dms-pages` skill, the sync warns `update @antelopejs/dms to get the DMS skills`.
 
-- **When**: in Codex, through the hooks, at session start and after every Bash command (so `pnpm install`, `ajs project dev`, or `ajs project modules add` that bring new packages are picked up); on every install when the project calls `agent-skills sync` from `postinstall`; otherwise, in Claude Code and whenever the hooks are not trusted, when you run `antelopejs:sync-skills` or the sync command. Claude Code loads the new skills in the running session; if `.claude/skills/` did not exist when the session started, run `/reload-skills` once. Codex detects skill changes on its own; restart it if a skill does not appear.
+- **When**: in Codex, through the hooks, at session start and after every Bash command (so `pnpm install`, `ajs project dev`, or `ajs project modules add` that bring new packages are picked up); on every install when the project calls `agent-skills sync` from `postinstall`, or from `prepare` in a package that gets published; otherwise, in Claude Code and whenever the hooks are not trusted, when you run `antelopejs:sync-skills` or the sync command. A published package uses `prepare` because npm also runs its `postinstall` for its users, who do not have `agent-skills`, so their install fails. Claude Code loads the new skills in the running session; if `.claude/skills/` did not exist when the session started, run `/reload-skills` once. Codex detects skill changes on its own; restart it if a skill does not appear.
 - **Where it looks**, first hit per package wins:
   1. the **workspace**: the current package, its parents up to the repository root, and the packages listed in that root's `pnpm-workspace.yaml` or package.json `workspaces` (source checkouts and module playgrounds);
   2. **`.antelope/cache`**, where `ajs` downloads the modules declared in `antelope.config.ts` on `ajs project dev`, `build`, or `modules add`, so the skills match the module version that runs;
@@ -184,15 +192,15 @@ To drop the synced skills from a project, delete the entries listed in `.claude/
 
 ## Troubleshooting
 
-| Symptom                                        | Fix                                                                                                                                                                                                                                       |
-| ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| The Claude Code project settings do not prompt | The folder is not trusted yet: restart Claude Code in it and accept the trust dialog. In `-p` runs the entries apply only in folders trusted interactively before.                                                                        |
-| No DMS skills in `antelopejs:skills` or `list` | The packages are not installed: run `pnpm install`; modules declared in `antelope.config.ts` arrive in `.antelope/cache` on the first `ajs project dev`. Then sync again.                                                                 |
-| No `core-*` skills                             | The installed `@antelopejs/core` predates the framework skills: upgrade it (`pnpm add @antelopejs/core@latest`), then sync again.                                                                                                         |
-| "Not an AntelopeJS project"                    | Run the agent (or the sync) in the directory holding `antelope.config.*` (or the app depending on `@antelopejs/core`), not in a parent folder.                                                                                            |
-| A synced skill does not show up                | Claude Code: run `/reload-skills`; `.claude/skills/` did not exist when the session started. Codex: restart it.                                                                                                                           |
-| An entry is reported `skipped`                 | A file or folder of yours already uses that name in the skills directory; rename or remove it.                                                                                                                                            |
-| Skills do not sync on their own                | Claude Code: the plugin has no hooks; add `agent-skills sync` to `postinstall`, or run `/antelopejs:sync-skills` after installing packages. Codex: trust the hooks in `/hooks` (again after each plugin update), or run the sync command. |
+| Symptom                                        | Fix                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The Claude Code project settings do not prompt | The folder is not trusted yet: restart Claude Code in it and accept the trust dialog. In `-p` runs the entries apply only in folders trusted interactively before.                                                                                                                                                                                                                                                                                             |
+| No DMS skills in `antelopejs:skills` or `list` | The packages are not installed: run `pnpm install`; modules declared in `antelope.config.ts` arrive in `.antelope/cache` on the first `ajs project dev`. Then sync again.                                                                                                                                                                                                                                                                                      |
+| No `core-*` skills                             | The installed `@antelopejs/core` predates the framework skills: upgrade it (`pnpm add @antelopejs/core@latest`), then sync again.                                                                                                                                                                                                                                                                                                                              |
+| "Not an AntelopeJS project"                    | Run the agent (or the sync) in the directory holding `antelope.config.*` (or the app depending on `@antelopejs/core`), not in a parent folder.                                                                                                                                                                                                                                                                                                                 |
+| A synced skill does not show up                | Claude Code: run `/reload-skills`; `.claude/skills/` did not exist when the session started. Codex: restart it.                                                                                                                                                                                                                                                                                                                                                |
+| An entry is reported `skipped`                 | A file or folder of yours already uses that name in the skills directory; rename or remove it.                                                                                                                                                                                                                                                                                                                                                                 |
+| Skills do not sync on their own                | Claude Code: the plugin has no hooks; add `agent-skills sync` to `postinstall` in an application or to `prepare` in a package that gets published, or run `/antelopejs:sync-skills` after installing packages. A published package uses `prepare` because npm also runs its `postinstall` for its users, who do not have `agent-skills`, so their install fails. Codex: trust the hooks in `/hooks` (again after each plugin update), or run the sync command. |
 
 ## Design: three layers of knowledge
 
