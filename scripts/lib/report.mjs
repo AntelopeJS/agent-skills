@@ -57,6 +57,7 @@ function mean(values) {
  */
 function modelRow(result) {
   const scored = result.trigger.filter((item) => !item.skipped);
+  const picked = scored.filter((item) => !item.error);
   const answered = result.answers;
   const invented = answered
     .flatMap((item) => item.runs)
@@ -69,8 +70,8 @@ function modelRow(result) {
     .reduce((sum, run) => sum + (run.unverified?.length ?? 0), 0);
   return [
     result.model.id,
-    pct(mean(scored.map((item) => item.recall))),
-    pct(mean(scored.map((item) => item.precision))),
+    pct(mean(picked.map((item) => item.recall))),
+    pct(mean(picked.map((item) => item.precision))),
     `${scored.filter((item) => item.pass).length}/${scored.length}`,
     `${answered.filter((item) => item.pass).length}/${answered.length}`,
     `${invented}/${checked}`,

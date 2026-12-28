@@ -1,4 +1,10 @@
-import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
+import {
+  existsSync,
+  readFileSync,
+  readdirSync,
+  realpathSync,
+  statSync,
+} from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
@@ -49,7 +55,6 @@ import { isRecord, isText } from "../../plugin/scripts/lib/values.mjs";
  */
 
 const SKILL_FILE = "SKILL.md";
-const SCAN_DEPTH = 4;
 const SYNC_SCRIPT = join(
   dirname(fileURLToPath(import.meta.url)),
   "..",
@@ -88,13 +93,17 @@ function childDirs(dir) {
 /**
  * @param {string} dir
  * @param {number} [depth]
+ * @param {string[]} [parents] The real paths above `dir`; a link back to one is not followed.
  * @returns {string[]}
  */
-function skillDirsUnder(dir, depth = SCAN_DEPTH) {
+function skillDirsUnder(dir, depth = Infinity, parents = []) {
   if (!isDirectory(dir)) return [];
   if (existsSync(join(dir, SKILL_FILE))) return [dir];
-  if (depth === 0) return [];
-  return childDirs(dir).flatMap((child) => skillDirsUnder(child, depth - 1));
+  const real = realpathSync(dir);
+  if (depth === 0 || parents.includes(real)) return [];
+  return childDirs(dir).flatMap((child) =>
+    skillDirsUnder(child, depth - 1, [...parents, real]),
+  );
 }
 
 /**

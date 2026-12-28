@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { writeFileSync, mkdirSync } from "node:fs";
+import { existsSync, writeFileSync, mkdirSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { format, parseArgs } from "node:util";
 import { pathToFileURL } from "node:url";
@@ -14,6 +14,7 @@ import {
   fail,
   loadSkills,
   parseRatio,
+  projectDir,
   selectCases,
 } from "./lib/eval-options.mjs";
 import { prepare, exec, score, check, lift } from "./lib/eval-commands.mjs";
@@ -67,6 +68,11 @@ import { isCallable, isRecord } from "../plugin/scripts/lib/values.mjs";
 
 /** @type {Record<string, CommandHandler>} */
 const COMMAND_HANDLERS = { prepare, exec, score, check, lift };
+/**
+ * How many directories a command takes; the others take none.
+ * @type {Record<string, number>}
+ */
+const DIRECTORIES = { __proto__: null, exec: 1, score: 1, lift: 2 };
 /** @type {Record<string, string>} */
 const DEFAULT_BACKENDS = {
   trigger: BACKENDS.baseline,
@@ -93,6 +99,10 @@ async function loadBackend(name, model) {
     return createAnthropicBackend({ model: model ?? modelFromEnv() });
   if (name === BACKENDS.openai)
     return createOpenAIBackend({ model: model ?? openaiModelFromEnv() });
+  if (!existsSync(name))
+    fail(
+      `--backend: ${name} is neither ${Object.values(BACKENDS).join(", ")} nor a module file`,
+    );
   /** @type {unknown} */
   const module = await import(pathToFileURL(resolve(name)).href);
   const fallback = fieldOf(module, "default");
@@ -217,7 +227,7 @@ async function runAnswers(values, cases, skills) {
   }
   const backend = await loadBackend(values.backend, values.model);
   const verifyOptions = {
-    project: resolve(values.project ?? process.cwd()),
+    project: projectDir(values),
     offline: Boolean(values.offline),
   };
   const results = await runAnswerEval({
@@ -270,6 +280,9 @@ async function main() {
     return EXIT.ok;
   }
   const [first = DIRECT_MODES[0]] = positionals;
+  const extra = positionals[1 + (DIRECTORIES[first] ?? 0)];
+  if (extra !== undefined)
+    fail(`unexpected '${extra}'; --skills <dir> names a folder of skills`);
   if (Object.hasOwn(COMMAND_HANDLERS, first))
     return COMMAND_HANDLERS[first](values, positionals);
   if (!DIRECT_MODES.includes(first))

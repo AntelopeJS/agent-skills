@@ -23,9 +23,11 @@ import {
   EXIT,
   fail,
   hasCorpusOption,
+  knownIds,
   listOption,
   loadSkills,
   parseCount,
+  projectDir,
   selectCases,
 } from "./eval-options.mjs";
 
@@ -74,12 +76,8 @@ function modelList(value) {
  * @param {string[]} known
  * @returns {string[]}
  */
-function idsOfRun(value, name, known) {
-  const ids = listOption(value);
-  const unknown = ids.filter((id) => !known.includes(id));
-  if (unknown.length) fail(`--${name}: the run has no ${unknown.join(", ")}`);
-  return ids;
-}
+const idsOfRun = (value, name, known) =>
+  knownIds(value, name, known, "the run has");
 
 /**
  * @param {EvalValues} values
@@ -101,7 +99,7 @@ function modelsOfRun(values, { models }) {
  */
 export async function prepare(values) {
   if (!values.out) fail("prepare needs --out <dir>");
-  const modes = listOption(values.modes);
+  const modes = [...new Set(listOption(values.modes))];
   if (modes.some((mode) => !MODES.includes(mode)))
     fail(`--modes takes ${MODES.join(", ")}`);
   const skills = await loadSkills(values);
@@ -177,8 +175,9 @@ function attentionOf(manifest) {
  */
 export async function score(values, positionals) {
   const dir = requireDir(positionals, 1, "the run directory");
+  if (values.against === "") fail("--against needs the run of main's skills");
   const verifyOptions = {
-    project: resolve(values.project ?? process.cwd()),
+    project: projectDir(values),
     offline: Boolean(values.offline),
   };
   /** @type {RunVerifier} */
@@ -236,7 +235,7 @@ export async function lift(values, positionals) {
     requireDir(positionals, index, "the with-skills and without-skills runs"),
   );
   const verifyOptions = {
-    project: resolve(values.project ?? process.cwd()),
+    project: projectDir(values),
     offline: Boolean(values.offline),
   };
   /** @type {RunVerifier} */

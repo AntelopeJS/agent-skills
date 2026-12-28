@@ -296,6 +296,14 @@ void test("a case main's run has no answer for fails the bar, trigger and answer
     [["no-baseline", true]],
   );
   assert.deepEqual(against({ answers: [noAnswer] }), [["no-baseline", true]]);
+  const triggerOnly = scored(OPUS, [PAGES], { trigger: [noTrigger] });
+  assert.deepEqual(
+    applyPassBar(triggerOnly, {
+      against: scored(OPUS, [PAGES], { answers: [noAnswer] }),
+      touched: new Set(["none"]),
+    }).failures,
+    [],
+  );
 });
 
 void test("a model main's run lacks fails the bar, since nothing checked its regressions", () => {
