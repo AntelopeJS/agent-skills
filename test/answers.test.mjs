@@ -2,10 +2,10 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 
 import {
+  answerCase,
   checkAnswer,
   countColourLiterals,
   formatAnswers,
-  runAnswerEval,
   summarizeAnswers,
   unlistedVariables,
 } from "../scripts/lib/answers.mjs";
@@ -276,18 +276,13 @@ void test("answers each case with its expected skills loaded, verifies it and su
     inventedRate: 0.25,
   });
 
-  const results = await runAnswerEval({
-    cases: [CASE],
-    skills: corpus,
-    backend,
-    verify,
-  });
-  const summary = summarizeAnswers(results, { maxInvented: 0.2 });
+  const result = await answerCase(CASE, { skills: corpus, backend, verify });
+  const summary = summarizeAnswers([result], { maxInvented: 0.2 });
 
   assert.match(requests[0].system, /RULES/);
   assert.doesNotMatch(requests[0].system, /PAGES/);
-  assert.ok(!results[0].skipped);
-  assert.equal(results[0].invented, 1);
+  assert.ok(!result.skipped);
+  assert.equal(result.invented, 1);
   assert.equal(summary.inventedRate, 0.25);
   assert.equal(summary.passed, false);
 });
@@ -295,29 +290,28 @@ void test("answers each case with its expected skills loaded, verifies it and su
 void test("a case whose skills are all absent from the corpus is skipped", async () => {
   const backend = { complete: async () => assert.fail("must not be called") };
 
-  const results = await runAnswerEval({
-    cases: [CASE],
+  const result = await answerCase(CASE, {
     skills: [],
     backend,
     verify: async () => ({ checked: 0, findings: [] }),
   });
 
-  assert.equal(results[0].skipped, true);
+  assert.equal(result.skipped, true);
 });
 
 void test("the answers table names the behaviour an answer failed (a row that always says it did not ask fails)", async () => {
-  const results = await runAnswerEval({
-    cases: [
-      { ...CASE, expect: { ...CASE.expect, behaviour: "no-colour-literals" } },
-    ],
-    skills: [{ name: "dms-best-practices", description: "d", content: "c" }],
-    backend: {
-      complete: async () => `${fence}css\na { color: #ff0000; }\n${fence}`,
+  const result = await answerCase(
+    { ...CASE, expect: { ...CASE.expect, behaviour: "no-colour-literals" } },
+    {
+      skills: [{ name: "dms-best-practices", description: "d", content: "c" }],
+      backend: {
+        complete: async () => `${fence}css\na { color: #ff0000; }\n${fence}`,
+      },
+      verify: async () => ({ checked: 0, findings: [] }),
     },
-    verify: async () => ({ checked: 0, findings: [] }),
-  });
+  );
 
-  const table = formatAnswers(results, summarizeAnswers(results));
+  const table = formatAnswers([result], summarizeAnswers([result]));
 
   assert.match(table, /wrote a colour literal/);
   assert.doesNotMatch(table, /did not ask first/);

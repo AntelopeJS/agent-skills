@@ -115,3 +115,19 @@ void test("a refusal and an error page are reported as what they are (an empty a
     /OpenAI 502/,
   );
 });
+
+void test("a response that failed with HTTP 200 is an error, not an empty answer", async () => {
+  const failed = fakeFetch({
+    status: "failed",
+    error: { message: "server overloaded" },
+    output: [],
+  });
+
+  await assert.rejects(
+    createOpenAIBackend({ apiKey: "k", fetchImpl: failed.impl }).complete({
+      system: "s",
+      user: "u",
+    }),
+    /failed: server overloaded/,
+  );
+});

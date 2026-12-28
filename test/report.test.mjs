@@ -167,6 +167,23 @@ void test("a case with no answer in either run is left out of the lift, and a mo
   assert.match(formatLift(rows, [OPUS.id, SONNET.id]), /\| not run \|/);
 });
 
+void test("the report names the executor and effort the record gives, not those of the matrix", () => {
+  const scored = run(OPUS, [true, true]);
+
+  const report = formatEvalReport({
+    scored,
+    bar: applyPassBar(scored, {}),
+    records: new Map([
+      [OPUS.id, { executor: "amp", effort: "medium", cli: "amp 1" }],
+    ]),
+  });
+
+  assert.match(
+    report,
+    /\| claude-opus-5-5-low \| amp \| claude-opus-5-5 \| medium \| amp 1 \|/,
+  );
+});
+
 void test("lift compares each model with itself, whatever the order or the models of the other run (a match by position fails)", () => {
   const opus = run(OPUS, [true, true]);
   const withSkills = {

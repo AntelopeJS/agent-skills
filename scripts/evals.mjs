@@ -21,7 +21,6 @@ import { prepare, exec, score, check, lift } from "./lib/eval-commands.mjs";
 import { scoreCase, summarize, formatTable } from "./lib/scoring.mjs";
 import {
   createAnthropicBackend,
-  createModelPicker,
   hasCredentials,
   modelFromEnv,
   triggerRequest,
@@ -32,11 +31,8 @@ import {
   hasOpenAICredentials,
   openaiModelFromEnv,
 } from "./lib/openai.mjs";
-import {
-  runAnswerEval,
-  summarizeAnswers,
-  formatAnswers,
-} from "./lib/answers.mjs";
+import { answerCase, summarizeAnswers, formatAnswers } from "./lib/answers.mjs";
+import { parsePicks } from "./lib/run-score.mjs";
 import { verifyText } from "./lib/verify.mjs";
 import { fieldOf } from "../plugin/scripts/lib/safe-read.mjs";
 import { isCallable, isRecord } from "../plugin/scripts/lib/values.mjs";
@@ -157,12 +153,42 @@ async function triggerPicker(values, skills) {
   const backend = await loadBackend(backendName, values.model);
   return {
     name: backend.name ?? backendName,
-    pick: createModelPicker(backend, skills),
+    pick: async (prompt) =>
+      parsePicks(await backend.complete(triggerRequest(skills, prompt))),
   };
+}
+
+/**
+ * Runs the cases one after the other. A case that throws is named on stderr
+ * and left out of the results, so the calls already paid for still count.
+ * @template T
+ * @param {EvalCase[]} cases
+ * @param {(item: EvalCase) => Promise<T>} run
+ * @returns {Promise<{ results: T[], failed: string[] }>} `failed` holds the case ids.
+ */
+async function runCases(cases, run) {
+  /** @type {T[]} */
+  const results = [];
+  /** @type {string[]} */
+  const failed = [];
+  for (const item of cases)
+    try {
+      results.push(await run(item));
+    } catch (error) {
+      failed.push(item.id);
+      process.stderr.write(
+        format("%s: %s\n", item.id, fieldOf(error, "message") ?? error),
+      );
+    }
+  return { results, failed };
 }
 
 /** @type {DirectRunner} */
 async function runTrigger(values, cases, skills) {
+  const thresholds = {
+    minRecall: parseRatio(values["min-recall"], "min-recall"),
+    minPrecision: parseRatio(values["min-precision"], "min-precision"),
+  };
   if (values["dry-run"])
     return printDryRun(
       cases.map((item) => ({
@@ -172,13 +198,9 @@ async function runTrigger(values, cases, skills) {
     );
   const { name, pick } = await triggerPicker(values, skills);
   const names = new Set(skills.map((skill) => skill.name));
-  const scores = [];
-  for (const item of cases)
-    scores.push(scoreCase(item, await pick(item.prompt), names));
-  const thresholds = {
-    minRecall: parseRatio(values["min-recall"], "min-recall"),
-    minPrecision: parseRatio(values["min-precision"], "min-precision"),
-  };
+  const { results: scores, failed } = await runCases(cases, async (item) =>
+    scoreCase(item, await pick(item.prompt), names),
+  );
   const summary = summarize(scores, thresholds);
   const output = values.json
     ? JSON.stringify(
@@ -188,13 +210,14 @@ async function runTrigger(values, cases, skills) {
           corpus: [...names],
           summary,
           cases: scores,
+          failed,
         },
         null,
         2,
       )
     : `Backend: ${name}. Corpus: ${names.size} skills.\n\n${formatTable(scores, summary)}\n${summary.passed ? "" : "\nBelow threshold.\n"}`;
   process.stdout.write(`${output}\n`);
-  return summary.passed ? EXIT.ok : EXIT.failed;
+  return summary.passed && !failed.length ? EXIT.ok : EXIT.failed;
 }
 
 /**
@@ -210,6 +233,7 @@ function writeAnswers(dir, results) {
 
 /** @type {DirectRunner} */
 async function runAnswers(values, cases, skills) {
+  const maxInvented = parseRatio(values["max-invented"], "max-invented");
   /** @param {EvalCase} item */
   const loadedFor = (item) =>
     skills.filter((skill) => item.expect.skills.includes(skill.name));
@@ -230,21 +254,24 @@ async function runAnswers(values, cases, skills) {
     project: projectDir(values),
     offline: Boolean(values.offline),
   };
-  const results = await runAnswerEval({
-    cases,
-    skills,
-    backend,
-    verify: (answer) => verifyText(answer, verifyOptions),
-  });
+  const { results, failed } = await runCases(cases, (item) =>
+    answerCase(item, {
+      skills,
+      backend,
+      verify: (answer) => verifyText(answer, verifyOptions),
+    }),
+  );
   if (values.out) writeAnswers(resolve(values.out), results);
-  const summary = summarizeAnswers(results, {
-    maxInvented: parseRatio(values["max-invented"], "max-invented"),
-  });
+  const summary = summarizeAnswers(results, { maxInvented });
   const output = values.json
-    ? JSON.stringify({ mode: "answers", summary, cases: results }, null, 2)
+    ? JSON.stringify(
+        { mode: "answers", summary, cases: results, failed },
+        null,
+        2,
+      )
     : formatAnswers(results, summary);
   process.stdout.write(`${output}\n`);
-  return summary.passed ? EXIT.ok : EXIT.failed;
+  return summary.passed && !failed.length ? EXIT.ok : EXIT.failed;
 }
 
 /**
