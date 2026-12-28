@@ -6,6 +6,7 @@ import { spawn, spawnSync } from "node:child_process";
 import { text } from "node:stream/consumers";
 import { fileURLToPath } from "node:url";
 
+import manifest from "../package.json" with { type: "json" };
 import { makeTempDir, removeDir, writeFile, writeJson } from "./helpers.mjs";
 import { listDir, readText } from "./helpers/read.mjs";
 import { parseJson } from "../plugin/scripts/lib/json.mjs";
@@ -18,6 +19,7 @@ const BIN = join(
   "agent-skills.mjs",
 );
 const fence = "```";
+const CORPUS = ["--skills", "skills", "--cases", "cases.json"];
 /** @type {string} */
 let root;
 
@@ -104,6 +106,43 @@ void test("the bin lists the verify and evals commands", () => {
   assert.match(result.stdout, /evals/);
 });
 
+void test("--help and --version answer and exit 0, and an unknown command exits 1", () => {
+  for (const flag of ["--help", "-h"]) {
+    const help = run([flag]);
+    assert.equal(help.status, 0, flag);
+    assert.match(help.stdout, /^Usage: agent-skills/);
+  }
+  assert.deepEqual(
+    [run(["--version"]).status, run(["--version"]).stdout],
+    [0, `${manifest.version}\n`],
+  );
+  assert.equal(run(["--helpp"]).status, 1);
+});
+
+void test("killing the CLI stops the command it runs (one left behind prints after its parent died)", async () => {
+  const backend = join(root, "slow-backend.mjs");
+  writeFile(
+    backend,
+    [
+      'import { writeSync } from "node:fs";',
+      "export async function complete() {",
+      '  writeSync(1, "started\\n");',
+      "  await new Promise((resolve) => setTimeout(resolve, 1500));",
+      '  writeSync(1, "survived\\n");',
+      "  process.exit();",
+      "}",
+    ].join("\n"),
+  );
+  const child = spawn(
+    process.execPath,
+    [BIN, "evals", ...CORPUS, "--backend", backend],
+    { cwd: root, stdio: ["ignore", "pipe", "inherit"] },
+  );
+  child.stdout.once("data", () => child.kill());
+
+  assert.equal(await text(child.stdout), "started\n");
+});
+
 void test("verify reads stdin and exits 1 on an unknown name", () => {
   const result = run(["verify", "-"], {
     input: `${fence}\nimport { KpiCard, KpiRow } from "@antelopejs/interface-dms";\n${fence}\n`,
@@ -133,8 +172,6 @@ void test("verify reads a file, exits 0 when every name exists, and speaks JSON"
   assert.equal(result.status, 0);
   assert.equal(fieldOf(parseJson(result.stdout), "checked"), 1);
 });
-
-const CORPUS = ["--skills", "skills", "--cases", "cases.json"];
 
 void test("evals runs the baseline by default and prints the table", () => {
   const result = run(["evals", ...CORPUS]);

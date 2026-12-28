@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 import { existsSync, lstatSync, readdirSync, readFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { basename, join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 
 import { parseFrontmatter } from "./lib/frontmatter.mjs";
@@ -37,8 +37,17 @@ const ARGS = String.raw`(?: [^"'\`$;&|<>()]+)?`;
 const SCRIPT_RULE_RE = new RegExp(
   String.raw`^node "\$\{(?:CLAUDE_SKILL_DIR\}/\.\./\.\.|CLAUDE_PLUGIN_ROOT\})/scripts/([\w-]+\.mjs)"${ARGS}$`,
 );
+const FRONTMATTER_HOOKS_RE = /^hooks:/m;
+const SHELL_COMMAND_RE = /!`|```!/;
 const LAUNCHER_RE =
-  /(?:^|[\s`"'(])(npx|bunx|uvx|pnpm dlx|yarn dlx|pipx run|uv run)\s/m;
+  /(?<![\w-])(npx|bunx|uvx|(?:pnpm|yarn)\W+dlx|(?:pipx|uv)\W+run)(?![\w-])/;
+const HELD_HOOKS =
+  "the Claude plugin directory holds a hook that runs a script it cannot follow.";
+/** The manifest fields that load what the plugin must not have, and why it must not. */
+const FORBIDDEN_CLAUDE_FIELDS = {
+  hooks: HELD_HOOKS,
+  commands: `Codex has no plugin commands; write ${SKILLS_DIR}/<name>/${SKILL_FILE} instead.`,
+};
 const USAGE = `Usage: check-plugin [dir]
 
 Checks that the plugin under dir/${PLUGIN_DIR} (dir defaults to cwd) loads the
@@ -64,6 +73,17 @@ function readJson(root, path, failures) {
 }
 
 /**
+ * @param {string} path
+ * @param {unknown} declaration the Claude manifest, or a marketplace entry, which may hold the same fields
+ * @param {string[]} failures
+ */
+function checkClaudeFields(path, declaration, failures) {
+  for (const [field, reason] of Object.entries(FORBIDDEN_CLAUDE_FIELDS))
+    if (fieldOf(declaration, field) !== undefined)
+      failures.push(`${path}: "${field}" must be absent; ${reason}`);
+}
+
+/**
  * @param {string} root
  * @param {string[]} failures
  */
@@ -78,10 +98,7 @@ function checkManifests(root, failures) {
     (path) => [path, readJson(root, path, failures)],
   );
   const [[, claude], [, codex]] = manifests;
-  if (claude && fieldOf(claude, "hooks") !== undefined)
-    failures.push(
-      `${CLAUDE_MANIFEST}: "hooks" must be absent; the Claude plugin directory holds a hook that runs a script it cannot follow.`,
-    );
+  checkClaudeFields(CLAUDE_MANIFEST, claude, failures);
   const codexHooks = fieldOf(codex, "hooks");
   if (codex && codexHooks !== CODEX_HOOKS_PATH)
     failures.push(
@@ -97,13 +114,11 @@ function checkManifests(root, failures) {
 
 /**
  * @param {unknown} marketplace
- * @param {(entry: unknown) => unknown} sourceOf
- * @returns {unknown[]} the sources that are not the plugin directory
+ * @returns {unknown[]} its plugin entries; one undefined entry when it has none
  */
-function strayMarketplaceSources(marketplace, sourceOf) {
+function marketplaceEntries(marketplace) {
   const plugins = fieldOf(marketplace, "plugins");
-  if (!Array.isArray(plugins) || plugins.length === 0) return [undefined];
-  return plugins.map(sourceOf).filter((source) => source !== PLUGIN_SOURCE);
+  return Array.isArray(plugins) && plugins.length > 0 ? plugins : [undefined];
 }
 
 /** Where each marketplace names the folder of its plugin entries. */
@@ -127,10 +142,14 @@ function checkMarketplaces(root, failures) {
   for (const { path, sourceOf } of MARKETPLACES) {
     const marketplace = readJson(root, path, failures);
     if (!marketplace) continue;
-    for (const source of strayMarketplaceSources(marketplace, sourceOf))
-      failures.push(
-        `${path}: a plugin source must be "${PLUGIN_SOURCE}", not ${String(JSON.stringify(source))}; the repository root holds contributor files the plugin directory reviews as plugin content.`,
-      );
+    for (const entry of marketplaceEntries(marketplace)) {
+      const source = sourceOf(entry);
+      if (source !== PLUGIN_SOURCE)
+        failures.push(
+          `${path}: a plugin source must be "${PLUGIN_SOURCE}", not ${String(JSON.stringify(source))}; the repository root holds contributor files the plugin directory reviews as plugin content.`,
+        );
+      if (path === CLAUDE_MARKETPLACE) checkClaudeFields(path, entry, failures);
+    }
   }
 }
 
@@ -222,6 +241,12 @@ function checkSkill(root, name, failures) {
     failures.push(
       `${path}: "${placeholder[0]}" is expanded by one tool only; take arguments from the request and reach scripts relative to the skill directory.`,
     );
+  if (SHELL_COMMAND_RE.test(body))
+    failures.push(
+      `${path}: Claude Code runs a shell command of the body as the skill loads (!\`…\` or \`\`\`!); tell the agent to run a plugin script instead.`,
+    );
+  if (FRONTMATTER_HOOKS_RE.test(text.match(FRONTMATTER_LINES_RE)?.[1] ?? ""))
+    failures.push(`${path}: "hooks" must be absent; ${HELD_HOOKS}`);
   checkAllowedTools(root, path, text, failures);
 }
 
@@ -299,10 +324,6 @@ function* walk(dir, relative) {
  */
 function checkContent(root, failures) {
   if (!lstatSync(join(root, PLUGIN_DIR), { throwIfNoEntry: false })) return;
-  if (existsSync(join(root, PLUGIN_DIR, CONTEXT_FILE)))
-    failures.push(
-      `${PLUGIN_DIR}/${CONTEXT_FILE}: a plugin's ${CONTEXT_FILE} is never loaded; ship that context as a skill.`,
-    );
   for (const { path, symlink } of walk(join(root, PLUGIN_DIR), PLUGIN_DIR)) {
     if (symlink) {
       failures.push(
@@ -310,11 +331,15 @@ function checkContent(root, failures) {
       );
       continue;
     }
+    if (basename(path) === CONTEXT_FILE)
+      failures.push(
+        `${path}: a plugin's ${CONTEXT_FILE} is never loaded; ship that context as a skill.`,
+      );
     if (!TEXT_FILE_RE.test(path)) continue;
     const launcher = readFileSync(join(root, path), "utf8").match(LAUNCHER_RE);
     if (launcher)
       failures.push(
-        `${path}: "${launcher[1]}" downloads and runs a package; run a script the plugin ships instead.`,
+        `${path}: "${launcher[1].replace(/\W+/, " ")}" downloads and runs a package; run a script the plugin ships instead.`,
       );
   }
 }
