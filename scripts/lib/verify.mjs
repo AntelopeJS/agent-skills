@@ -50,7 +50,7 @@ import { isText } from "../../plugin/scripts/lib/values.mjs";
  * @property {number} inventedRate
  */
 
-const FRAMEWORK_SCOPE = "@antelopejs";
+export const FRAMEWORK_SCOPE = "@antelopejs";
 const PERCENT = 100;
 const TYPE_NAME_RE = /^[A-Z]/;
 
@@ -136,6 +136,10 @@ function importFindings(entry, resolved) {
       ],
     }),
     [STATUS.untyped]: () => ({ unchecked: "no type declarations" }),
+    [STATUS.unreachable]: () => ({
+      unchecked: "not installed, and npm could not be asked",
+    }),
+    [STATUS.relative]: () => ({ unchecked: "a file, not a package" }),
   };
   const verdict = verdicts[resolved.status];
   if (verdict) return verdict();

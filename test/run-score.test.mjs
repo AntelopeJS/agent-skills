@@ -57,6 +57,29 @@ void test("an unreadable trigger reply fails its case with the reason instead of
   assert.match(result.trigger[0].error, /JSON|Unexpected/);
 });
 
+void test("an AntelopeJS package that could not be looked up counts as unverified, not as checked in silence", async () => {
+  const manifest = prepared([
+    caseOf("pages", ["dms-pages"], { expect: { mustMention: ["ok"] } }),
+  ]);
+  for (const task of listTasks(manifest)) writeAnswer(dir, task, "ok");
+
+  const [result] = (
+    await scoreRun(dir, manifest, async () => ({
+      checked: 0,
+      findings: [],
+      unchecked: [
+        { specifier: "@antelopejs/interface-redis", reason: "npm is down" },
+        { specifier: "lodash", reason: "not installed" },
+      ],
+    }))
+  ).models;
+
+  assert.deepEqual(result.answers[0].runs[0].unverified, [
+    "@antelopejs/interface-redis",
+  ]);
+  assert.equal(result.answers[0].pass, true);
+});
+
 void test("an answers case passes only when both runs pass", async () => {
   const manifest = prepared([
     caseOf("pages", ["dms-pages"], { expect: { mustMention: ["Table"] } }),

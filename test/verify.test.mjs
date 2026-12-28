@@ -1,5 +1,6 @@
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
+import { chmodSync } from "node:fs";
 import { join } from "node:path";
 
 import { verifyText } from "../scripts/lib/verify.mjs";
@@ -407,4 +408,103 @@ void test("reads the declarations after a string that holds a comment marker (a 
   );
 
   assert.deepEqual(unknownNames(report), ["Commented"]);
+});
+
+void test("leaves a relative import unchecked in a project with an exports map (a lookup of a package named .. fails)", async () => {
+  const mapped = makeTempDir();
+  try {
+    writeJson(join(mapped, "package.json"), {
+      name: "app",
+      exports: { ".": "./index.js" },
+    });
+
+    const report = await verifyText(
+      `${fence}\nimport { A } from "../lib/a";\nimport { B } from "..";\n${fence}`,
+      { project: mapped, offline: true },
+    );
+
+    assert.deepEqual(report.findings, []);
+    assert.deepEqual(
+      report.unchecked.map((entry) => entry.specifier),
+      ["../lib/a", ".."],
+    );
+  } finally {
+    removeDir(mapped);
+  }
+});
+
+void test("calls an interface package missing only when npm says so, not when npm cannot be asked", async () => {
+  const bin = makeTempDir();
+  const text = `${fence}\nimport { GetClient } from "@antelopejs/interface-redis";\n${fence}`;
+  /** @param {string} code */
+  const withNpm = (code) => {
+    writeFile(
+      join(bin, "npm"),
+      `#!/bin/sh\necho "npm error code ${code}" >&2\nexit 1\n`,
+    );
+    chmodSync(join(bin, "npm"), 0o755);
+    return verifyText(text, {
+      project,
+      env: {
+        ...process.env,
+        AJS_INTERFACES_DIR: interfacesDir,
+        AJS_RESOLVER_CACHE: join(bin, "cache"),
+        PATH: `${bin}:${process.env.PATH}`,
+      },
+    });
+  };
+  try {
+    const unpublished = await withNpm("E404");
+    const unreachable = [await withNpm("ECONNREFUSED"), await verify(text)];
+
+    assert.deepEqual(unknownNames(unpublished), [
+      "@antelopejs/interface-redis",
+    ]);
+    for (const report of unreachable) {
+      assert.deepEqual(report.findings, []);
+      assert.deepEqual(
+        report.unchecked.map((entry) => entry.specifier),
+        ["@antelopejs/interface-redis"],
+      );
+    }
+  } finally {
+    removeDir(bin);
+  }
+});
+
+void test("reads every name of one declaration and no member of a namespace", async () => {
+  writePackage(
+    project,
+    "@antelopejs/interface-lists",
+    { types: "index.d.ts" },
+    {
+      "index.d.ts": [
+        "export declare const One: { a: string; b: [x: 1, Fake: 2] }, Two: (x: 1, NotOne: 2) => void, Three: 'a, Quoted: b';",
+        "export declare namespace Charts {",
+        '  const brace: "}";',
+        "  namespace Deep { export const Deeper: 1; }",
+        "  export const Inner: 1;",
+        "}",
+        "export declare const After: 1",
+        "export declare const Last: 1;",
+      ].join("\n"),
+    },
+  );
+
+  const report = await verify(
+    [
+      fence,
+      'import { One, Two, Three, Charts, After, Last } from "@antelopejs/interface-lists";',
+      'import { Fake, NotOne, Quoted, Deeper, Inner } from "@antelopejs/interface-lists";',
+      fence,
+    ].join("\n"),
+  );
+
+  assert.deepEqual(unknownNames(report), [
+    "Deeper",
+    "Fake",
+    "Inner",
+    "NotOne",
+    "Quoted",
+  ]);
 });
