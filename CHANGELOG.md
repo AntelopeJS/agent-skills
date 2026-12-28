@@ -2,6 +2,10 @@
 
 Releases of the `antelopejs` plugin for Claude Code and OpenAI Codex. The `@antelopejs/agent-skills` npm package has its own releases, tagged `agent-skills-v<version>`.
 
+## 0.20.5
+
+- The sync links a skill only when it is inside the package that ships it, links followed. A `skills` folder, a skill folder or a `SKILL.md` that is a link out of its package is skipped with a warning, and an entry linked before is removed. A workspace package that shares its skills through such a link must hold the files itself.
+
 ## 0.20.4
 
 - The sync refuses an argument it does not know, and `--help` prints its options. A mistyped `--dry-run` synced the project before.

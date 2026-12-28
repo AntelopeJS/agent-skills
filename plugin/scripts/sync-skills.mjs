@@ -15,6 +15,7 @@ import {
 } from "./lib/project-directory.mjs";
 import {
   fieldOf,
+  insidePackage,
   isDirectorySafe,
   lstatSafe,
   readJsonSafe,
@@ -134,7 +135,8 @@ const STATUS = { linked: "linked", added: "added", skipped: "skipped" };
  *
  * A package ships skills by declaring `antelopeJs.skills` in its package.json:
  * an array of directories (relative to the package root) whose subdirectories
- * each contain a SKILL.md. Every declared skill is linked, as a RELATIVE
+ * each contain a SKILL.md. A directory or a skill that leads out of its package
+ * through a link is skipped. Every other declared skill is linked, as a RELATIVE
  * symlink named after its skill directory, into each target:
  *   claude — `.claude/skills/` (Claude Code)
  *   codex  — `.agents/skills/` (OpenAI Codex)
@@ -270,13 +272,23 @@ function skillName(skillDir, fallback) {
  * @param {string[]} warnings
  */
 function collectPackageSkills(source, { skills, clashes }, warnings) {
-  const { name: pkgName, version, skillDirs, origin } = source;
+  const { name: pkgName, version, dir: pkgDir, skillDirs, origin } = source;
   const moduleShort = pkgName.slice(pkgName.lastIndexOf("/") + 1);
   for (const dir of skillDirs) {
     for (const sub of readdirSafe(dir)) {
       const skillDir = join(dir, sub);
       if (!isDirectorySafe(skillDir) || !existsSync(join(skillDir, "SKILL.md")))
         continue;
+      if (
+        !insidePackage(pkgDir, skillDir) ||
+        !insidePackage(pkgDir, join(skillDir, "SKILL.md"))
+      ) {
+        refuse(
+          `${pkgName}: skill '${sub}' leads outside the package — skipped.`,
+          warnings,
+        );
+        continue;
+      }
       const entryName = entryNameOf(moduleShort, sub);
       if (!isPlainName(entryName)) {
         refuse(

@@ -13,7 +13,7 @@ export interface SkillPackage {
   version: string | null;
   /** The package root. */
   dir: string;
-  /** Absolute directories declared in `antelopeJs.skills`, each inside {@link SkillPackage.dir}. Never empty. */
+  /** Absolute directories declared in `antelopeJs.skills`, each inside {@link SkillPackage.dir} once links are followed. What they hold can still be a link out of the package. Never empty. */
   skillDirs: string[];
   /**
    * `module` for a module itself, `dependency` for a dependency of a module,

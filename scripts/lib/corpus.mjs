@@ -12,7 +12,7 @@ import { fileURLToPath } from "node:url";
 import { parseFrontmatter } from "./frontmatter.mjs";
 import { fetchPackage, fetchRepoSkills } from "./packages.mjs";
 import { parseJson } from "../../plugin/scripts/lib/json.mjs";
-import { fieldOf } from "../../plugin/scripts/lib/safe-read.mjs";
+import { fieldOf, insidePackage } from "../../plugin/scripts/lib/safe-read.mjs";
 import { isRecord, isText } from "../../plugin/scripts/lib/values.mjs";
 
 /**
@@ -158,10 +158,17 @@ function packageSkillDirs(dir) {
   const pkg = parseJson(readFileSync(join(dir, "package.json"), "utf8"));
   const skills = fieldOf(fieldOf(pkg, "antelopeJs"), "skills");
   const declared = Array.isArray(skills) ? skills : [];
+  const source = fieldOf(pkg, "name");
   return declared
     .filter(isText)
     .flatMap((rel) => skillDirsUnder(resolve(dir, rel), 1))
-    .map((skillDir) => ({ dir: skillDir, source: fieldOf(pkg, "name") }));
+    .map((skillDir) => {
+      if (!insidePackage(dir, join(skillDir, SKILL_FILE)))
+        throw new Error(
+          `${String(source)}: ${skillDir} leads outside the package.`,
+        );
+      return { dir: skillDir, source };
+    });
 }
 
 /**

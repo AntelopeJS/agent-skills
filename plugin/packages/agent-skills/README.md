@@ -37,7 +37,7 @@ const packages = collectSkillPackages({
 });
 ```
 
-Each result is `{ name, version, dir, skillDirs, kind }`. `skillDirs` are absolute and inside `dir`.
+Each result is `{ name, version, dir, skillDirs, kind }`. `skillDirs` are absolute and inside `dir`, links followed. A skill inside them can still be a link that leads out of the package: a caller that reads one checks its real path.
 
 ## Priority
 
@@ -50,7 +50,7 @@ Candidates are ordered, and the first one to carry a package name keeps it:
 
 A module or dependency with a readable manifest and a name reserves that name even when it ships no skills, so the copy a runtime runs always hides an installed copy. A package without a `name` falls back to the module `id`, or to the dependency's own name, and is skipped when it has neither.
 
-Only packages with at least one skill directory are returned. A skill directory outside its package is dropped and reported through `onWarning`. A missing or malformed `package.json` reads as absent and never throws.
+Only packages with at least one skill directory are returned. A skill directory outside its package, or a link that leads out of it, is dropped and reported through `onWarning`. A missing or malformed `package.json` reads as absent and never throws.
 
 ## Plugin skills
 
