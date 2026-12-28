@@ -21,14 +21,13 @@ beforeEach(() => {
     npm,
     [
       "#!/bin/sh",
-      'if [ "$1" = view ]; then echo \'"1.0.0"\'; exit 0; fi',
       'dest="$4"',
       'src=$(mktemp -d "$dest/src.XXXXXX")',
       'mkdir "$src/package"',
       'echo \'{"name":"@acme/kit","version":"1.0.0"}\' > "$src/package/package.json"',
       'tar -czf "$dest/acme-kit-1.0.0.tgz" -C "$src" package',
       'rm -rf "$src"',
-      'echo \'[{"filename":"acme-kit-1.0.0.tgz"}]\'',
+      'echo \'[{"name":"@acme/kit","version":"1.0.0","filename":"acme-kit-1.0.0.tgz"}]\'',
     ].join("\n"),
   );
   chmodSync(npm, 0o755);

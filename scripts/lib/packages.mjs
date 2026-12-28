@@ -44,23 +44,20 @@ async function npmJson(args) {
 }
 
 /**
+ * @param {unknown} packed The JSON `npm pack` prints.
  * @param {string} spec
- * @returns {Promise<string>}
+ * @returns {{ name: string, version: string, filename: string }}
  */
-async function resolveVersion(spec) {
-  const output = await npmJson(["view", spec, "version"]);
-  const version = [output].flat().at(-1);
-  if (!isText(version)) throw new Error(`npm view gave no version for ${spec}`);
-  return version;
-}
-
-/**
- * @param {string} spec
- * @returns {string}
- */
-function packageName(spec) {
-  const at = spec.indexOf("@", 1);
-  return at > 0 ? spec.slice(0, at) : spec;
+function packedFileOf(packed, spec) {
+  const file = [packed].flat().at(-1);
+  if (
+    isRecord(file) &&
+    isText(file.name) &&
+    isText(file.version) &&
+    isText(file.filename)
+  )
+    return { name: file.name, version: file.version, filename: file.filename };
+  throw new Error(`npm pack gave no file for ${spec}`);
 }
 
 /**
@@ -70,29 +67,20 @@ function packageName(spec) {
  * @returns {Promise<string>}
  */
 export async function fetchPackage(spec, cacheRoot = packageCacheRoot()) {
-  const name = packageName(spec);
-  const version = await resolveVersion(spec);
-  const dest = join(
-    cacheRoot,
-    name.replace(/^@/, "").replace(/\//g, "__"),
-    version,
-  );
-  const dir = join(dest, "package");
-  if (existsSync(join(dir, "package.json"))) return dir;
-  mkdirSync(dest, { recursive: true });
-  const work = mkdtempSync(join(dest, ".fetch-"));
+  mkdirSync(cacheRoot, { recursive: true });
+  const work = mkdtempSync(join(cacheRoot, ".fetch-"));
   try {
-    const packed = await npmJson([
-      "pack",
-      `${name}@${version}`,
-      "--pack-destination",
-      work,
-    ]);
-    const packedFile = [packed].flat()[0];
-    const filename = isRecord(packedFile) ? packedFile.filename : undefined;
-    if (!isText(filename) || !filename)
-      throw new Error(`npm pack gave no file for ${name}@${version}`);
+    const packed = await npmJson(["pack", spec, "--pack-destination", work]);
+    const { name, version, filename } = packedFileOf(packed, spec);
+    const dest = join(
+      cacheRoot,
+      name.replace(/^@/, "").replace(/\//g, "__"),
+      version,
+    );
+    const dir = join(dest, "package");
+    if (existsSync(join(dir, "package.json"))) return dir;
     await execFileAsync("tar", ["-xzf", join(work, filename), "-C", work]);
+    mkdirSync(dest, { recursive: true });
     if (!existsSync(join(dir, "package.json")))
       rmSync(dir, { recursive: true, force: true });
     try {
@@ -100,10 +88,10 @@ export async function fetchPackage(spec, cacheRoot = packageCacheRoot()) {
     } catch (error) {
       if (!existsSync(join(dir, "package.json"))) throw error;
     }
+    return dir;
   } finally {
     rmSync(work, { recursive: true, force: true });
   }
-  return dir;
 }
 
 /**
