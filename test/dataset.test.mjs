@@ -1,11 +1,13 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { join } from "node:path";
 
 import {
   loadDataset,
   validateDataset,
   CENTRAL_FILES,
 } from "../scripts/lib/dataset.mjs";
+import { makeTempDir, removeDir, writeFile } from "./helpers.mjs";
 
 const VALID_CASE = {
   id: "orders-table",
@@ -76,4 +78,15 @@ void test("loadDataset throws with every problem listed", () => {
       loadDataset(new URL("./fixtures/invalid-cases.json", import.meta.url)),
     /2 problems/,
   );
+});
+
+void test("a case file that is no JSON or no dataset is named in the error", () => {
+  const dir = makeTempDir();
+  const file = join(dir, "cases.json");
+
+  for (const text of ["{ broken", "{}"]) {
+    writeFile(file, text);
+    assert.throws(() => loadDataset(file), new RegExp(RegExp.escape(file)));
+  }
+  removeDir(dir);
 });

@@ -175,7 +175,13 @@ function isDirectory(path) {
 function suiteDirErrors(suiteDir, label) {
   const file = join(suiteDir, SUITE_FILE);
   if (!existsSync(file)) return [`${label}: ${SUITE_FILE} is missing`];
-  return suiteErrors(readJsonFile(file), suiteDir).map(
-    (error) => `${label}: ${error}`,
-  );
+  try {
+    return suiteErrors(readJsonFile(file), suiteDir).map(
+      (error) => `${label}: ${error}`,
+    );
+  } catch (error) {
+    return [
+      `${label}: ${error instanceof Error ? error.message : "unreadable"}`,
+    ];
+  }
 }

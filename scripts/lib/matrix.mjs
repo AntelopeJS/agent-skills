@@ -70,13 +70,14 @@ function customEntry(spec) {
 
 /**
  * Resolves a comma-separated list of matrix ids, or of `claude:<model>[:<effort>]`
- * and `codex:<model>[:<effort>]` specs, to matrix entries.
+ * and `codex:<model>[:<effort>]` specs, to matrix entries, each once. Throws on
+ * a list that names none.
  * @param {string | undefined} spec
  * @returns {MatrixEntry[]}
  */
 export function parseModels(spec) {
   if (!spec) return MATRIX;
-  return spec
+  const entries = spec
     .split(",")
     .map((item) => item.trim())
     .filter(Boolean)
@@ -86,4 +87,6 @@ export function parseModels(spec) {
       if (!entry) throw new Error(`unknown model '${item}'`);
       return entry;
     });
+  if (!entries.length) throw new Error(`'${spec}' names no model`);
+  return [...new Map(entries.map((entry) => [entry.id, entry])).values()];
 }

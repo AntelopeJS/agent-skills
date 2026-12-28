@@ -1,5 +1,5 @@
 import { existsSync } from "node:fs";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 
 import { loadDataset, CENTRAL_FILES } from "./dataset.mjs";
 
@@ -38,9 +38,33 @@ function withSource(cases, source) {
 }
 
 /**
+ * The cases of several files. Throws on an id two of them hold: a run keeps one
+ * answer per id, so the second case would never run.
+ * @param {{ owner: string, file: string }[]} files
+ * @returns {{ owner: string, cases: EvalCase[] }[]}
+ */
+function distinctCases(files) {
+  /** @type {Map<string, string>} */
+  const owners = new Map();
+  return files.map(({ owner, file }) => {
+    const { cases } = loadDataset(file);
+    for (const { id } of cases) {
+      const first = owners.get(id);
+      if (first !== undefined)
+        throw new Error(
+          `case ${id} is in the cases of ${first} and of ${owner}; give each its own id`,
+        );
+      owners.set(id, owner);
+    }
+    return { owner, cases };
+  });
+}
+
+/**
  * Collects the cases of a run: the central dataset, then each corpus skill's
- * own `cases.json`. A case id found twice keeps the skill-side case, so a
- * package can take over a central case without a second copy running.
+ * own `cases.json`. A skill's case replaces the central one with its id, so a
+ * package can take over a central case without a second copy running. Two
+ * skills, or two central files, that share an id make it throw.
  * @param {object} options
  * @param {{ name: string, dir: string }[]} options.skills
  * @param {string} [options.centralFile]
@@ -48,25 +72,24 @@ function withSource(cases, source) {
  */
 export function loadCases({ skills, centralFile }) {
   const central = withSource(
-    (centralFile ? [centralFile] : CENTRAL_FILES).flatMap(
-      (file) => loadDataset(file).cases,
-    ),
+    distinctCases(
+      (centralFile ? [centralFile] : CENTRAL_FILES).map((file) => ({
+        owner: basename(file),
+        file,
+      })),
+    ).flatMap(({ cases }) => cases),
     CENTRAL_SOURCE,
   );
-  const own = skills
-    .filter((skill) => existsSync(join(skill.dir, SKILL_CASES_FILE)))
-    .flatMap((skill) =>
-      withSource(
-        loadDataset(join(skill.dir, SKILL_CASES_FILE)).cases,
-        skill.name,
-      ),
-    );
+  const own = distinctCases(
+    skills
+      .map(({ name, dir }) => ({
+        owner: name,
+        file: join(dir, SKILL_CASES_FILE),
+      }))
+      .filter(({ file }) => existsSync(file)),
+  ).flatMap(({ owner, cases }) => withSource(cases, owner));
   const ownIds = new Set(own.map((item) => item.id));
-  const seen = new Set();
-  const cases = [
-    ...own,
-    ...central.filter((item) => !ownIds.has(item.id)),
-  ].filter((item) => !seen.has(item.id) && seen.add(item.id));
+  const cases = [...own, ...central.filter((item) => !ownIds.has(item.id))];
   return { cases, shadowed: central.filter((item) => ownIds.has(item.id)) };
 }
 

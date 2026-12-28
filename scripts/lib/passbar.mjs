@@ -129,14 +129,22 @@ export function skillStats(result, cases) {
 
 /**
  * @param {ModelResult} result
+ * @returns {string[]} The ids of the cases left without an answer.
+ */
+function unanswered(result) {
+  return [
+    ...result.trigger.filter((item) => item.error === "no answer file"),
+    ...result.answers.filter((item) => item.runs.some((run) => run.missing)),
+  ].map((item) => item.id);
+}
+
+/**
+ * @param {ModelResult} result
  * @returns {Failure[]}
  */
 function missingFailures(result) {
   const model = result.model.id;
-  const absent = [
-    ...result.trigger.filter((item) => item.error === "no answer file"),
-    ...result.answers.filter((item) => item.runs.some((run) => run.missing)),
-  ];
+  const absent = unanswered(result);
   const broken = result.trigger.filter(
     (item) => item.error && item.error !== "no answer file",
   );
@@ -146,7 +154,7 @@ function missingFailures(result) {
           {
             rule: "missing-answer",
             model,
-            message: `${absent.length} case(s) have no answer file: ${absent.map((item) => item.id).join(", ")}`,
+            message: `${absent.length} case(s) have no answer file: ${absent.join(", ")}`,
           },
         ]
       : []),
@@ -169,6 +177,36 @@ function passes(result) {
   for (const item of result.trigger) outcomes.set(`trigger:${item.id}`, item);
   for (const item of result.answers) outcomes.set(`answers:${item.id}`, item);
   return outcomes;
+}
+
+/**
+ * What keeps `main`'s run from showing the regressions of a model: it lacks
+ * the model, or an answer to a case the current run scores.
+ * @param {ModelResult} current
+ * @param {ModelResult | undefined} against
+ * @returns {Failure[]}
+ */
+function baselineFailures(current, against) {
+  /** @param {"trigger" | "answers"} mode */
+  const scored = (mode) => new Set(current[mode].map((item) => item.id));
+  const [trigger, answers] = [scored("trigger"), scored("answers")];
+  const absent =
+    against &&
+    unanswered({
+      model: against.model,
+      trigger: against.trigger.filter((item) => trigger.has(item.id)),
+      answers: against.answers.filter((item) => answers.has(item.id)),
+    });
+  if (absent?.length === 0) return [];
+  return [
+    {
+      rule: "no-baseline",
+      model: current.model.id,
+      message: absent
+        ? `main's run has no answer file for ${absent.length} case(s), so a regression cannot show: ${absent.join(", ")}`
+        : "main's run lacks this model, so a regression cannot show",
+    },
+  ];
 }
 
 /**
@@ -208,6 +246,15 @@ function newCaseFailures(current, newCases) {
 }
 
 /**
+ * Two decimals, or up to four when rounding to two would change the figure.
+ * @param {number} value
+ * @returns {string}
+ */
+function figure(value) {
+  return value.toFixed(4).replace(/0{1,2}$/, "");
+}
+
+/**
  * @param {MatrixEntry} model
  * @param {SkillStats} stats
  * @param {Set<string> | undefined} touched
@@ -222,14 +269,12 @@ function floorFailures(model, stats, touched) {
     .flatMap(([skill, stat]) =>
       [
         ...(stat.recall !== undefined && stat.recall + EPSILON < minRecall
-          ? [
-              `recall ${stat.recall.toFixed(2)} is under ${minRecall.toFixed(1)}`,
-            ]
+          ? [`recall ${figure(stat.recall)} is under ${minRecall.toFixed(1)}`]
           : []),
         ...(stat.precision !== undefined &&
         stat.precision + EPSILON < minPrecision
           ? [
-              `precision ${stat.precision.toFixed(2)} is under ${minPrecision.toFixed(1)}`,
+              `precision ${figure(stat.precision)} is under ${minPrecision.toFixed(1)}`,
             ]
           : []),
         ...(stat.invented > 0
@@ -271,15 +316,17 @@ function corpusFailures(current, against) {
   ).map((metric) => ({
     rule: "corpus-drop",
     model: current.model.id,
-    message: `full-corpus ${metric} fell from ${before[metric].toFixed(2)} to ${now[metric].toFixed(2)}`,
+    message: `full-corpus ${metric} fell from ${figure(before[metric])} to ${figure(now[metric])}`,
   }));
 }
 
 /**
  * Applies the pass bar of decisions 19 to 21 and 23 to a scored run:
- * no regression against `main`'s run, every new case passing on every model,
- * the per-skill floors and invented-name rule for the touched skills, and at
- * most a 2-point drop of the full-corpus means, over the cases both runs hold.
+ * at least one scored case, no regression against `main`'s run, which must hold
+ * each model and an answer for each case both runs share, every new case passing
+ * on every model, the per-skill floors and invented-name rule for the touched
+ * skills, and at most a 2-point drop of the full-corpus means, over the cases
+ * both runs hold.
  * @param {ScoredRun} current
  * @param {PassBarOptions} [options]
  * @returns {PassBar}
@@ -297,11 +344,18 @@ export function applyPassBar(current, options = {}) {
     const before = comparable(result);
     return [
       ...missingFailures(result),
+      ...(against ? baselineFailures(result, before) : []),
       ...(before ? regressionFailures(result, before) : []),
       ...(before ? corpusFailures(result, before) : []),
       ...newCaseFailures(result, newCases),
       ...floorFailures(result.model, perModel[index].skills, touched),
     ];
   });
+  if (!current.models.some((item) => item.trigger.length + item.answers.length))
+    failures.push({
+      rule: "no-case",
+      model: "all",
+      message: "the run scored no case",
+    });
   return { failures, perModel, passed: failures.length === 0 };
 }

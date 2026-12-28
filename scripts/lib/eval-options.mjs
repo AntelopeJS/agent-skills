@@ -2,12 +2,16 @@ import { resolve } from "node:path";
 
 import { DEFAULT_JOBS } from "./executors.mjs";
 import { MATRIX } from "./matrix.mjs";
+import { AREAS } from "./dataset.mjs";
 import { loadCases } from "./cases.mjs";
 import { loadCorpus } from "./corpus.mjs";
 import { readJsonFile } from "../../plugin/scripts/lib/json.mjs";
 import { modelFromEnv } from "./model.mjs";
 import { openaiModelFromEnv } from "./openai.mjs";
-import { fieldOf } from "../../plugin/scripts/lib/safe-read.mjs";
+import {
+  fieldOf,
+  isDirectorySafe,
+} from "../../plugin/scripts/lib/safe-read.mjs";
 import { isRecord, isText } from "../../plugin/scripts/lib/values.mjs";
 
 /** @typedef {import("./cases.mjs").SourcedCase} SourcedCase */
@@ -161,7 +165,7 @@ export function fail(message) {
  */
 export function parseRatio(value, name) {
   if (value === undefined) return undefined;
-  const ratio = Number(value);
+  const ratio = value.trim() ? Number(value) : NaN;
   if (!(ratio >= 0 && ratio <= 1))
     fail(`--${name} expects a number between 0 and 1`);
   return ratio;
@@ -193,6 +197,40 @@ export function listOption(value) {
         .map((item) => item.trim())
         .filter(Boolean)
     : [];
+}
+
+/**
+ * The ids of a list option; an id that is not in `known` stops the command.
+ * @param {string | undefined} value
+ * @param {string} name
+ * @param {string[]} known
+ * @param {string} where What `known` belongs to, for the message.
+ * @returns {string[]}
+ */
+export function knownIds(value, name, known, where) {
+  const ids = listOption(value);
+  const unknown = ids.filter((id) => !known.includes(id));
+  if (unknown.length) fail(`--${name}: ${where} no ${unknown.join(", ")}`);
+  return ids;
+}
+
+/**
+ * @param {string} dir
+ * @param {string} name
+ * @returns {string} The absolute path of the directory an option names.
+ */
+function existingDir(dir, name) {
+  const path = resolve(dir);
+  if (!isDirectorySafe(path)) fail(`--${name}: ${path} is not a directory`);
+  return path;
+}
+
+/**
+ * @param {EvalValues} values
+ * @returns {string} The project whose packages `verify` reads.
+ */
+export function projectDir(values) {
+  return existingDir(values.project ?? process.cwd(), "project");
 }
 
 /**
@@ -243,12 +281,11 @@ export function corpusOptions(values, { defaultProject = true } = {}) {
       "evals/repo-skills.json must hold a list of { repo, skill }",
     );
   const packages = [...listOption(values.packages), ...published];
-  const dirs = values.skills ?? [];
-  const project =
-    values.project ??
-    (defaultProject && !dirs.length && !packages.length
-      ? process.cwd()
-      : undefined);
+  const dirs = (values.skills ?? []).map((dir) => existingDir(dir, "skills"));
+  const wantsProject =
+    values.project !== undefined ||
+    (defaultProject && !dirs.length && !packages.length);
+  const project = wantsProject ? projectDir(values) : undefined;
   return { project, dirs, packages, repoSkills };
 }
 
@@ -258,12 +295,13 @@ export function corpusOptions(values, { defaultProject = true } = {}) {
  * @returns {{ selected: SourcedCase[], shadowed: SourcedCase[] }}
  */
 export function selectCases(values, skills) {
-  const only = new Set(listOption(values.only));
-  const areas = new Set(listOption(values.area));
   const { cases, shadowed } = loadCases({
     skills,
     centralFile: values.cases ? resolve(values.cases) : undefined,
   });
+  const ids = cases.map((item) => item.id);
+  const only = new Set(knownIds(values.only, "only", ids, "the cases hold"));
+  const areas = new Set(knownIds(values.area, "area", AREAS, "there is"));
   const selected = cases.filter(
     (item) =>
       (!only.size || only.has(item.id)) &&

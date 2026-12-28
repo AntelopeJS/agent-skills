@@ -186,3 +186,13 @@ for (const [name, extra, error] of WRONG_TYPES) {
     assert.deepEqual(suiteErrors({ cases }, dir), [error]);
   });
 }
+
+void test("a suite that is no JSON is a problem of that suite (a throw names no file and hides the other problems)", () => {
+  const dir = makeTempDir();
+  writeFile(join(dir, "rubric", "cases.json"), "{ broken");
+
+  const [error] = skillRubricErrors([{ name: "dms-demo", dir }]);
+
+  assert.match(error, /^dms-demo\/rubric: /);
+  removeDir(dir);
+});

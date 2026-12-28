@@ -303,3 +303,17 @@ void test("a project whose packages clash is refused with the reason (an error t
     /foo-bar-x: provided by foo /,
   );
 });
+
+void test("finds a skill at any depth, and a link back up does not loop", async () => {
+  const deep = join(root, "a", "b", "c", "d", "e", "f");
+  writeSkill(join(deep, "low"), "name: low\ndescription: Deep.");
+  link(join(root, "a"), join(deep, "up"));
+
+  const corpus = await loadCorpus({ dirs: [root] });
+
+  assert.deepEqual(
+    corpus.skills.map((s) => s.name),
+    ["low"],
+  );
+  assert.deepEqual(corpus.duplicates, []);
+});

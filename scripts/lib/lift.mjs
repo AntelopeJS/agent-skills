@@ -38,6 +38,7 @@
  */
 
 const PERCENT = 100;
+const EPSILON = 1e-9;
 
 /**
  * @param {ScoredRun} scored
@@ -112,8 +113,9 @@ export function computeLift(withSkills, withoutSkills) {
   }
   return [...rows]
     .map(([skill, models]) => {
-      const meanLift =
+      const mean =
         models.reduce((sum, item) => sum + item.lift, 0) / models.length;
+      const meanLift = Math.abs(mean) < EPSILON ? 0 : mean;
       return { skill, models, meanLift, noLift: meanLift <= 0 };
     })
     .sort((left, right) => left.skill.localeCompare(right.skill));

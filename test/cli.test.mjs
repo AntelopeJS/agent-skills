@@ -6,6 +6,7 @@ import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 import { makeTempDir, removeDir, writeFile, writeJson } from "./helpers.mjs";
+import { readText } from "./helpers/read.mjs";
 import { parseJson } from "../plugin/scripts/lib/json.mjs";
 import { fieldOf } from "../plugin/scripts/lib/safe-read.mjs";
 
@@ -344,4 +345,56 @@ void test("exec and score take only models of the run, and score leaves the othe
     assert.equal(typo.status, 2, option);
     assert.match(typo.stderr, /kpii/);
   }
+});
+
+void test("evals refuses a selection that is empty or names nothing it knows, instead of running without it", () => {
+  /** @type {[string[], RegExp][]} */
+  const refused = [
+    [["--min-recall="], /--min-recall/],
+    [["--min-precision", " "], /--min-precision/],
+    [["--only", "kpi,typo"], /--only: .*typo/],
+    [["--area", "dms,typo"], /--area: .*typo/],
+    [["--skills", "skils"], /--skills: .*skils/],
+    [["--project", "nope"], /--project: .*nope/],
+    [["--backend", "antropic"], /--backend: .*antropic/],
+  ];
+
+  for (const [args, message] of refused) {
+    const result = run(["evals", ...CORPUS, ...args]);
+    assert.equal(result.status, 2, args.join(" "));
+    assert.match(result.stderr, message);
+  }
+  const blank = run(["evals", "score", rubricDir(), "--against="]);
+  assert.equal(blank.status, 2);
+  assert.match(blank.stderr, /--against/);
+});
+
+void test("a folder given to a command that takes none is refused (check that ignores it passes a broken folder)", () => {
+  for (const args of [
+    ["check", "skills"],
+    ["trigger", "skills"],
+    ["score", rubricDir(), "extra"],
+  ]) {
+    const result = run(["evals", ...args]);
+    assert.equal(result.status, 2, args.join(" "));
+    assert.match(result.stderr, new RegExp(`'${args.at(-1)}'`));
+  }
+});
+
+void test("prepare stores a mode named twice once", () => {
+  const dir = join(root, "twice");
+  run([
+    "evals",
+    "prepare",
+    ...CORPUS,
+    "--out",
+    dir,
+    "--modes",
+    "trigger,trigger",
+  ]);
+
+  assert.deepEqual(
+    fieldOf(parseJson(readText(join(dir, "manifest.json"))), "modes"),
+    ["trigger"],
+  );
 });

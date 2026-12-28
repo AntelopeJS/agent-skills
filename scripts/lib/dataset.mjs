@@ -267,14 +267,29 @@ function isDataset(value) {
 }
 
 /**
+ * @param {string | URL} file
+ * @returns {unknown}
+ */
+function readDataset(file) {
+  try {
+    return readJsonFile(file);
+  } catch (error) {
+    throw new Error(
+      `${String(file)}: ${error instanceof Error ? error.message : "unreadable"}`,
+      { cause: error },
+    );
+  }
+}
+
+/**
  * @param {string | URL} [file]
  * @returns {Dataset}
  */
 export function loadDataset(file = DATASET_FILE) {
-  const dataset = readJsonFile(file);
+  const dataset = readDataset(file);
   if (isDataset(dataset)) return dataset;
   const errors = validateDataset(dataset);
   throw new Error(
-    `invalid dataset (${errors.length} problems):\n  ${errors.join("\n  ")}`,
+    `${String(file)}: invalid dataset (${errors.length} problems):\n  ${errors.join("\n  ")}`,
   );
 }
