@@ -324,9 +324,9 @@ A case is a user prompt, the skills an agent should load for it (`expect.skills`
 
 Cases live beside their skill, in `skills/<name>/cases.json` of the package that ships it (`{ "version": 1, "cases": [...] }`); [`evals/cases.json`](evals/cases.json) holds the routing cases no package ships, and [`evals/verify-cases.json`](evals/verify-cases.json) the trigger cases of the verification skills (`verify-antelopejs`, `verify-dms`, `verify-changes`, `verify-template-module-typescript`), which no package ships: repositories keep them in `.agents/skills`, and `--published` fetches the ones [`evals/repo-skills.json`](evals/repo-skills.json) lists. The corpus loader collects both, and a skill's own case replaces a central case with the same id, and an id two skills share stops the run. `scripts/lib/dataset.mjs` is the schema; `pnpm test` rejects an invalid file.
 
-Every skill needs the minimum, enforced by `evals check`: a clean and a casual should-trigger case, one should-not-trigger case (`avoid`) aimed at its nearest neighbour, and one answers case with `mustMention` or a `behaviour`. Write prompts the way users ask, from the package's docs and issues.
+Every skill a package ships needs the minimum, enforced by `evals check --skills <dir>`: a clean and a casual should-trigger case, one should-not-trigger case (`avoid`) aimed at its nearest neighbour, and one answers case with `mustMention` or a `behaviour`. The plugin's own four skills have no such cases, and CI does not ask for them. Write prompts the way users ask, from the package's docs and issues.
 
-The plugin's `new-module` and `interface` skills have rubric cases under [`evals/commands/<skill>/cases.json`](evals/commands), and a package skill keeps its own in `skills/<name>/rubric/cases.json`: an organic prompt, a fixture and 3 to 6 criteria a judge scores from the transcript. `evals check` validates the plugin's, and `evals check --skills <dir>` validates the `rubric/cases.json` of each skill it reads; they run in the eval Thread, not in the deterministic harness.
+The plugin's `new-module` and `interface` skills have rubric cases under [`evals/commands/<skill>/cases.json`](evals/commands), and a package skill keeps its own in `skills/<name>/rubric/cases.json`: an organic prompt, a fixture and 3 to 6 criteria a judge scores from the transcript. `evals check` validates the plugin's, and `evals check --skills <dir>` validates the `rubric/cases.json` of each skill it reads. Neither runs a case: the `eval-skills` skill does, for each skill a pull request touches.
 
 ### The corpus
 
@@ -334,8 +334,8 @@ The skills an eval runs against, by name and description, read from their `SKILL
 
 | Option                                             | Source                                                                                                                                                                                                                       |
 | -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `--project <dir>` (default: the current directory) | what the sync finds there: workspace, `node_modules`, `.antelope/cache`                                                                                                                                                      |
 | `--skills <dir>` (repeatable)                      | every `SKILL.md` under the directory, e.g. a checkout under review                                                                                                                                                           |
+| `--project <dir>` (default: the current directory) | what the sync finds there: workspace, `node_modules`, `.antelope/cache`                                                                                                                                                      |
 | `--packages <a,b>` / `--published`                 | the skills shipped by npm packages, fetched as tarballs; `--published` takes the list in `evals/packages.json` and adds the `.agents/skills` that `evals/repo-skills.json` lists, read from each repository's default branch |
 
 When two sources ship a skill of the same name, the first wins, in that order. An expected skill missing from the corpus is left out of the score, and a case with none left is reported `skipped`, so the evals keep working while skills move between packages.
@@ -393,7 +393,7 @@ It extracts the API names a Markdown answer relies on (imports, code fences, inl
 
 ### In CI
 
-`.github/workflows/ci.yml` runs the tests, the plugin layout check (`pnpm check:plugin`), the case-file check (`pnpm evals:check`) and the baseline trigger eval (`pnpm evals:baseline`, against the plugin's skills and those of the `--published` packages) on every push and pull request. CI holds no secret and calls no model. Packages get the same two checks from the reusable Node CI workflow of `AntelopeJS/.github` (its "Skill eval, offline" step) when `skills/**` changes, with the pull request's package as a workspace override of the published corpus. The model-backed run is the repository's `eval-skills` skill, started by the maintainer's Bots or by an explicit ask.
+`.github/workflows/ci.yml` runs the tests, the plugin layout check (`pnpm check:plugin`), the list of sketch variables (`pnpm check:sketch-variables`), the version check (`pnpm check:plugin-version`), the case-file check (`pnpm evals:check`) and the baseline trigger eval (`pnpm evals:baseline`, against the plugin's skills and those of the `--published` packages) on every push and pull request. CI holds no secret and calls no model. Packages get the same two checks from the reusable Node CI workflow of `AntelopeJS/.github` (its "Skill eval, offline" step) when `skills/**` changes, with the pull request's package as a workspace override of the published corpus. The model-backed run is the repository's `eval-skills` skill, started by the maintainer's Bots or by an explicit ask.
 
 ### Background
 
@@ -406,6 +406,7 @@ pnpm test                         # node:test suites (no install needed)
 pnpm evals:baseline               # trigger eval against the plugin's and the published skills, as CI runs it
 pnpm evals:check                  # case files valid, rubric suites well formed
 pnpm check:plugin                 # the plugin loads in both tools and passes the directory review rules
+pnpm check:sketch-variables       # evals/sketch-variables.md matches the installed @antelopejs/dms-design
 pnpm check:plugin-version         # a branch that changes the plugin bumps its version past origin/main
 claude plugin validate --profile directory --strict ./plugin  # what the Claude plugin directory checks
 claude plugin validate .          # the Claude Code marketplace
