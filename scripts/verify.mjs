@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { text as readStream } from "node:stream/consumers";
 import { parseArgs } from "node:util";
 
 import { verifyText, formatReport } from "./lib/verify.mjs";
@@ -32,10 +33,10 @@ async function main() {
     return values.help ? EXIT.ok : EXIT.usage;
   }
   const file = positionals[0] ?? STDIN;
-  const text = readFileSync(
-    file === STDIN ? process.stdin.fd : resolve(file),
-    "utf8",
-  );
+  const text =
+    file === STDIN
+      ? await readStream(process.stdin)
+      : readFileSync(resolve(file), "utf8");
   const report = await verifyText(text, {
     project: resolve(values.project ?? process.cwd()),
     offline: Boolean(values.offline),

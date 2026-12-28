@@ -1,5 +1,6 @@
 import { checkAnswer } from "./answers.mjs";
 import { scoreCase } from "./scoring.mjs";
+import { FRAMEWORK_SCOPE } from "./verify.mjs";
 import { listTasks, readAnswer } from "./requests.mjs";
 import { parseJson } from "../../plugin/scripts/lib/json.mjs";
 import { fieldOf } from "../../plugin/scripts/lib/safe-read.mjs";
@@ -59,11 +60,13 @@ import { fieldOf } from "../../plugin/scripts/lib/safe-read.mjs";
  */
 
 /**
- * What `verify` says of an answer: how many API names it checked and the
- * findings, a finding of kind `reference` being unverified rather than invented.
+ * What `verify` says of an answer: how many API names it checked, the findings
+ * and the modules it could not check. A finding of kind `reference` is
+ * unverified rather than invented, and so is an unchecked AntelopeJS module.
  * @typedef {object} RunReport
  * @property {number} checked
  * @property {{ name: string, kind?: string }[]} findings
+ * @property {{ specifier: string }[]} [unchecked]
  */
 
 /**
@@ -129,16 +132,21 @@ async function answerRun(evalCase, text, verify) {
   const invented = report.findings.filter(
     (finding) => finding.kind !== "reference",
   );
-  const unverified = report.findings.filter(
-    (finding) => finding.kind === "reference",
-  );
+  const unverified = [
+    ...report.findings
+      .filter((finding) => finding.kind === "reference")
+      .map((finding) => finding.name),
+    ...(report.unchecked ?? [])
+      .map((entry) => entry.specifier)
+      .filter((specifier) => specifier.startsWith(`${FRAMEWORK_SCOPE}/`)),
+  ];
   return {
     missing: false,
     answer: text,
     checked: report.checked,
     invented: invented.length,
     unknown: invented.map((finding) => finding.name),
-    unverified: unverified.map((finding) => finding.name),
+    unverified,
     ...checks,
     ...(evalCase.expect.behaviour && { behaviour: evalCase.expect.behaviour }),
     pass:

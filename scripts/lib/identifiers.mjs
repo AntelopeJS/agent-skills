@@ -4,30 +4,36 @@ const FENCE_RE = /^\s*(`{3,}|~{3,})\s*(\w*)/;
 const DIFF_RE = /^(diff --git |@@ -\d|\+\+\+ |--- a\/)/m;
 const INLINE_CODE_RE = /`([^`\n]+)`/g;
 const INLINE_IDENTIFIER_RE = /^@?[A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*$/;
+const STRING_OR_COMMENT_RE =
+  /(["'`])(?:\\.|(?!\1)[^\\\n])*\1|\/\*[\s\S]*?\*\/|\/\/[^\n]*/g;
+/** A string, or a template that is not part of a run of backticks. */
+const STRING_RE =
+  /(["'])(?:\\.|(?!\1)[^\\\n])*\1|(?<!`)`(?!`)(?:\\.|[^`\\])*`(?!`)/g;
+const INTERPOLATION_RE = /\$\{([^}]*)\}|[^\n]/g;
 const API_NAME_RE = /^[A-Z](?=[\w$]*[a-z])[\w$]{2,}$/;
 const MIN_NAME_LENGTH = 3;
 
 const IMPORT_PATTERNS = [
   {
     kind: "import",
-    re: /\bimport\s+(?:type\s+)?([\w$*{}\s,]+?)\s+from\s*["']([^"']+)["']/g,
+    re: /\bimport\s+(?:type\s+)?([\w$*{}\s,]+?)\s+from\s*["']([^"']+)["']/dg,
   },
   {
     kind: "export",
-    re: /\bexport\s+(?:type\s+)?(\{[\w$\s,]*\})\s*from\s*["']([^"']+)["']/g,
+    re: /\bexport\s+(?:type\s+)?(\{[\w$\s,]*\}|\*(?:\s*as\s+[\w$]+)?)\s*from\s*["']([^"']+)["']/dg,
   },
   {
     kind: "require",
-    re: /\b(?:const|let|var)\s+([\w$]+|\{[\w$\s,:]*\})\s*=\s*(?:await\s+)?require\(\s*["']([^"']+)["']\s*\)/g,
+    re: /\b(?:const|let|var)\s+([\w$]+|\{[\w$\s,:]*\})\s*=\s*(?:await\s+)?(?:require|import)\(\s*["']([^"']+)["']\s*\)/dg,
   },
   {
     kind: "side-effect",
-    re: /\bimport\s*\(?\s*["']([^"']+)["']\s*\)?/g,
+    re: /\bimport\s*\(?\s*["']([^"']+)["']\s*\)?/dg,
     clauseless: true,
   },
   {
     kind: "side-effect",
-    re: /\brequire\(\s*["']([^"']+)["']\s*\)/g,
+    re: /\brequire\(\s*["']([^"']+)["']\s*\)/dg,
     clauseless: true,
   },
 ];
@@ -72,21 +78,74 @@ const TYPE_UTILITIES = [
   "NodeJS",
   "Buffer",
 ];
+/** The globals of a browser that Node lacks and that code in an answer calls, extends or reads. */
+const BROWSER_GLOBALS = [
+  "Audio",
+  "AudioContext",
+  "CSSStyleSheet",
+  "ClipboardEvent",
+  "ClipboardItem",
+  "DOMParser",
+  "DOMRect",
+  "DataTransfer",
+  "Document",
+  "DocumentFragment",
+  "DragEvent",
+  "Element",
+  "EventSource",
+  "FileReader",
+  "FocusEvent",
+  "Image",
+  "ImageData",
+  "InputEvent",
+  "IntersectionObserver",
+  "KeyboardEvent",
+  "MediaRecorder",
+  "MediaStream",
+  "MouseEvent",
+  "MutationObserver",
+  "Node",
+  "Notification",
+  "OffscreenCanvas",
+  "PointerEvent",
+  "PopStateEvent",
+  "Range",
+  "ResizeObserver",
+  "SharedWorker",
+  "SubmitEvent",
+  "TouchEvent",
+  "WheelEvent",
+  "Window",
+  "Worker",
+  "XMLHttpRequest",
+  "XMLSerializer",
+];
+const BROWSER_ELEMENT_RE = /^(?:HTML|SVG)\w*Element$/;
 const GLOBALS = new Set([
   ...Object.getOwnPropertyNames(globalThis),
   ...TYPE_UTILITIES,
+  ...BROWSER_GLOBALS,
 ]);
+
+/**
+ * A line of code. One of a diff is `added` or is there for context only.
+ * @typedef {object} SourceLine
+ * @property {string} text
+ * @property {number} line Its number in the original text.
+ * @property {boolean} added
+ */
 
 /**
  * @typedef {object} Source
  * @property {string} text
- * @property {number[]} lines The original line number of each line of `text`.
+ * @property {SourceLine[]} lines The lines `text` joins.
  */
 
 /**
  * @typedef {object} NamedBinding
  * @property {string} imported
  * @property {string} local
+ * @property {number} index Where the name starts in the list that holds it.
  */
 
 /**
@@ -113,9 +172,33 @@ function blank(text) {
 }
 
 /**
+ * Blanks the comments of `code`, so every other character keeps its place.
+ * @param {string} code
+ * @returns {string}
+ */
+export function blankComments(code) {
+  return code.replace(STRING_OR_COMMENT_RE, (match) =>
+    match.startsWith("/") ? blank(match) : match,
+  );
+}
+
+/**
+ * Blanks the strings of `code`, and of a template all but the code in it.
+ * @param {string} code
+ * @returns {string}
+ */
+function blankStrings(code) {
+  return code.replace(STRING_RE, (match) =>
+    match.replace(INTERPOLATION_RE, (_, inner) =>
+      inner === undefined ? " " : `  ${inner} `,
+    ),
+  );
+}
+
+/**
  * Maps an offset in `source.text` to the line it came from.
  * @param {Source} source
- * @returns {(index: number) => number}
+ * @returns {(index: number) => SourceLine}
  */
 function lineFinder(source) {
   const starts = [0];
@@ -133,26 +216,26 @@ function lineFinder(source) {
 }
 
 /**
- * @param {(string | null)[]} lines
- * @param {(entry: { text: string | null, line: number }, index: number) => boolean} keep
+ * @param {SourceLine[]} lines
  * @returns {Source}
  */
-function collectLines(lines, keep) {
-  const kept = lines
-    .map((text, index) => ({ text, line: index + 1 }))
-    .filter(keep);
-  return {
-    text: kept.map((entry) => entry.text).join("\n"),
-    lines: kept.map((entry) => entry.line),
-  };
+function sourceOf(lines) {
+  return { text: lines.map((entry) => entry.text).join("\n"), lines };
 }
 
 /**
- * @param {string} line A line of a unified diff.
- * @returns {string | null} The text it adds, null when it adds none.
+ * What a line of a unified diff leaves in the new file: nothing for a removed
+ * line, and a `;` for a header, so that no statement spans two hunks.
+ * @param {string} text
+ * @param {number} line
+ * @returns {SourceLine[]}
  */
-function addedText(line) {
-  return /^\+(?!\+\+)/.test(line) ? line.slice(1) : null;
+function newSide(text, line) {
+  if (/^\+(?!\+\+)/.test(text))
+    return [{ text: text.slice(1), line, added: true }];
+  if (/^[-\\]/.test(text)) return [];
+  const header = /^(?:@@|\+\+\+|diff )/.test(text);
+  return [{ text: header ? ";" : text.replace(/^ /, ""), line, added: false }];
 }
 
 /**
@@ -162,26 +245,23 @@ function addedText(line) {
 function splitMarkdown(text) {
   /** @type {{ marker: string, diff: boolean } | null} */
   let open = null;
-  const tagged = text.split("\n").map((line) => {
-    const [, marker, info] = FENCE_RE.exec(line) ?? [];
+  /** @type {SourceLine[]} */
+  const code = [];
+  /** @type {SourceLine[]} */
+  const prose = [];
+  for (const [index, content] of text.split("\n").entries()) {
+    const line = index + 1;
+    const [, marker, info] = FENCE_RE.exec(content) ?? [];
     if (open === null) {
       if (marker) open = { marker, diff: info === "diff" };
-      return { line, code: false };
-    }
-    if (marker?.startsWith(open.marker) && line.trim() === marker) {
+      prose.push({ text: content, line, added: true });
+    } else if (marker?.startsWith(open.marker) && content.trim() === marker) {
       open = null;
-      return { line, code: false };
-    }
-    return { line: open.diff ? addedText(line) : line, code: true };
-  });
-  const lines = tagged.map((entry) => entry.line);
-  return {
-    code: collectLines(
-      lines,
-      ({ text }, index) => tagged[index].code && text !== null,
-    ),
-    prose: collectLines(lines, (_, index) => !tagged[index].code),
-  };
+      prose.push({ text: content, line, added: true });
+    } else if (open.diff) code.push(...newSide(content, line));
+    else code.push({ text: content, line, added: true });
+  }
+  return { code: sourceOf(code), prose: sourceOf(prose) };
 }
 
 /**
@@ -189,11 +269,10 @@ function splitMarkdown(text) {
  * @returns {{ code: Source, prose: Source }}
  */
 function splitDiff(text) {
-  const added = collectLines(
-    text.split("\n").map(addedText),
-    (line) => line.text !== null,
-  );
-  return { code: added, prose: { text: "", lines: [] } };
+  const lines = text
+    .split("\n")
+    .flatMap((line, index) => newSide(line, index + 1));
+  return { code: sourceOf(lines), prose: sourceOf([]) };
 }
 
 /**
@@ -202,59 +281,72 @@ function splitDiff(text) {
  * @returns {NamedBinding[]}
  */
 function parseNamed(list, separator) {
-  return list
-    .split(",")
-    .map((token) => token.trim().replace(/^type\s+/, ""))
-    .filter(Boolean)
-    .map((token) => {
-      const [imported, local] = token
-        .split(separator)
-        .map((part) => part.trim());
-      return { imported, local: local || imported };
-    });
+  return [...list.matchAll(/[^\s,][^,]*/g)].map((match) => {
+    const [imported, local] = match[0]
+      .replace(/^type\s+/, "")
+      .split(separator)
+      .map((part) => part.trim());
+    return { imported, local: local || imported, index: match.index };
+  });
 }
 
 /**
+ * The names a clause imports and those it binds. A `default` is bound only,
+ * like a default import.
  * @param {string} clause
  * @param {string} kind
  * @returns {{ names: NamedBinding[], bound: string[] }}
  */
 function parseClause(clause, kind) {
   const separator = kind === "require" ? ":" : /\s+as\s+/;
-  const braces = clause.match(/\{([^}]*)\}/);
-  const named = braces ? parseNamed(braces[1], separator) : [];
+  const braces = /\{([^}]*)\}/.exec(clause);
+  const named = braces
+    ? parseNamed(braces[1], separator).map((name) => ({
+        ...name,
+        index: braces.index + 1 + name.index,
+      }))
+    : [];
   const rest = clause.replace(/\{[^}]*\}/, "");
   const namespace = rest.match(/\*\s*as\s+([\w$]+)/)?.[1];
   const plain = rest.replace(/\*\s*as\s+[\w$]+/, "").match(/[\w$]+/)?.[0];
   const unchecked = [plain, namespace].filter(isText);
   return {
-    names: named,
+    names: named.filter((name) => name.imported !== "default"),
     bound: [...named.map((name) => name.local), ...unchecked],
   };
 }
 
 /**
+ * The imports of the added lines: a whole import when the line that names its
+ * module is added, else the names added to it.
  * @param {Source} source
  * @returns {{ imports: ImportStatement[], remaining: string }}
  */
 function extractImports(source) {
   const lineAt = lineFinder(source);
-  let text = source.text;
+  let text = blankComments(source.text);
   /** @type {(ImportStatement & { index: number })[]} */
   const found = [];
   for (const { kind, re, clauseless } of IMPORT_PATTERNS) {
     for (const match of text.matchAll(re)) {
-      const [, first, second] = match;
-      const specifier = clauseless ? first : second;
-      const parsed = clauseless
+      const [clauseAt, specifierAt] = clauseless
+        ? [0, match.indices[1][0]]
+        : [match.indices[1][0], match.indices[2][0]];
+      const { names, bound } = clauseless
         ? { names: [], bound: [] }
-        : parseClause(first, kind);
+        : parseClause(match[1], kind);
+      const whole = lineAt(specifierAt).added;
+      const added = names.filter(
+        (name) => whole || lineAt(clauseAt + name.index).added,
+      );
+      if (!whole && !added.length) continue;
       found.push({
         index: match.index,
-        specifier,
+        specifier: clauseless ? match[1] : match[2],
         kind,
-        line: lineAt(match.index),
-        ...parsed,
+        line: lineAt(match.index).line,
+        names: added,
+        bound,
       });
     }
     text = text.replace(re, blank);
@@ -291,7 +383,7 @@ function inlineReferences(prose) {
     .filter(({ term }) => INLINE_IDENTIFIER_RE.test(term))
     .map(({ term, index }) => ({
       name: term.replace(/^@/, "").split(".")[0],
-      line: lineAt(index),
+      line: lineAt(index).line,
     }));
 }
 
@@ -302,11 +394,12 @@ function inlineReferences(prose) {
  */
 function codeReferences(code, remaining) {
   const lineAt = lineFinder(code);
+  const text = blankStrings(remaining);
   return REFERENCE_PATTERNS.flatMap((re) =>
-    [...remaining.matchAll(re)].map((match) => ({
-      name: match[1],
-      line: lineAt(match.index),
-    })),
+    [...text.matchAll(re)]
+      .map((match) => ({ name: match[1], ...lineAt(match.index) }))
+      .filter(({ added }) => added)
+      .map(({ name, line }) => ({ name, line })),
   );
 }
 
@@ -321,6 +414,7 @@ function uniqueReferences(candidates, excluded) {
   for (const candidate of candidates) {
     const keep =
       API_NAME_RE.test(candidate.name) &&
+      !BROWSER_ELEMENT_RE.test(candidate.name) &&
       candidate.name.length >= MIN_NAME_LENGTH;
     if (keep && !excluded.has(candidate.name) && !seen.has(candidate.name))
       seen.set(candidate.name, candidate);
@@ -334,12 +428,14 @@ function uniqueReferences(candidates, excluded) {
 /**
  * Extracts the API surface an answer or a diff relies on: the names it imports
  * from each module specifier, and (for answers) the API-shaped names it uses
- * without importing them. Names declared in the text itself, JavaScript
- * globals and TypeScript utility types are left out.
+ * without importing them. Names declared in the text itself, the globals of
+ * Node and of browsers and TypeScript utility types are left out, and so is what
+ * comments and strings hold.
  *
  * `mode` is `diff` when the text is a unified diff (added lines only, imports
- * only) and `markdown` otherwise (code fences, inline code and imports; a
- * `diff` fence counts for the lines it adds).
+ * only; an unchanged line serves to read an import that a line adds to) and
+ * `markdown` otherwise (code fences, inline code and imports; a `diff` fence
+ * counts for the lines it adds).
  * @param {string} text
  * @returns {{ mode: string, imports: ImportStatement[], references: ApiReference[] }}
  */
