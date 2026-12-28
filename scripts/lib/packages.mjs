@@ -10,6 +10,7 @@ import { homedir } from "node:os";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 
+import { insidePackage } from "../../plugin/scripts/lib/safe-read.mjs";
 import { isRecord, isText } from "../../plugin/scripts/lib/values.mjs";
 
 const FETCH_TIMEOUT_MS = 90_000;
@@ -78,15 +79,17 @@ export async function fetchPackage(spec, cacheRoot = packageCacheRoot()) {
       version,
     );
     const dir = join(dest, "package");
-    if (existsSync(join(dir, "package.json"))) return dir;
+    if (insidePackage(dest, join(dir, "package.json"))) return dir;
     await execFileAsync("tar", ["-xzf", join(work, filename), "-C", work]);
+    if (!insidePackage(work, join(work, "package", "package.json")))
+      throw new Error(`${name}@${version} has no package/package.json`);
     mkdirSync(dest, { recursive: true });
-    if (!existsSync(join(dir, "package.json")))
+    if (!insidePackage(dest, join(dir, "package.json")))
       rmSync(dir, { recursive: true, force: true });
     try {
       renameSync(join(work, "package"), dir);
     } catch (error) {
-      if (!existsSync(join(dir, "package.json"))) throw error;
+      if (!insidePackage(dest, join(dir, "package.json"))) throw error;
     }
     return dir;
   } finally {

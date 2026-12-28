@@ -280,3 +280,35 @@ void test("a sync whose link another one makes first succeeds and manages it (a 
     { entries: ["mod-a-alpha"] },
   );
 });
+
+void test("links no skill that leads out of its package, and prunes one linked before (a check of the skills folder, or of one of the folder and the SKILL.md, fails)", () => {
+  const pkg = join(project, "node_modules", "kit");
+  const names = ["kit-back", "kit-dir", "kit-file", "kit-near"];
+  writeSkillPackage(pkg, "kit", names);
+  const entries = join(project, ".claude", "skills");
+  quietSync("claude");
+  for (const name of names) assert.ok(existsSync(join(entries, name)), name);
+  const skills = join(pkg, "skills");
+  const far = join(outside, "far");
+  writeFile(join(far, "SKILL.md"), "---\nname: far\n---\n");
+  link(join(skills, "kit-near", "SKILL.md"), join(outside, "SKILL.md"));
+  for (const path of ["kit-back", "kit-dir", join("kit-file", "SKILL.md")])
+    removeDir(join(skills, path));
+  link(outside, join(skills, "kit-back"));
+  link(far, join(skills, "kit-dir"));
+  link(join(far, "SKILL.md"), join(skills, "kit-file", "SKILL.md"));
+
+  const printed = quietSync("claude");
+
+  assert.deepEqual(
+    names.filter((name) => existsSync(join(entries, name))),
+    ["kit-near"],
+  );
+  assert.deepEqual(
+    printed,
+    ["kit-back", "kit-dir", "kit-file"].map(
+      (name) =>
+        `warning: kit: skill '${name}' leads outside the package — skipped.`,
+    ),
+  );
+});

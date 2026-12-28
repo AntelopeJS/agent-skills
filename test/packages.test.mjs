@@ -1,12 +1,18 @@
 import { test, beforeEach, afterEach } from "node:test";
 import assert from "node:assert/strict";
-import { chmodSync, existsSync } from "node:fs";
+import {
+  chmodSync,
+  existsSync,
+  lstatSync,
+  mkdirSync,
+  symlinkSync,
+} from "node:fs";
 import { delimiter, join } from "node:path";
 import { execFileSync } from "node:child_process";
 import { pathToFileURL } from "node:url";
 
 import { fetchPackage, fetchRepoSkills } from "../scripts/lib/packages.mjs";
-import { makeTempDir, removeDir, writeFile } from "./helpers.mjs";
+import { link, makeTempDir, removeDir, writeFile } from "./helpers.mjs";
 
 /** @type {string} */
 let root;
@@ -64,6 +70,56 @@ void test("replaces a partial copy left by an interrupted extraction", async () 
   assert.equal(fetched, dir);
   assert.ok(existsSync(join(dir, "package.json")));
   assert.ok(!existsSync(join(dir, "README.md")));
+});
+
+/**
+ * Makes the fake npm serve an archive whose `package` folder is a link.
+ * @param {string} target
+ */
+function serveLinkedPackage(target) {
+  const archive = join(root, "linked");
+  mkdirSync(archive);
+  symlinkSync(target, join(archive, "package"));
+  execFileSync("tar", [
+    "-czf",
+    join(root, "linked.tgz"),
+    "-C",
+    archive,
+    "package",
+  ]);
+  writeFile(
+    join(root, "bin", "npm"),
+    [
+      "#!/bin/sh",
+      `cp "${join(root, "linked.tgz")}" "$4/acme-kit-1.0.0.tgz"`,
+      'echo \'[{"name":"@acme/kit","version":"1.0.0","filename":"acme-kit-1.0.0.tgz"}]\'',
+    ].join("\n"),
+  );
+}
+
+void test("refuses an archive whose package folder is a link (a check that follows the link fails)", async () => {
+  const cache = join(root, "cache");
+  writeFile(join(root, "outside", "package.json"), "{}");
+  serveLinkedPackage(join(root, "outside"));
+
+  await assert.rejects(
+    fetchPackage("@acme/kit@latest", cache),
+    /@acme\/kit@1\.0\.0 has no package\/package\.json/,
+  );
+});
+
+void test("replaces a cached package folder that is a link out of the cache (a check that follows the link fails)", async () => {
+  const cache = join(root, "cache");
+  const dir = join(cache, "acme__kit", "1.0.0", "package");
+  const outside = join(root, "outside");
+  writeFile(join(outside, "package.json"), "{}");
+  link(outside, dir);
+
+  const fetched = await fetchPackage("@acme/kit@latest", cache);
+
+  assert.equal(fetched, dir);
+  assert.ok(lstatSync(dir).isDirectory());
+  assert.ok(existsSync(join(outside, "package.json")));
 });
 
 /**

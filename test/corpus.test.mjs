@@ -9,6 +9,7 @@ import {
   makeTempDir,
   removeDir,
   writeFile,
+  writeJson,
   writeSkillPackage,
   writeAntelopeConfig,
   link,
@@ -162,6 +163,40 @@ void test("reads the skills a fetched package declares", async () => {
     [["dms-media", "@antelopejs/dms-media"]],
   );
 });
+
+/** @type {Record<string, (dir: string) => void>} */
+const WAYS_OUT = {
+  "a declared path": (dir) =>
+    writeJson(join(dir, "package.json"), {
+      name: "@acme/kit",
+      antelopeJs: { skills: ["../outside"] },
+    }),
+  "a link as its skills folder": (dir) =>
+    link(join(root, "outside"), join(dir, "skills")),
+  "a link as a skill folder": (dir) =>
+    link(join(root, "outside", "far"), join(dir, "skills", "far")),
+  "a link as a SKILL.md": (dir) =>
+    link(
+      join(root, "outside", "far", "SKILL.md"),
+      join(dir, "skills", "far", "SKILL.md"),
+    ),
+};
+
+for (const [route, prepare] of Object.entries(WAYS_OUT))
+  void test(`refuses a fetched package that leads outside its folder by ${route}`, async () => {
+    const dir = join(root, "package");
+    writeSkill(join(root, "outside", "far"), "name: far");
+    writeSkillPackage(dir, "@acme/kit", []);
+    prepare(dir);
+
+    await assert.rejects(
+      loadCorpus({
+        packages: ["@acme/kit"],
+        fetch: () => Promise.resolve(dir),
+      }),
+      /^Error: @acme\/kit: .*far leads outside the package\.$/,
+    );
+  });
 
 void test(
   "fetches every package before waiting on any of them",

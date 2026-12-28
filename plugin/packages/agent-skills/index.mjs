@@ -150,6 +150,22 @@ function escapesPackage(packageDir, dir) {
 }
 
 /**
+ * Whether the skill directory `declared` is outside the package at `dir`, by
+ * its path or once every link is followed. One that does not exist is judged by
+ * its path.
+ * @param {string} dir
+ * @param {string} declared
+ * @returns {boolean}
+ */
+function leadsOutside(dir, declared) {
+  const realDir = realpathOrSelf(dir);
+  return (
+    escapesPackage(dir, resolve(dir, declared)) ||
+    escapesPackage(realDir, realpathOrSelf(resolve(realDir, declared)))
+  );
+}
+
+/**
  * @param {{ name: string, dir: string, manifest: Manifest }} source
  * @param {(message: string) => void} onWarning
  * @returns {string[]}
@@ -158,13 +174,12 @@ function skillDirsOf({ name, dir, manifest }, onWarning) {
   /** @type {Set<string>} */
   const dirs = new Set();
   for (const declared of manifest.skills) {
-    const skillDir = resolve(dir, declared);
-    if (escapesPackage(dir, skillDir)) {
+    if (leadsOutside(dir, declared)) {
       onWarning(
         `${name}: skills dir '${declared}' escapes the package — skipped.`,
       );
     } else {
-      dirs.add(skillDir);
+      dirs.add(resolve(dir, declared));
     }
   }
   return [...dirs];
@@ -248,7 +263,8 @@ function candidatesOf({ modules, project, installed = [] }, manifestOf) {
  * skipped when it has neither.
  *
  * Only packages with at least one skill directory are returned. A skill
- * directory outside its package is dropped and reported through `onWarning`.
+ * directory outside its package, links followed, is dropped and reported
+ * through `onWarning`.
  * Nothing here throws on a missing or malformed manifest.
  * @param {import("./index.js").CollectSkillPackagesInput} input
  * @returns {import("./index.js").SkillPackage[]}

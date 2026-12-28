@@ -180,6 +180,34 @@ void test("drops a skills dir outside its package, warns, and keeps the others",
   ]);
 });
 
+void test("drops a skills dir that is a link out of its package, warns, and keeps links inside it (a check of the path text only fails)", () => {
+  const dir = at("cache", "mod");
+  writeJson(join(dir, "package.json"), {
+    name: "mod",
+    antelopeJs: { skills: ["./skills", "./inner", "./later"] },
+  });
+  writeFile(at("elsewhere", "far", "SKILL.md"), "");
+  writeFile(join(dir, "docs", "near", "SKILL.md"), "");
+  link(at("elsewhere"), join(dir, "skills"));
+  link(join(dir, "docs"), join(dir, "inner"));
+  link(dir, at("linked"));
+  /** @type {string[]} */
+  const warnings = [];
+
+  const [pkg] = collectSkillPackages({
+    modules: [{ dir: at("linked") }],
+    onWarning: (message) => warnings.push(message),
+  });
+
+  assert.deepEqual(pkg.skillDirs, [
+    at("linked", "inner"),
+    at("linked", "later"),
+  ]);
+  assert.deepEqual(warnings, [
+    "mod: skills dir './skills' escapes the package — skipped.",
+  ]);
+});
+
 void test("returns nothing for a package whose only skills dir escapes or whose skills array is empty", () => {
   writeJson(at("cache", "escaping", "package.json"), {
     name: "escaping",
