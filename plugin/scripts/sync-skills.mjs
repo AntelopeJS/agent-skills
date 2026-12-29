@@ -17,7 +17,6 @@ import {
   readdirSafe,
 } from "./lib/safe-read.mjs";
 import { compareText, isText, textIfTruthy } from "./lib/values.mjs";
-import { moduleCacheDir } from "./lib/module-cache.mjs";
 import {
   ensureLink,
   removeLinkIfPresent,
@@ -25,6 +24,7 @@ import {
 } from "./lib/entry-links.mjs";
 import {
   COPIES_DIR,
+  needsCopy,
   pruneSkillCopies,
   readSkillCopy,
   writeSkillCopy,
@@ -42,6 +42,7 @@ import { USAGE_EXIT_CODE, readOptions } from "./lib/sync-options.mjs";
 /**
  * @typedef {object} SkillInfo
  * @property {string} target
+ * @property {string} packageDir
  * @property {string} package
  * @property {string | null} version
  * @property {string} origin
@@ -147,8 +148,9 @@ const STATUS = { linked: "linked", added: "added", skipped: "skipped" };
  * symlink named after its skill directory, into each target:
  *   claude — `.claude/skills/` (Claude Code)
  *   codex  — `.agents/skills/` (OpenAI Codex)
- * The link of a skill in `.antelope/cache` leads to a copy in the target's
- * `.ajs-copies`: the cache can be a Docker volume, which the host cannot read.
+ * The link of a skill in `.antelope/cache`, or in a `node_modules` mounted on its
+ * own, leads to a copy in the target's `.ajs-copies`: the host cannot read a
+ * Docker volume.
  *
  * The entry is named `<skill-dir-name>` when that is the package's short name
  * (its name after the last `/`) or starts with `<module-short-name>-`, else
@@ -317,6 +319,7 @@ function collectPackageSkills(source, { skills, clashes }, warnings) {
       const skill = skillName(skillDir, sub);
       skills.set(entryName, {
         target: skillDir,
+        packageDir: pkgDir,
         package: pkgName,
         version,
         origin,
@@ -399,19 +402,18 @@ function pruneManaged(state) {
 }
 
 /**
- * Links a skill, or its copy when it is in the module cache. A link that
+ * Links a skill, or its copy when the host may not read it. A link that
  * already leads there is taken as managed, whoever made it: a sync stopped
  * before it wrote its manifest leaves such links.
  * @param {string} name
- * @param {string} skillDir
+ * @param {SkillInfo} info
  * @param {SyncState} state
  * @returns {string}
  */
-function linkSkill(name, skillDir, state) {
+function linkSkill(name, { target: skillDir, packageDir }, state) {
   const { target, dir } = state;
-  const cache = moduleCacheDir(cwd);
-  const copy = insidePackage(cache, skillDir)
-    ? readSkillCopy(cache, skillDir)
+  const copy = needsCopy(cwd, dir, skillDir)
+    ? readSkillCopy(packageDir, skillDir)
     : null;
   const source = copy ? join(dir, COPIES_DIR, copy.name) : skillDir;
   const st = lstatSafe(name);
@@ -522,10 +524,7 @@ function syncTarget(target, desired, warnings) {
   };
   pruneManaged(state);
   const statuses = new Map(
-    [...desired].map(([name, info]) => [
-      name,
-      linkSkill(name, info.target, state),
-    ]),
+    [...desired].map(([name, info]) => [name, linkSkill(name, info, state)]),
   );
   if (!DRY_RUN) pruneSkillCopies(state.copies);
   persist(state.managed);
@@ -670,7 +669,7 @@ function printChanges(result) {
  * @param {SyncResult} result
  */
 function printJson(result) {
-  const skills = result.skills.map(({ target, ...rest }) => ({
+  const skills = result.skills.map(({ target, packageDir, ...rest }) => ({
     ...rest,
     target: relative(cwd, target),
   }));
