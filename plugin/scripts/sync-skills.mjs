@@ -1,12 +1,6 @@
 #!/usr/bin/env node
-import {
-  existsSync,
-  symlinkSync,
-  unlinkSync,
-  readlinkSync,
-  realpathSync,
-} from "node:fs";
-import { join, relative, resolve } from "node:path";
+import { existsSync, realpathSync } from "node:fs";
+import { join, relative } from "node:path";
 
 import {
   enterProjectDirectory,
@@ -23,6 +17,18 @@ import {
   readdirSafe,
 } from "./lib/safe-read.mjs";
 import { compareText, isText, textIfTruthy } from "./lib/values.mjs";
+import { moduleCacheDir } from "./lib/module-cache.mjs";
+import {
+  ensureLink,
+  removeLinkIfPresent,
+  symlinkPointsTo,
+} from "./lib/entry-links.mjs";
+import {
+  COPIES_DIR,
+  pruneSkillCopies,
+  readSkillCopy,
+  writeSkillCopy,
+} from "./lib/skill-copies.mjs";
 import { candidatePackages } from "./lib/skill-packages.mjs";
 import { USAGE_EXIT_CODE, readOptions } from "./lib/sync-options.mjs";
 
@@ -48,6 +54,7 @@ import { USAGE_EXIT_CODE, readOptions } from "./lib/sync-options.mjs";
  * @property {string} dir The real path of the target directory, which is the working directory.
  * @property {Map<string, SkillInfo>} desired
  * @property {Set<string>} managed
+ * @property {Set<string>} copies The names of the copies the entries lead to.
  * @property {string[]} removed
  * @property {string[]} warnings
  */
@@ -140,6 +147,8 @@ const STATUS = { linked: "linked", added: "added", skipped: "skipped" };
  * symlink named after its skill directory, into each target:
  *   claude — `.claude/skills/` (Claude Code)
  *   codex  — `.agents/skills/` (OpenAI Codex)
+ * The link of a skill in `.antelope/cache` leads to a copy in the target's
+ * `.ajs-copies`: the cache can be a Docker volume, which the host cannot read.
  *
  * The entry is named `<skill-dir-name>` when that is the package's short name
  * (its name after the last `/`) or starts with `<module-short-name>-`, else
@@ -356,49 +365,11 @@ function writeGitignore(entries) {
     GITIGNORE_HEADER,
     ...(own ? [] : [GITIGNORE_FILE]),
     MANIFEST_FILE,
+    ...(existsSync(COPIES_DIR) ? [COPIES_DIR] : []),
     ...[...entries].sort(compareText),
   ];
   const gap = own && !own.endsWith("\n") ? "\n" : "";
   replaceFile(GITIGNORE_FILE, `${own}${gap}${lines.join("\n")}\n`);
-}
-
-/**
- * @param {string} name
- * @param {string} dir The real path of the directory holding `name`.
- * @param {string} target
- * @returns {boolean}
- */
-function symlinkPointsTo(name, dir, target) {
-  if (!lstatSafe(name)?.isSymbolicLink()) return false;
-  try {
-    return resolve(dir, readlinkSync(name)) === resolve(target);
-  } catch {
-    return false;
-  }
-}
-
-/**
- * @param {string} name
- */
-function removeLinkIfPresent(name) {
-  try {
-    unlinkSync(name);
-  } catch (error) {
-    if (fieldOf(error, "code") !== "ENOENT") throw error;
-  }
-}
-
-/**
- * @param {string} name
- * @param {string} dir The real path of the directory holding `name`.
- * @param {string} target
- */
-function ensureLink(name, dir, target) {
-  try {
-    symlinkSync(relative(dir, target), name);
-  } catch (error) {
-    if (!symlinkPointsTo(name, dir, target)) throw error;
-  }
 }
 
 /**
@@ -428,8 +399,9 @@ function pruneManaged(state) {
 }
 
 /**
- * Links a skill. A link that already leads to it is taken as managed, whoever
- * made it: a sync stopped before it wrote its manifest leaves such links.
+ * Links a skill, or its copy when it is in the module cache. A link that
+ * already leads there is taken as managed, whoever made it: a sync stopped
+ * before it wrote its manifest leaves such links.
  * @param {string} name
  * @param {string} skillDir
  * @param {SyncState} state
@@ -437,21 +409,26 @@ function pruneManaged(state) {
  */
 function linkSkill(name, skillDir, state) {
   const { target, dir } = state;
+  const cache = moduleCacheDir(cwd);
+  const copy = insidePackage(cache, skillDir)
+    ? readSkillCopy(cache, skillDir)
+    : null;
+  const source = copy ? join(dir, COPIES_DIR, copy.name) : skillDir;
   const st = lstatSafe(name);
-  if (symlinkPointsTo(name, dir, skillDir)) {
-    state.managed.add(name);
-    return STATUS.linked;
-  }
-  if (st && !state.managed.has(name)) {
+  const linked = symlinkPointsTo(name, dir, source);
+  if (st && !linked && !state.managed.has(name)) {
     state.warnings.push(
       `${name}: already exists in ${target.label} and is not managed — skipped.`,
     );
     return STATUS.skipped;
   }
   state.managed.add(name);
+  if (copy) state.copies.add(copy.name);
+  if (copy && !DRY_RUN) writeSkillCopy(copy);
+  if (linked) return STATUS.linked;
   if (!DRY_RUN) {
     if (st) removeLinkIfPresent(name);
-    ensureLink(name, dir, skillDir);
+    ensureLink(name, dir, source);
   }
   return STATUS.added;
 }
@@ -486,7 +463,7 @@ function targetResult(target, statuses, removed) {
 }
 
 /**
- * Enters the target directory. Its own files must be regular ones.
+ * Enters the target directory. Its own files and its copies folder must not be links.
  * @param {Target} target
  * @param {boolean} create
  * @returns {{ dir: string | null, refusal: string | null }}
@@ -502,12 +479,17 @@ function enterTarget(target, create) {
   const irregular = [MANIFEST_FILE, GITIGNORE_FILE].find(
     (name) => lstatSafe(name)?.isFile() === false,
   );
-  return irregular === undefined
-    ? { dir, refusal: null }
-    : {
+  if (irregular !== undefined)
+    return {
+      dir: null,
+      refusal: `${target.label}/${irregular} is not a regular file`,
+    };
+  return lstatSafe(COPIES_DIR)?.isDirectory() === false
+    ? {
         dir: null,
-        refusal: `${target.label}/${irregular} is not a regular file`,
-      };
+        refusal: `${target.label}/${COPIES_DIR} is not a regular folder`,
+      }
+    : { dir, refusal: null };
 }
 
 /**
@@ -534,6 +516,7 @@ function syncTarget(target, desired, warnings) {
     dir,
     desired,
     managed: new Set(loadManifest(target, warnings)),
+    copies: new Set(),
     removed: [],
     warnings,
   };
@@ -544,6 +527,7 @@ function syncTarget(target, desired, warnings) {
       linkSkill(name, info.target, state),
     ]),
   );
+  if (!DRY_RUN) pruneSkillCopies(state.copies);
   persist(state.managed);
   return targetResult(target, statuses, state.removed);
 }

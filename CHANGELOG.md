@@ -2,6 +2,10 @@
 
 Releases of the `antelopejs` plugin for Claude Code and OpenAI Codex. The `@antelopejs/agent-skills` npm package has its own releases, tagged `agent-skills-v<version>`.
 
+## 0.20.6
+
+- The skills of modules in `.antelope/cache` read on the host when the project runs in Docker. The sync linked them into the cache, which is a volume of the container, so the links were broken on the host. It now copies these skills into `.ajs-copies` in each skills directory and links to the copy.
+
 ## 0.20.5
 
 - The sync links a skill only when it is inside the package that ships it, links followed. A `skills` folder, a skill folder or a `SKILL.md` that is a link out of its package is skipped with a warning, and an entry linked before is removed. A workspace package that shares its skills through such a link must hold the files itself.
