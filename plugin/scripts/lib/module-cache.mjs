@@ -47,6 +47,15 @@ function byVersionDescending(a, b) {
 }
 
 /**
+ * The folder where `ajs` installs the modules of the project at `root`.
+ * @param {string} root
+ * @returns {string}
+ */
+export function moduleCacheDir(root) {
+  return join(root, ".antelope", "cache");
+}
+
+/**
  * Every module in `<root>/.antelope/cache`, the only place that knows the
  * layout: `<pkg>` or `<pkg>@<version>` (written by ajs since core 1.23.1),
  * under `@scope/` for a scoped package. The versions of a module are listed
@@ -55,7 +64,7 @@ function byVersionDescending(a, b) {
  * @returns {CachedModule[]}
  */
 export function cachedModules(root) {
-  const cache = join(root, ".antelope", "cache");
+  const cache = moduleCacheDir(root);
   /** @type {CachedModule[]} */
   const modules = [];
   for (const entry of readdirSafe(cache)) {
