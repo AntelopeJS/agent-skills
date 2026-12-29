@@ -11,28 +11,23 @@ const STRING_RE =
   /(["'])(?:\\.|(?!\1)[^\\\n])*\1|(?<!`)`(?!`)(?:\\.|[^`\\])*`(?!`)/g;
 const INTERPOLATION_RE = /\$\{([^}]*)\}|[^\n]/g;
 const API_NAME_RE = /^[A-Z](?=[\w$]*[a-z])[\w$]{2,}$/;
-const MIN_NAME_LENGTH = 3;
 
 const IMPORT_PATTERNS = [
   {
-    kind: "import",
     re: /\bimport\s+(?:type\s+)?([\w$*{}\s,]+?)\s+from\s*["']([^"']+)["']/dg,
   },
   {
-    kind: "export",
     re: /\bexport\s+(?:type\s+)?(\{[\w$\s,]*\}|\*(?:\s*as\s+[\w$]+)?)\s*from\s*["']([^"']+)["']/dg,
   },
   {
-    kind: "require",
     re: /\b(?:const|let|var)\s+([\w$]+|\{[\w$\s,:]*\})\s*=\s*(?:await\s+)?(?:require|import)\(\s*["']([^"']+)["']\s*\)/dg,
+    separator: ":",
   },
   {
-    kind: "side-effect",
     re: /\bimport\s*\(?\s*["']([^"']+)["']\s*\)?/dg,
     clauseless: true,
   },
   {
-    kind: "side-effect",
     re: /\brequire\(\s*["']([^"']+)["']\s*\)/dg,
     clauseless: true,
   },
@@ -76,7 +71,6 @@ const TYPE_UTILITIES = [
   "AsyncGenerator",
   "PropertyKey",
   "NodeJS",
-  "Buffer",
 ];
 /** The globals of a browser that Node lacks and that code in an answer calls, extends or reads. */
 const BROWSER_GLOBALS = [
@@ -151,7 +145,6 @@ const GLOBALS = new Set([
 /**
  * @typedef {object} ImportStatement
  * @property {string} specifier
- * @property {string} kind
  * @property {number} line
  * @property {NamedBinding[]} names
  * @property {string[]} bound
@@ -280,7 +273,7 @@ function splitDiff(text) {
  * @param {string | RegExp} separator
  * @returns {NamedBinding[]}
  */
-function parseNamed(list, separator) {
+export function parseNamed(list, separator) {
   return [...list.matchAll(/[^\s,][^,]*/g)].map((match) => {
     const [imported, local] = match[0]
       .replace(/^type\s+/, "")
@@ -294,11 +287,10 @@ function parseNamed(list, separator) {
  * The names a clause imports and those it binds. A `default` is bound only,
  * like a default import.
  * @param {string} clause
- * @param {string} kind
+ * @param {string | RegExp} [separator]
  * @returns {{ names: NamedBinding[], bound: string[] }}
  */
-function parseClause(clause, kind) {
-  const separator = kind === "require" ? ":" : /\s+as\s+/;
+function parseClause(clause, separator = /\s+as\s+/) {
   const braces = /\{([^}]*)\}/.exec(clause);
   const named = braces
     ? parseNamed(braces[1], separator).map((name) => ({
@@ -327,14 +319,14 @@ function extractImports(source) {
   let text = blankComments(source.text);
   /** @type {(ImportStatement & { index: number })[]} */
   const found = [];
-  for (const { kind, re, clauseless } of IMPORT_PATTERNS) {
+  for (const { re, separator, clauseless } of IMPORT_PATTERNS) {
     for (const match of text.matchAll(re)) {
       const [clauseAt, specifierAt] = clauseless
         ? [0, match.indices[1][0]]
         : [match.indices[1][0], match.indices[2][0]];
       const { names, bound } = clauseless
         ? { names: [], bound: [] }
-        : parseClause(match[1], kind);
+        : parseClause(match[1], separator);
       const whole = lineAt(specifierAt).added;
       const added = names.filter(
         (name) => whole || lineAt(clauseAt + name.index).added,
@@ -343,7 +335,6 @@ function extractImports(source) {
       found.push({
         index: match.index,
         specifier: clauseless ? match[1] : match[2],
-        kind,
         line: lineAt(match.index).line,
         names: added,
         bound,
@@ -414,8 +405,7 @@ function uniqueReferences(candidates, excluded) {
   for (const candidate of candidates) {
     const keep =
       API_NAME_RE.test(candidate.name) &&
-      !BROWSER_ELEMENT_RE.test(candidate.name) &&
-      candidate.name.length >= MIN_NAME_LENGTH;
+      !BROWSER_ELEMENT_RE.test(candidate.name);
     if (keep && !excluded.has(candidate.name) && !seen.has(candidate.name))
       seen.set(candidate.name, candidate);
   }

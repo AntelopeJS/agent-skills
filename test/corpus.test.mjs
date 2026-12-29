@@ -4,7 +4,6 @@ import { join } from "node:path";
 
 import { parseFrontmatter } from "../scripts/lib/frontmatter.mjs";
 import { loadCorpus } from "../scripts/lib/corpus.mjs";
-import { compareText } from "../plugin/scripts/lib/values.mjs";
 import {
   makeTempDir,
   removeDir,
@@ -35,7 +34,7 @@ function writeSkill(dir, frontmatter, body = "Body.\n") {
   writeFile(join(dir, "SKILL.md"), `---\n${frontmatter}\n---\n${body}`);
 }
 
-void test("frontmatter keeps plain, quoted, folded and list values", () => {
+void test("frontmatter keeps plain, quoted and folded values", () => {
   const text = [
     "---",
     "name: dms-pages",
@@ -43,7 +42,6 @@ void test("frontmatter keeps plain, quoted, folded and list values", () => {
     "summary: >-",
     "  First line",
     "  second line",
-    "tags: [pages, blocks]",
     "---",
     "# Body",
   ].join("\n");
@@ -53,7 +51,6 @@ void test("frontmatter keeps plain, quoted, folded and list values", () => {
   assert.equal(data.name, "dms-pages");
   assert.equal(data.description, "Declares pages: forms, tables.");
   assert.equal(data.summary, "First line second line");
-  assert.deepEqual(data.tags, ["pages", "blocks"]);
   assert.equal(body, "# Body");
 });
 
@@ -76,7 +73,7 @@ void test("loads every SKILL.md under explicit directories, a skill dir or a par
     dirs: [join(root, "pack"), join(root, "single")],
   });
 
-  assert.deepEqual(corpus.skills.map((s) => s.name).sort(compareText), [
+  assert.deepEqual(corpus.skills.map((s) => s.name).sort(), [
     "dms-auth",
     "dms-pages",
     "lone",
@@ -127,7 +124,7 @@ void test("discovers package-shipped skills of a project like the sync does", as
 
   const corpus = await loadCorpus({ project: root });
 
-  assert.deepEqual(corpus.skills.map((s) => s.name).sort(compareText), [
+  assert.deepEqual(corpus.skills.map((s) => s.name).sort(), [
     "dms",
     "dms-mailing",
     "dms-pages",

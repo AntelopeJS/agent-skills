@@ -1,8 +1,13 @@
 import { existsSync, readdirSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { join } from "node:path";
 
 import { extractApiReferences } from "./identifiers.mjs";
-import { ModuleResolver, splitSpecifier, STATUS } from "./exports.mjs";
+import {
+  ancestors,
+  ModuleResolver,
+  splitSpecifier,
+  STATUS,
+} from "./exports.mjs";
 import { cachedModules } from "../../plugin/scripts/lib/module-cache.mjs";
 import { isText } from "../../plugin/scripts/lib/values.mjs";
 
@@ -55,18 +60,6 @@ const PERCENT = 100;
 const TYPE_NAME_RE = /^[A-Z]/;
 
 /**
- * Checks the API names an answer or a diff relies on against what the
- * installed packages really export, and reports the unknown ones.
- *
- * @param {string} dir
- * @returns {string[]}
- */
-function ancestors(dir) {
-  const parent = dirname(dir);
-  return parent === dir ? [dir] : [dir, ...ancestors(parent)];
-}
-
-/**
  * @param {string} specifier
  * @returns {string | null}
  */
@@ -107,24 +100,23 @@ function installedInScope(project, scope) {
  */
 function importFindings(entry, resolved) {
   const base = { specifier: entry.specifier, line: entry.line };
-  /** @type {Record<string, () => Verdict>} */
-  const verdicts = {
-    __proto__: null,
-    [STATUS.missingPackage]: () =>
-      scopeOf(entry.specifier) === FRAMEWORK_SCOPE
-        ? {
-            checked: 1,
-            findings: [
-              {
-                ...base,
-                kind: "package",
-                name: splitSpecifier(entry.specifier).name,
-                reason: "package not found",
-              },
-            ],
-          }
-        : { unchecked: "not installed" },
-    [STATUS.missingSubpath]: () => ({
+  if (resolved.status === STATUS.missingPackage) {
+    return scopeOf(entry.specifier) === FRAMEWORK_SCOPE
+      ? {
+          checked: 1,
+          findings: [
+            {
+              ...base,
+              kind: "package",
+              name: splitSpecifier(entry.specifier).name,
+              reason: "package not found",
+            },
+          ],
+        }
+      : { unchecked: "not installed" };
+  }
+  if (resolved.status === STATUS.missingSubpath)
+    return {
       checked: 1,
       findings: [
         {
@@ -134,15 +126,13 @@ function importFindings(entry, resolved) {
           reason: "subpath not exported",
         },
       ],
-    }),
-    [STATUS.untyped]: () => ({ unchecked: "no type declarations" }),
-    [STATUS.unreachable]: () => ({
-      unchecked: "not installed, and npm could not be asked",
-    }),
-    [STATUS.relative]: () => ({ unchecked: "a file, not a package" }),
-  };
-  const verdict = verdicts[resolved.status];
-  if (verdict) return verdict();
+    };
+  if (resolved.status === STATUS.untyped)
+    return { unchecked: "no type declarations" };
+  if (resolved.status === STATUS.unreachable)
+    return { unchecked: "not installed, and npm could not be asked" };
+  if (resolved.status === STATUS.relative)
+    return { unchecked: "a file, not a package" };
   const { names, permissive } = resolved.names;
   const missing = entry.names.filter((name) => !names.has(name.imported));
   const possibleTypes =

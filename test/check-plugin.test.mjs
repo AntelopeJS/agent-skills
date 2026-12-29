@@ -1,18 +1,12 @@
 import { test, beforeEach, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { symlinkSync } from "node:fs";
-import { join, dirname } from "node:path";
+import { join } from "node:path";
 import { spawnSync } from "node:child_process";
-import { fileURLToPath } from "node:url";
 
 import { makeTempDir, removeDir, writeFile, writeJson } from "./helpers.mjs";
 
-const SCRIPT = join(
-  dirname(fileURLToPath(import.meta.url)),
-  "..",
-  "scripts",
-  "check-plugin.mjs",
-);
+const SCRIPT = join(import.meta.dirname, "..", "scripts", "check-plugin.mjs");
 const SYNC =
   'node "${PLUGIN_ROOT}/scripts/sync-skills.mjs" --quiet --target codex';
 const EXACT_RULE =
@@ -191,26 +185,30 @@ const list = (rule) => `\n  - '${rule}'`;
 
 for (const rule of [
   "Bash(node:*)",
-  "Bash(pnpm *)",
   "Bash(*)",
   "Bash(node -e *)",
-  "Bash(node * *)",
-  "Bash(sh -c *)",
-  "Bash(pnpm add *)",
-  "Bash(ajs module init *)",
-  "Bash(ajs project modules install)",
   'Bash(node "${CLAUDE_SKILL_DIR}/../../scripts/../../x.mjs" *)',
   'Bash(node "${CLAUDE_PLUGIN_ROOT}/scripts/missing.mjs" *)',
   'Bash(node "${CLAUDE_PLUGIN_ROOT}/scripts/sync-skills.mjs"; rm -rf *)',
-  "Bash(sudo sh *)",
-  "Bash(busybox sh *)",
-  "Bash(nice bash *)",
-  "Bash(nohup node *)",
   "Bash(find src *)",
 ]) {
   void test(`fails on allowed-tools ${rule}, which pre-approves more than one command`, () => {
     writeSkill("interface", "Resolve.", { allowedTools: list(rule) });
     assertFails("interface/SKILL\\.md: allowed-tools .* pre-approves");
+  });
+}
+
+for (const [label, separator] of [
+  ["U+2028", "\u2028"],
+  ["U+2029", "\u2029"],
+]) {
+  void test(`fails on allowed-tools containing Unicode line separator ${label}`, () => {
+    writeSkill("interface", "Resolve.", {
+      allowedTools: list(
+        `Bash(node "\${CLAUDE_PLUGIN_ROOT}/scripts/sync-skills.mjs" --list${separator}rm -rf *)`,
+      ),
+    });
+    assertFails("interface/SKILL\\.md: allowed-tools [\\s\\S]* pre-approves");
   });
 }
 

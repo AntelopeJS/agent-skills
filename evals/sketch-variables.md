@@ -2,120 +2,133 @@ The public variables of a sketch: the answers scorer's `public-sketch-variables`
 
 <!-- sketch-variables:start -->
 
-- `--border-width-thick`: The width of an emphasised border or divider, as border-thick, border-b-thick and divide-y-thick: twice border-width.thin until a token pins it.
-- `--border-width-thin`: The width of every border and divider of the dashboard's surfaces and controls: border-thin, border-b-thin and divide-y-thin, and the bare border, divide and ring classes Nuxt UI's atoms use for their edges. border-width.thick is twice it.
-- `--color-brand-claude`: Claude: text-brand-claude, bg-brand-claude/12.
-- `--color-brand-openai`: OpenAI: text-brand-openai, bg-brand-openai/12.
-- `--color-data-1`, `--color-data-2`, `--color-data-3`, `--color-data-4`, `--color-data-5`, `--color-data-6`, `--color-data-7`, `--color-data-8`: The data palette as classes: eight categorical colors for channels, series, segments and tiers, each the dms.data step of the same number, so it follows the theme: bg-data-3, bg-data-3/12, text-data-3, fill-data-3.
-- `--color-media-overlay`: Content over a photo or a video, dark in light and in dark since a picture is. Write it with an opacity: bg-media-overlay/60. dms.scrim and dms.scrim-strong are it at 60 % and 80 %.
-- `--color-on-media-overlay`: Text and icons on color.media-overlay: text-on-media-overlay. dms.on-scrim is this color.
-- `--dms-accent`: The accent, the primary role's 500 in light and 400 in dark.
-- `--dms-accent-fill`: The fill of primary solid buttons and checked controls. Older sketches: `--sketch-accent-fill`.
-- `--dms-accent-fill-hover`: The accent fill under the pointer.
-- `--dms-accent-gradient`: The stops of the gradient the primary solid button draws over its fill when the button atom's primaryFill is gradient or glow, a stop list with no shape. CSS you write can wrap the stops: linear-gradient(135deg, var(--dms-accent-gradient)). The accent fill to the secondary 400 until a gradient token dms.accent-gradient sets it.
-- `--dms-accent-line`: A translucent accent border.
-- `--dms-accent-on-fill`: Text and icons on the accent fill.
-- `--dms-accent-tint`: A translucent accent wash: selected rows, active items, hovered drop zones.
-- `--dms-accent-tint-strong`: A stronger accent wash.
-- `--dms-bg-field`: The fill of form fields.
-- `--dms-bg-muted`: Bands inside a card (table header, filters row, footer), a step off the card; ui.bg-muted is the page canvas. Older sketches: `--sketch-surface-muted`.
-- `--dms-data-1`: color.dms.600, the DMS cyan.
-- `--dms-data-2`: Tailwind's color.orange.600 in sRGB.
-- `--dms-data-3`: Tailwind's color.blue.500 in sRGB.
-- `--dms-data-4`: Tailwind's color.yellow.600 in sRGB.
-- `--dms-data-5`: Tailwind's color.fuchsia.500 in sRGB.
-- `--dms-data-6`: Tailwind's color.green.600 in sRGB.
-- `--dms-data-7`: Tailwind's color.violet.400 in sRGB.
-- `--dms-data-8`: Tailwind's color.rose.500 in sRGB.
-- `--dms-error-line`: The border of error badges and callouts.
-- `--dms-error-tint`: The fill of error badges and callouts.
-- `--dms-halo-accent`: A soft accent halo around a large target: a drop zone, a highlighted panel, the command palette.
-- `--dms-halo-accent-sm`: A small accent halo around a small selected or active element: a row marker, a tab, an open trigger.
-- `--dms-halo-error-sm`: A small error halo around an invalid control.
-- `--dms-info-line`: The border of info badges and callouts.
-- `--dms-info-tint`: The fill of info badges and callouts.
-- `--dms-neutral-tint`: The fill of neutral badges and flat trends.
-- `--dms-on-scrim`: Text and icons on dms.scrim and dms.scrim-strong.
-- `--dms-on-scrim-light`: Text and icons on dms.scrim-light.
-- `--dms-radius-card`: The corner radius of cards. Older sketches: `--sketch-radius`.
-- `--dms-scrim`: A dark veil over an image or a video, behind the labels and icons placed on it. The same in light and dark, since a picture is.
-- `--dms-scrim-light`: A light veil behind controls placed on an image.
-- `--dms-scrim-strong`: The dark veil under the pointer, and the opaque end of a caption gradient over an image.
-- `--dms-shadow-card`: Cards.
-- `--dms-sidebar-active`: The text and icon of the active item of the sidebar in the tinted and outline styles, and its tint and outline.
-- `--dms-sidebar-active-fill`: The fill of the active item of the sidebar in the solid style.
-- `--dms-sidebar-bg`: The background of the sidebar.
-- `--dms-sidebar-border`: The borders and dividers inside the sidebar.
-- `--dms-sidebar-field`: The background of the fields inside the sidebar, such as its search.
-- `--dms-sidebar-hover`: The background of an item of the sidebar under the pointer.
-- `--dms-sidebar-on-active`: Text and icons on the fill of the active item of the sidebar.
-- `--dms-sidebar-surface`: The background of the chips and outline buttons inside the sidebar, such as its search shortcut and its New section button.
-- `--dms-sidebar-text`: The text of the items inside the sidebar.
-- `--dms-sidebar-text-dimmed`: The dimmed text inside the sidebar: placeholders and hints.
-- `--dms-sidebar-text-highlighted`: The strongest text inside the sidebar: the name of the project.
-- `--dms-sidebar-text-muted`: The muted text inside the sidebar: the headings of its groups.
-- `--dms-sidebar-text-toned`: The toned text inside the sidebar.
-- `--dms-success-line`: The border of success badges and callouts.
-- `--dms-success-tint`: The fill of success badges and callouts.
-- `--dms-surface-card`: The surface of cards. Older sketches: `--sketch-surface`.
-- `--dms-warning-line`: The border of warning badges and callouts.
-- `--dms-warning-tint`: The fill of warning badges and callouts.
-- `--font-data`: The font of KPI values and amounts, and of the chart's axes and data labels when the chart atom's labelFont is data, as font-data: the body font until a font.data token sets one.
-- `--font-heading`: The font of page titles and headings, h1 to h3: the body font until a font.heading token sets one.
-- `--font-label`: The font of small labels, IDs, counts and the uppercase eyebrow, as font-label: the code font until a font.label token sets one.
-- `--font-mono`: The fonts again on :root in the dms layer, so they win over a framework's theme whatever the stylesheet order. Older sketches: `--sketch-font-mono`.
-- `--font-sans`: The fonts again on :root in the dms layer, so they win over a framework's theme whatever the stylesheet order. Older sketches: `--sketch-font`.
-- `--font-weight-medium`, `--font-weight-normal`, `--font-weight-semibold`: The DMS weights: text, labels, titles. Tailwind's own.
-- `--radius-lg`: 2 times the radius unit: panels and popovers.
-- `--radius-md`: 1.5 times the radius unit: buttons, fields, menus.
-- `--radius-pill`: The rounding of pills, chips, status dots and every full rounding but avatars, as rounded-pill: fully round until a radius.pill token sets it.
-- `--radius-sm`: The radius unit: small controls.
-- `--radius-xl`: 3 times the radius unit: large panels and modals.
-- `--radius-xs`: Half the radius unit: badges, chips, small marks.
-- `--shadow-edge`: The edge a column pinned to the start of a table casts toward the end, on the rows that scroll under it.
-- `--shadow-edge-end`: The edge a column pinned to the end of a table casts toward the start, on the rows that scroll under it.
-- `--shadow-glow`: A soft glow of 6 px around a status dot, in its current color: shadow-glow with a text color.
-- `--shadow-halo`: A halo of 4 px around an element, such as a status badge or an active step, in its current color: shadow-halo with a text color.
-- `--shadow-halo-lg`: A halo of 6 px around a large target, such as a drop zone, in its current color: shadow-halo-lg with a text color.
-- `--shadow-halo-sm`: A halo of 3 px around a small element, such as a status dot, in its current color: shadow-halo-sm with a text color.
-- `--shadow-halo-xl`: A halo of 8 px around a prominent element, such as a completed state, in its current color: shadow-halo-xl with a text color.
-- `--shadow-lg`, `--shadow-md`, `--shadow-sm`, `--shadow-xl`, `--shadow-xs`: Elevation is softer in dark: most depth comes from borders.
-- `--text-2xs`: 11 px at the default interface scale.
-- `--text-2xs--line-height`: 16 px at 11 px.
-- `--text-3xs`: 10 px at the default interface scale.
-- `--text-3xs--line-height`: 14 px at 10 px.
-- `--text-base`: 16 px at the default interface scale.
-- `--text-base--line-height`: 24 px at 16 px.
-- `--text-md`: 13 px at the default interface scale: the text of tables, lists, menus and tabs.
-- `--text-md--line-height`: 20 px at 13 px.
-- `--text-sm`: 14 px at the default interface scale.
-- `--text-sm--line-height`: 20 px at 14 px.
-- `--text-xs`: 12 px at the default interface scale.
-- `--text-xs--line-height`: 16 px at 12 px.
-- `--ui-bg`: The v2 dark scale: canvas ui.bg-muted, sidebar dms.bg-sidebar and cards ui.bg, with the hover and pressed tints above them.
-- `--ui-bg-accented`: The pressed tint of a surface, as Nuxt UI components use it.
-- `--ui-bg-elevated`: The hover tint of a surface, as Nuxt UI components use it.
-- `--ui-bg-muted`: The canvas behind cards. Older sketches: `--sketch-canvas`.
-- `--ui-border`: Borders are opaque in dark, not translucent. Older sketches: `--sketch-border`.
-- `--ui-border-accented`: Borders that must stand out: fields, outlined controls.
-- `--ui-border-muted`: Light dividers inside a card.
-- `--ui-error`: Text and icons that say error. Older sketches: `--sketch-error`.
-- `--ui-info`: Text and icons that inform.
-- `--ui-on-error`: Text and icons on an error solid fill.
-- `--ui-on-info`: Text and icons on an info solid fill.
-- `--ui-on-primary`: Text and icons on a primary solid fill, the accent fill: --dms-accent-on-fill.
-- `--ui-on-secondary`: Text and icons on a secondary solid fill.
-- `--ui-on-success`: Text and icons on a success solid fill.
-- `--ui-on-warning`: Text and icons on a warning solid fill.
-- `--ui-primary`: Text, icons and rings in the primary color on the default surfaces. Older sketches: `--sketch-accent`.
-- `--ui-radius`: The radius unit: --radius-xs to --radius-xl, as rounded-xs to rounded-xl, are 0.5, 1, 1.5, 2 and 3 times it.
-- `--ui-secondary`: Text and icons in the secondary color on the default surfaces.
-- `--ui-success`: Text and icons that say success. Older sketches: `--sketch-success`.
-- `--ui-text`: Body text. Older sketches: `--sketch-text`.
-- `--ui-text-dimmed`: Tertiary text: at least 4.5:1 on cards, bands and the canvas.
-- `--ui-text-highlighted`: Titles and values. Older sketches: `--sketch-text-strong`.
-- `--ui-text-muted`: Secondary text: at least 7:1 on cards, bands and the canvas. Older sketches: `--sketch-text-muted`.
-- `--ui-text-toned`: Labels and text a step quieter than ui.text.
-- `--ui-warning`: Text and icons that warn.
+--border-width-thick
+--border-width-thin
+--color-brand-claude
+--color-brand-openai
+--color-data-1
+--color-data-2
+--color-data-3
+--color-data-4
+--color-data-5
+--color-data-6
+--color-data-7
+--color-data-8
+--color-media-overlay
+--color-on-media-overlay
+--dms-accent
+--dms-accent-fill
+--dms-accent-fill-hover
+--dms-accent-gradient
+--dms-accent-line
+--dms-accent-on-fill
+--dms-accent-tint
+--dms-accent-tint-strong
+--dms-bg-field
+--dms-bg-muted
+--dms-data-1
+--dms-data-2
+--dms-data-3
+--dms-data-4
+--dms-data-5
+--dms-data-6
+--dms-data-7
+--dms-data-8
+--dms-error-line
+--dms-error-tint
+--dms-halo-accent
+--dms-halo-accent-sm
+--dms-halo-error-sm
+--dms-info-line
+--dms-info-tint
+--dms-neutral-tint
+--dms-on-scrim
+--dms-on-scrim-light
+--dms-radius-card
+--dms-scrim
+--dms-scrim-light
+--dms-scrim-strong
+--dms-shadow-card
+--dms-sidebar-active
+--dms-sidebar-active-fill
+--dms-sidebar-bg
+--dms-sidebar-border
+--dms-sidebar-field
+--dms-sidebar-hover
+--dms-sidebar-on-active
+--dms-sidebar-surface
+--dms-sidebar-text
+--dms-sidebar-text-dimmed
+--dms-sidebar-text-highlighted
+--dms-sidebar-text-muted
+--dms-sidebar-text-toned
+--dms-success-line
+--dms-success-tint
+--dms-surface-card
+--dms-warning-line
+--dms-warning-tint
+--font-data
+--font-heading
+--font-label
+--font-mono
+--font-sans
+--font-weight-medium
+--font-weight-normal
+--font-weight-semibold
+--radius-lg
+--radius-md
+--radius-pill
+--radius-sm
+--radius-xl
+--radius-xs
+--shadow-edge
+--shadow-edge-end
+--shadow-glow
+--shadow-halo
+--shadow-halo-lg
+--shadow-halo-sm
+--shadow-halo-xl
+--shadow-lg
+--shadow-md
+--shadow-sm
+--shadow-xl
+--shadow-xs
+--text-2xs
+--text-2xs--line-height
+--text-3xs
+--text-3xs--line-height
+--text-base
+--text-base--line-height
+--text-md
+--text-md--line-height
+--text-sm
+--text-sm--line-height
+--text-xs
+--text-xs--line-height
+--ui-bg
+--ui-bg-accented
+--ui-bg-elevated
+--ui-bg-muted
+--ui-border
+--ui-border-accented
+--ui-border-muted
+--ui-error
+--ui-info
+--ui-on-error
+--ui-on-info
+--ui-on-primary
+--ui-on-secondary
+--ui-on-success
+--ui-on-warning
+--ui-primary
+--ui-radius
+--ui-secondary
+--ui-success
+--ui-text
+--ui-text-dimmed
+--ui-text-highlighted
+--ui-text-muted
+--ui-text-toned
+--ui-warning
 
 <!-- sketch-variables:end -->

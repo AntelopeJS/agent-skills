@@ -3,15 +3,10 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 
-import {
-  compileDesign,
-  dmsDefaultDesign,
-  SKETCH_ALIASES,
-} from "@antelopejs/dms-design";
+import { compileDesign, dmsDefaultDesign } from "@antelopejs/dms-design";
 
 import {
   SKETCH_VARIABLES_FILE,
-  variablesList,
   withVariablesList,
 } from "./lib/sketch-variables.mjs";
 
@@ -44,12 +39,11 @@ function main() {
     return args ? EXIT.ok : EXIT.usage;
   }
   const dms = dmsDefaultDesign();
-  const list = variablesList(
-    compileDesign(dms.sources, dms).publicVariables,
-    SKETCH_ALIASES,
-  );
   const current = readFileSync(SKETCH_VARIABLES_FILE, "utf8");
-  const generated = withVariablesList(current, list);
+  const generated = withVariablesList(
+    current,
+    compileDesign(dms.sources, dms).publicVariables,
+  );
   if (generated === current) return EXIT.ok;
   if (args.values.check) {
     process.stderr.write(

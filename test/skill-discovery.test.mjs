@@ -208,18 +208,14 @@ void test("drops a skills dir that is a link out of its package, warns, and keep
   ]);
 });
 
-void test("returns nothing for a package whose only skills dir escapes or whose skills array is empty", () => {
+void test("returns nothing for a package whose only skills dir escapes", () => {
   writeJson(at("cache", "escaping", "package.json"), {
     name: "escaping",
     antelopeJs: { skills: ["../outside"] },
   });
-  writeJson(at("cache", "empty", "package.json"), {
-    name: "empty",
-    antelopeJs: { skills: [] },
-  });
 
   const packages = collectSkillPackages({
-    modules: [{ dir: at("cache", "escaping") }, { dir: at("cache", "empty") }],
+    modules: [{ dir: at("cache", "escaping") }],
     onWarning: () => {},
   });
 

@@ -20,61 +20,58 @@ const RELATIVE_IMPORT_RE = /\bfrom\s+"(\.\.?\/[^"]+)"/g;
 
 /**
  * @param {string} file
- * @returns {string[]} the absolute paths of the files `file` imports by relative path
- */
-function relativeImports(file) {
-  return [...readFileSync(file, "utf8").matchAll(RELATIVE_IMPORT_RE)].map(
-    (match) => resolve(dirname(file), match[1]),
-  );
-}
-
-/**
- * @param {string} file
- * @returns {string[]} `file` and every script it reaches by relative imports; throws on an import that leaves the plugin's scripts for anything but the package's own index
+ * @returns {{ source: string, content: string, indexSpecifier: string | undefined }[]} `file` and every script it reaches by relative imports; throws on an import that leaves the plugin's scripts for anything but the package's own index
  */
 function reachableScripts(file) {
   /** @type {Set<string>} */
-  const found = new Set();
+  const seen = new Set();
+  /** @type {{ source: string, content: string, indexSpecifier: string | undefined }[]} */
+  const scripts = [];
   /** @type {string[]} */
   const pending = [file];
   for (const next of pending) {
-    if (found.has(next)) continue;
-    found.add(next);
-    for (const target of relativeImports(next)) {
-      if (target === PACKAGE_INDEX) continue;
+    if (seen.has(next)) continue;
+    seen.add(next);
+    const content = readFileSync(next, "utf8");
+    /** @type {string[]} */
+    const indexSpecifiers = [];
+    for (const [, specifier] of content.matchAll(RELATIVE_IMPORT_RE)) {
+      const target = resolve(dirname(next), specifier);
+      if (target === PACKAGE_INDEX) {
+        indexSpecifiers.push(specifier);
+        continue;
+      }
       if (!target.startsWith(PLUGIN_SCRIPTS_DIR + sep))
         throw new Error(
           `${next} imports ${target}, outside ${PLUGIN_SCRIPTS_DIR}`,
         );
       pending.push(target);
     }
+    if (indexSpecifiers.length > 1)
+      throw new Error(`${next}: expected one import of the package index`);
+    scripts.push({
+      source: next,
+      content,
+      indexSpecifier: indexSpecifiers[0],
+    });
   }
-  return [...found];
+  return scripts;
 }
 
 /**
- * Copies `source` to `copy`, pointing its import of the package's own index at the index beside the copy.
- * @param {string} source
+ * Copies `script` to `copy`, pointing its import of the package's own index at the index beside the copy.
+ * @param {{ content: string, indexSpecifier: string | undefined }} script
  * @param {string} copy
  * @returns {void}
  */
-function copyScript(source, copy) {
-  const content = readFileSync(source, "utf8");
-  const specifiers = [...content.matchAll(RELATIVE_IMPORT_RE)]
-    .map((match) => match[1])
-    .filter(
-      (specifier) => resolve(dirname(source), specifier) === PACKAGE_INDEX,
-    );
-  const [specifier, ...extra] = specifiers;
-  if (specifier !== undefined && extra.length > 0)
-    throw new Error(`${source}: expected one import of the package index`);
+function copyScript({ content, indexSpecifier }, copy) {
   mkdirSync(dirname(copy), { recursive: true });
   writeFileSync(
     copy,
-    specifier === undefined
+    indexSpecifier === undefined
       ? content
       : content.replace(
-          `"${specifier}"`,
+          `"${indexSpecifier}"`,
           `"${relative(dirname(copy), PACKAGE_INDEX).split(sep).join("/")}"`,
         ),
   );
@@ -90,6 +87,6 @@ if (!process.argv.includes("--clean")) {
   for (const script of reachableScripts(SYNC_ENTRY))
     copyScript(
       script,
-      join(PACKED_SYNC_DIR, relative(PLUGIN_SCRIPTS_DIR, script)),
+      join(PACKED_SYNC_DIR, relative(PLUGIN_SCRIPTS_DIR, script.source)),
     );
 }

@@ -1,22 +1,17 @@
 import { test, beforeEach, afterEach } from "node:test";
 import assert from "node:assert/strict";
-import { join, dirname } from "node:path";
+import { join } from "node:path";
 import { execFileSync, spawnSync } from "node:child_process";
-import { fileURLToPath } from "node:url";
 
 import { makeTempDir, removeDir, writeFile, writeJson } from "./helpers.mjs";
 
 const SCRIPT = join(
-  dirname(fileURLToPath(import.meta.url)),
+  import.meta.dirname,
   "..",
   "scripts",
   "check-plugin-version.mjs",
 );
-const MANIFESTS = [
-  "plugin/.claude-plugin/plugin.json",
-  "plugin/.codex-plugin/plugin.json",
-  "package.json",
-];
+const MANIFEST = "plugin/.claude-plugin/plugin.json";
 /** @type {string} */
 let root;
 
@@ -49,7 +44,7 @@ function commit(message) {
 
 /** @param {string} version */
 function setVersion(version) {
-  for (const path of MANIFESTS) writeJson(join(root, path), { version });
+  writeJson(join(root, MANIFEST), { version });
 }
 
 /** @param {string} path */

@@ -18,20 +18,16 @@ import { fileURLToPath } from "node:url";
  * What `caseOf` lets a test change: the fields of a case besides its id and
  * skills, with `expect` merged over `{ skills }`.
  * @typedef {object} CaseOverrides
- * @property {EvalCase["area"]} [area]
  * @property {EvalCase["style"]} [style]
  * @property {string} [prompt]
- * @property {EvalCase["origin"]} [origin]
  * @property {Partial<EvalExpect>} [expect]
  */
 
 /**
  * What `skillOf` lets a test change in a corpus skill.
  * @typedef {object} SkillOverrides
- * @property {string} [description]
  * @property {string} [content]
  * @property {string} [dir]
- * @property {string} [source]
  */
 
 const SCRIPTS_DIR = join(
@@ -134,16 +130,6 @@ export function runScript(script, cwd, args = [], env = process.env) {
     },
   );
   return stdout;
-}
-
-/**
- * @param {string} script
- * @param {string} cwd
- * @param {string[]} [args]
- * @returns {unknown}
- */
-export function runJson(script, cwd, args = []) {
-  return JSON.parse(runScript(script, cwd, [...args, "--json"]));
 }
 
 /**

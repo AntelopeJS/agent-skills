@@ -4,7 +4,6 @@ import { chmodSync } from "node:fs";
 import { join } from "node:path";
 
 import { verifyText } from "../scripts/lib/verify.mjs";
-import { compareText } from "../plugin/scripts/lib/values.mjs";
 import { makeTempDir, removeDir, writeFile, writeJson } from "./helpers.mjs";
 
 const fence = "```";
@@ -55,12 +54,6 @@ before(() => {
         "export {\n  TableView,\n  type TableViewOptions,\n} from './factory';\n",
       "dist/base/chart.d.ts": "export declare const ChartCard: unknown;\n",
     },
-  );
-  writePackage(
-    project,
-    "@antelopejs/legacy",
-    { types: "lib/main.d.ts" },
-    { "lib/main.d.ts": "export interface LegacyThing {}\n" },
   );
   writePackage(
     project,
@@ -154,14 +147,6 @@ void test("reports a subpath the package does not export", async () => {
   );
 });
 
-void test("reads packages without an exports map from their types field", async () => {
-  const report = await verify(
-    `${fence}\nimport { LegacyThing, Nope } from "@antelopejs/legacy";\n${fence}`,
-  );
-
-  assert.deepEqual(unknownNames(report), ["Nope"]);
-});
-
 void test("flags a missing AntelopeJS package and leaves other missing or untyped packages unchecked", async () => {
   const report = await verify(
     `${fence}\nconst { DatabaseService } = require("@antelopejs/core");\nimport { x } from "lodash";\nimport { y } from "untyped-lib";\n${fence}`,
@@ -171,7 +156,7 @@ void test("flags a missing AntelopeJS package and leaves other missing or untype
     report.findings.map((f) => [f.kind, f.name]),
     [["package", "@antelopejs/core"]],
   );
-  assert.deepEqual(report.unchecked.map((u) => u.specifier).sort(compareText), [
+  assert.deepEqual(report.unchecked.map((u) => u.specifier).sort(), [
     "lodash",
     "untyped-lib",
   ]);

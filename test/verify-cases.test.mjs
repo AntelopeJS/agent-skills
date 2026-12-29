@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { join } from "node:path";
 
 import {
   loadCases,
@@ -8,7 +9,7 @@ import {
 } from "../scripts/lib/cases.mjs";
 import { corpusOptions } from "../scripts/lib/eval-options.mjs";
 import { caseOf, skillOf } from "./helpers.mjs";
-import { verifyDmsFixtureSkill } from "./helpers/fixture-skills.mjs";
+import { readText } from "./helpers/read.mjs";
 
 const VERIFY_SKILLS = corpusOptions({ published: true }).repoSkills.map(
   (entry) => entry.skill,
@@ -43,7 +44,11 @@ void test("each verification skill meets the case minimum of the corpus check", 
   );
 });
 
-const FIXTURE_DMS_SKILL = verifyDmsFixtureSkill();
+const FIXTURE_DMS_SKILL = skillOf("verify-dms", {
+  content: readText(
+    join(import.meta.dirname, "fixtures", "verify-dms", "SKILL.md"),
+  ),
+});
 
 void test("the verify-dms case expects only what the verify-dms skill says", () => {
   const { cases } = loadCases({ skills: [] });

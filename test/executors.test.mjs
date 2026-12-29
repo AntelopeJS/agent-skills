@@ -1,7 +1,7 @@
 import { test, beforeEach, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { chmodSync } from "node:fs";
+import { chmodSync, existsSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
@@ -27,7 +27,8 @@ import {
   skillOf,
   writeFile,
 } from "./helpers.mjs";
-import { exists, listDir, readJson, readText } from "./helpers/read.mjs";
+import { listDir, readText } from "./helpers/read.mjs";
+import { readJsonFile } from "../plugin/scripts/lib/json.mjs";
 
 const [OPUS, SONNET, CODEX] = MATRIX;
 const REQUEST = {
@@ -160,7 +161,7 @@ void test("every pending task is answered by its model's executor and the observ
   const task = listTasks(manifest).find((item) => item.model === OPUS.id);
   assert.equal(readAnswer(dir, task), '{"skills":["dms-pages"]}');
   assert.deepEqual(
-    readJson(join(dir, OPUS.id, "executor.json")).observedModels,
+    readJsonFile(join(dir, OPUS.id, "executor.json")).observedModels,
     ["claude-opus-5-5"],
   );
 });
@@ -200,7 +201,7 @@ void test("a failing call is retried once, then reported with an error file and 
   );
   const task = listTasks(manifest).find((item) => item.model === SONNET.id);
   assert.equal(readAnswer(dir, task), undefined);
-  assert.ok(exists(join(dir, SONNET.id, "trigger", "pages.1.error.txt")));
+  assert.ok(existsSync(join(dir, SONNET.id, "trigger", "pages.1.error.txt")));
 });
 
 void test("claude's error result is a failure, not an answer", async () => {
@@ -243,7 +244,7 @@ void test("the codex call gets a home with only the auth link, none of the calle
 
   assert.deepEqual(failed, []);
   assert.equal(homes[0].includes("codex-home"), true);
-  assert.equal(exists(homes[0]), false);
+  assert.equal(existsSync(homes[0]), false);
 });
 
 void test("a missing codex CLI is reported once, leaves its requests pending and spares the other models", async () => {
@@ -275,13 +276,13 @@ void test("a missing codex CLI is reported once, leaves its requests pending and
   assert.deepEqual(failed, []);
   assert.deepEqual(missing, ["codex"]);
   assert.equal(calls.filter((call) => call.command !== "claude").length, 1);
-  assert.ok(exists(join(dir, OPUS.id, "trigger", "tables.1.answer.txt")));
+  assert.ok(existsSync(join(dir, OPUS.id, "trigger", "tables.1.answer.txt")));
   for (const file of [
     "trigger/pages.1.error.txt",
     "trigger/tables.1.error.txt",
     "executor.json",
   ])
-    assert.equal(exists(join(dir, CODEX.id, file)), false, file);
+    assert.equal(existsSync(join(dir, CODEX.id, file)), false, file);
 });
 
 void test("an executor.json written by hand keeps its well-typed fields and drops the others", () => {
@@ -373,7 +374,7 @@ void test("a codex model cache that cannot be read leaves the answers and remove
 
   assert.equal(result.executed, 1);
   assert.equal(homes.length, 1);
-  assert.equal(exists(homes[0]), false);
+  assert.equal(existsSync(homes[0]), false);
 });
 
 /**
@@ -487,12 +488,12 @@ void test("exec keeps the record of who answered before it, and adds itself only
   writeFile(file, JSON.stringify(amp));
 
   await execRun({ dir, models: [OPUS.id], options });
-  assert.deepEqual(readJson(file), amp);
+  assert.deepEqual(readJsonFile(file), amp);
 
   writeAnswer(dir, task, "");
   await execRun({ dir, models: [OPUS.id], options });
-  assert.equal(readJson(file).executor, "amp, claude");
-  assert.equal(readJson(file).effort, "medium, low");
+  assert.equal(readJsonFile(file).executor, "amp, claude");
+  assert.equal(readJsonFile(file).effort, "medium, low");
 });
 
 for (const signal of ["SIGTERM", "SIGINT"])
@@ -520,7 +521,7 @@ for (const signal of ["SIGTERM", "SIGINT"])
     );
     const closed = new Promise((resolve) => child.on("close", resolve));
     const started = () =>
-      exists(pids) ? readText(pids).trim().split("\n").map(Number) : [];
+      existsSync(pids) ? readText(pids).trim().split("\n").map(Number) : [];
     while (
       child.exitCode === null &&
       child.signalCode === null &&
