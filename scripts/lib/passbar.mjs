@@ -1,12 +1,10 @@
 import { floorTolerance } from "./matrix.mjs";
-import { summarize } from "./scoring.mjs";
+import { ratio, summarize } from "./scoring.mjs";
 
 /** @typedef {import("./dataset.mjs").EvalCase} EvalCase */
 /** @typedef {import("./matrix.mjs").MatrixEntry} MatrixEntry */
-/** @typedef {import("./run-score.mjs").AnswerCaseResult} AnswerCaseResult */
 /** @typedef {import("./run-score.mjs").ModelResult} ModelResult */
 /** @typedef {import("./run-score.mjs").ScoredRun} ScoredRun */
-/** @typedef {import("./run-score.mjs").TriggerResult} TriggerResult */
 
 /**
  * The figures of one skill on one model. Recall and precision are `undefined`
@@ -28,7 +26,6 @@ import { summarize } from "./scoring.mjs";
  * What the bar reads of a scored case.
  * @typedef {object} Outcome
  * @property {boolean} pass
- * @property {boolean} [skipped]
  */
 
 /**
@@ -62,26 +59,6 @@ const EPSILON = 1e-9;
 const METRICS = ["recall", "precision"];
 
 /**
- * @param {EvalCase} evalCase
- * @returns {Set<string>}
- */
-function allowedOf(evalCase) {
-  return new Set([
-    ...evalCase.expect.skills,
-    ...(evalCase.expect.acceptable ?? []),
-  ]);
-}
-
-/**
- * @param {number} part
- * @param {number} whole
- * @returns {number | undefined}
- */
-function ratio(part, whole) {
-  return whole === 0 ? undefined : part / whole;
-}
-
-/**
  * Per skill: recall over the cases that expect it, precision over the cases
  * where the model picked it, and the invented API names in its answers cases.
  * @param {ModelResult} result
@@ -90,7 +67,7 @@ function ratio(part, whole) {
  */
 export function skillStats(result, cases) {
   const byId = new Map(cases.map((item) => [item.id, item]));
-  const scored = result.trigger.filter((item) => !item.skipped && !item.error);
+  const scored = result.trigger.filter((item) => !item.error);
   const names = new Set([
     ...scored.flatMap((item) => [...item.expected, ...item.predicted]),
     ...result.answers.flatMap((item) => byId.get(item.id)?.expect.skills ?? []),
@@ -101,11 +78,7 @@ export function skillStats(result, cases) {
       .map((name) => {
         const expected = scored.filter((item) => item.expected.includes(name));
         const picked = scored.filter((item) => item.predicted.includes(name));
-        const correct = picked.filter(
-          (item) =>
-            item.expected.includes(name) ||
-            allowedOf(byId.get(item.id)).has(name),
-        );
+        const correct = picked.filter((item) => !item.extra.includes(name));
         const invented = result.answers
           .filter((item) => byId.get(item.id)?.expect.skills.includes(name))
           .flatMap((item) => item.runs)
@@ -116,8 +89,9 @@ export function skillStats(result, cases) {
             recall: ratio(
               expected.filter((item) => item.predicted.includes(name)).length,
               expected.length,
+              undefined,
             ),
-            precision: ratio(correct.length, picked.length),
+            precision: ratio(correct.length, picked.length, undefined),
             expectedCases: expected.length,
             pickedCases: picked.length,
             invented,
@@ -233,10 +207,7 @@ function regressionFailures(current, against) {
  */
 function newCaseFailures(current, newCases) {
   return [...passes(current)]
-    .filter(
-      ([key, item]) =>
-        newCases.has(key.split(":")[1]) && !item.pass && !item.skipped,
-    )
+    .filter(([key, item]) => newCases.has(key.split(":")[1]) && !item.pass)
     .map(([key]) => ({
       rule: "new-case",
       model: current.model.id,
@@ -321,7 +292,7 @@ function corpusFailures(current, against) {
 }
 
 /**
- * Applies the pass bar of decisions 19 to 21 and 23 to a scored run:
+ * Applies the pass bar to a scored run:
  * at least one scored case, no regression against `main`'s run, which must hold
  * each model and an answer for each case both runs share, every new case passing
  * on every model, the per-skill floors and invented-name rule for the touched

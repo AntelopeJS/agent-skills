@@ -1,3 +1,4 @@
+import { listOf } from "./dataset.mjs";
 import { isRecord, isText } from "../../plugin/scripts/lib/values.mjs";
 
 /** @typedef {import("./model.mjs").ModelRequest} ModelRequest */
@@ -73,21 +74,11 @@ export function openaiParams(
 }
 
 /**
- * @param {unknown} value
- * @returns {unknown[]}
- */
-function listOf(value) {
-  return Array.isArray(value) ? value : [];
-}
-
-/**
  * @param {unknown} response
  * @returns {string}
  */
 function outputText(response) {
   if (!isRecord(response)) return "";
-  if (isText(response.output_text) && response.output_text)
-    return response.output_text;
   const parts = listOf(response.output)
     .flatMap((item) => (isRecord(item) ? listOf(item.content) : []))
     .filter(isRecord);

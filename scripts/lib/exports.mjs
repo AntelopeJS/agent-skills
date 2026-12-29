@@ -13,7 +13,10 @@ import {
   patternMatches,
   typesTarget,
 } from "../../plugin/scripts/lib/package-exports.mjs";
-import { readManifest } from "../../plugin/scripts/lib/resolver/support.mjs";
+import {
+  INTERFACE_PKG_RE,
+  readManifest,
+} from "../../plugin/scripts/lib/resolver/support.mjs";
 import { cachedModuleDirs } from "../../plugin/scripts/lib/module-cache.mjs";
 import { fieldOf } from "../../plugin/scripts/lib/safe-read.mjs";
 import { isRecord, isText } from "../../plugin/scripts/lib/values.mjs";
@@ -30,7 +33,6 @@ import { isRecord, isText } from "../../plugin/scripts/lib/values.mjs";
 
 /**
  * @typedef {object} ModuleResolution
- * @property {string} specifier
  * @property {string} status
  * @property {string} [source]
  * @property {FileNames} [names]
@@ -58,7 +60,6 @@ const RESOLVER_SCRIPT = join(
   "scripts",
   "resolve-interface.mjs",
 );
-const INTERFACE_PACKAGE_RE = /^@[^/]+\/interface-/;
 const RESOLVER_TIMEOUT_MS = 120_000;
 const RELATIVE_RE = /^(?:\.{0,2}\/|\.{1,2}$)/;
 const STRING_OR_BRACE_RE = /(["'`])(?:\\.|(?!\1)[^\\\n])*\1|[{}]/g;
@@ -133,7 +134,7 @@ function localPackageDir(project, name) {
  * @returns {{ dir?: string, unreachable?: boolean }}
  */
 function resolverPackage(context, name) {
-  if (!INTERFACE_PACKAGE_RE.test(name)) return {};
+  if (!INTERFACE_PKG_RE.test(name)) return {};
   const args = [
     RESOLVER_SCRIPT,
     "show",
@@ -251,9 +252,9 @@ export class ModuleResolver {
   #modules = new Map();
 
   /**
-   * @param {{ project: string, offline?: boolean, env?: NodeJS.ProcessEnv }} options
+   * @param {{ project: string, offline: boolean, env: NodeJS.ProcessEnv }} options
    */
-  constructor({ project, offline = false, env = process.env }) {
+  constructor({ project, offline, env }) {
     this.#context = { project: resolve(project), offline, env };
   }
 
@@ -356,7 +357,6 @@ export class ModuleResolver {
     /** @type {unknown} */
     const runtime = await import(specifier);
     return {
-      specifier,
       status: STATUS.builtin,
       source: "node",
       names: {
@@ -371,24 +371,19 @@ export class ModuleResolver {
    * @returns {Promise<ModuleResolution>}
    */
   async #packageModule(specifier) {
-    if (RELATIVE_RE.test(specifier))
-      return { specifier, status: STATUS.relative };
+    if (RELATIVE_RE.test(specifier)) return { status: STATUS.relative };
     const { name, subpath } = splitSpecifier(specifier);
     const entry = this.#packageEntry(name);
     if (!entry)
       return {
-        specifier,
         status: this.#unreachable.has(name)
           ? STATUS.unreachable
           : STATUS.missingPackage,
       };
     const { dts, missing } = entryDts(entry.dir, entry.pkg, subpath);
-    if (missing)
-      return { specifier, status: STATUS.missingSubpath, source: entry.source };
-    if (!dts)
-      return { specifier, status: STATUS.untyped, source: entry.source };
+    if (missing) return { status: STATUS.missingSubpath, source: entry.source };
+    if (!dts) return { status: STATUS.untyped, source: entry.source };
     return {
-      specifier,
       status: STATUS.ok,
       source: entry.source,
       names: await this.#fileNames(dts),
@@ -396,7 +391,7 @@ export class ModuleResolver {
   }
 
   /**
-   * `{ specifier, status, source?, names?: { names: Set, permissive } }`
+   * `{ status, source?, names?: { names: Set, permissive } }`
    * @param {string} specifier
    * @returns {Promise<ModuleResolution>}
    */
@@ -420,7 +415,6 @@ export class ModuleResolver {
   packageSpecifiers(name) {
     const entry = this.#packageEntry(name);
     if (!entry) return [];
-    if (entry.pkg.exports == null) return [name];
     return Object.entries(exportsMap(entry.pkg.exports))
       .filter(([key]) => key !== "./package.json")
       .flatMap(([key, target]) =>

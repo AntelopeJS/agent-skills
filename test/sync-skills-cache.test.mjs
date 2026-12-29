@@ -1,4 +1,4 @@
-import { test, beforeEach, afterEach } from "node:test";
+import { test, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, lstatSync, realpathSync, rmSync } from "node:fs";
 import { join } from "node:path";
@@ -6,7 +6,6 @@ import { join } from "node:path";
 import {
   link,
   makeTempDir,
-  removeDir,
   runScript,
   writeAntelopeConfig,
   writeFile,
@@ -31,10 +30,6 @@ beforeEach(() => {
   entries = join(project, ".claude", "skills");
   writeAntelopeConfig(project);
   writeSkillPackage(cached, "mod", ["mod-a"]);
-});
-
-afterEach(() => {
-  removeDir(work);
 });
 
 /**

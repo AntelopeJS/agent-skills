@@ -1,12 +1,12 @@
-import { test, beforeEach, afterEach } from "node:test";
+import { test, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { chmodSync, existsSync } from "node:fs";
+import { existsSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 
-import { codexInvocation, codexPrompt } from "../scripts/lib/codex.mjs";
+import { codexInvocation } from "../scripts/lib/codex.mjs";
 import {
   claudeInvocation,
   execRun,
@@ -23,8 +23,8 @@ import { spawnRun } from "../scripts/lib/spawn.mjs";
 import {
   caseOf,
   makeTempDir,
-  removeDir,
   skillOf,
+  writeExecutable,
   writeFile,
 } from "./helpers.mjs";
 import { listDir, readText } from "./helpers/read.mjs";
@@ -77,8 +77,8 @@ void test("codex ignores the user config and rules, keeps the CLI's default mode
     assert.ok(args.includes(flag));
   assert.equal(args.includes("--model"), false);
   assert.equal(args[args.indexOf("--output-schema") + 1], "/tmp/s.json");
-  assert.equal(input, codexPrompt(REQUEST));
   assert.match(input, /<instructions>\nSystem text\n<\/instructions>/);
+  assert.match(input, /<request>\nUser text\n<\/request>/);
   assert.equal(pinned.args[pinned.args.indexOf("--model") + 1], "gpt-6.1-sol");
   assert.equal(pinned.args.includes("--output-schema"), false);
 });
@@ -109,10 +109,6 @@ let dir;
 
 beforeEach(() => {
   dir = join(makeTempDir(), "run");
-});
-
-afterEach(() => {
-  removeDir(join(dir, ".."));
 });
 
 function prepared() {
@@ -160,10 +156,13 @@ void test("every pending task is answered by its model's executor and the observ
   assert.equal(calls[0].cwd.startsWith(dir), false);
   const task = listTasks(manifest).find((item) => item.model === OPUS.id);
   assert.equal(readAnswer(dir, task), '{"skills":["dms-pages"]}');
-  assert.deepEqual(
-    readJsonFile(join(dir, OPUS.id, "executor.json")).observedModels,
-    ["claude-opus-5-5"],
-  );
+  const record = readExecutorRecords(dir, [OPUS]).get(OPUS.id);
+  assert.equal(record?.executor, "claude");
+  assert.equal(record?.requestedModel, OPUS.model);
+  assert.equal(record?.effort, OPUS.effort);
+  assert.deepEqual(record?.observedModels, ["claude-opus-5-5"]);
+  assert.match(record?.cli ?? "", /\S/);
+  assert.match(record?.at ?? "", /^\d{4}-\d{2}-\d{2}T/);
 });
 
 void test("a task that already has an answer is not run again", async () => {
@@ -295,7 +294,6 @@ void test("an executor.json written by hand keeps its well-typed fields and drop
       effort: 3,
       observedModels: "claude-opus-5-5",
       cli: ["amp"],
-      sanitization: ["no-settings", 4],
     }),
   );
   writeFile(
@@ -308,7 +306,6 @@ void test("an executor.json written by hand keeps its well-typed fields and drop
   assert.deepEqual(records.get(OPUS.id), {
     executor: "amp",
     requestedModel: "claude-opus-5-5",
-    sanitization: ["no-settings"],
   });
   assert.deepEqual(records.get(SONNET.id), {
     observedModels: ["claude-sonnet-5-5"],
@@ -347,7 +344,7 @@ void test("a model with nothing to answer still gets its record (a write into it
     options: { run: fakeRun([]), bins: { claude: "true" } },
   });
 
-  assert.equal(result.executed, 0);
+  assert.deepEqual(result.failed, []);
   assert.equal(
     readExecutorRecords(dir, [OPUS]).get(OPUS.id)?.executor,
     "claude",
@@ -366,13 +363,13 @@ void test("a codex model cache that cannot be read leaves the answers and remove
     return { stdout: "" };
   };
 
-  const result = await execRun({
+  await execRun({
     dir,
     models: [CODEX.id],
     options: { run, bins: { codex: "true" } },
   });
 
-  assert.equal(result.executed, 1);
+  assert.ok(existsSync(join(dir, CODEX.id, "trigger", "pages.1.answer.txt")));
   assert.equal(homes.length, 1);
   assert.equal(existsSync(homes[0]), false);
 });
@@ -383,10 +380,7 @@ void test("a codex model cache that cannot be read leaves the answers and remove
  * @returns {string} the path of an executable shell script
  */
 function shellScript(name, lines) {
-  const file = join(dir, "..", name);
-  writeFile(file, ["#!/bin/sh", ...lines, ""].join("\n"));
-  chmodSync(file, 0o755);
-  return file;
+  return writeExecutable(join(dir, "..", name), ["#!/bin/sh", ...lines]);
 }
 
 /**

@@ -1,9 +1,12 @@
-import { existsSync, readdirSync, statSync } from "node:fs";
+import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { readJsonFile } from "../../plugin/scripts/lib/json.mjs";
-import { fieldOf } from "../../plugin/scripts/lib/safe-read.mjs";
+import {
+  fieldOf,
+  isDirectorySafe,
+} from "../../plugin/scripts/lib/safe-read.mjs";
 import { isText } from "../../plugin/scripts/lib/values.mjs";
 
 export const RUBRIC_ROOT = fileURLToPath(
@@ -132,7 +135,6 @@ export function suiteErrors(suite, suiteDir) {
  * @returns {string[]}
  */
 export function rubricErrorsOf(pluginSkills, root = RUBRIC_ROOT) {
-  if (!existsSync(root)) return [];
   return readdirSync(root, { withFileTypes: true })
     .filter((entry) => entry.isDirectory())
     .flatMap((entry) => {
@@ -153,18 +155,10 @@ export function rubricErrorsOf(pluginSkills, root = RUBRIC_ROOT) {
 export function skillRubricErrors(skills) {
   return skills.flatMap((skill) => {
     const rubricDir = join(skill.dir, RUBRIC_DIR);
-    return isDirectory(rubricDir)
+    return isDirectorySafe(rubricDir)
       ? suiteDirErrors(rubricDir, `${skill.name}/${RUBRIC_DIR}`)
       : [];
   });
-}
-
-/**
- * @param {string} path
- * @returns {boolean}
- */
-function isDirectory(path) {
-  return existsSync(path) && statSync(path).isDirectory();
 }
 
 /**

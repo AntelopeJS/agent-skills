@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 
 import { MATRIX } from "../scripts/lib/matrix.mjs";
 import { applyPassBar } from "../scripts/lib/passbar.mjs";
+import { scoreCase } from "../scripts/lib/scoring.mjs";
 import { caseOf } from "./helpers.mjs";
 
 /** @typedef {import("../scripts/lib/dataset.mjs").EvalCase} EvalCase */
@@ -20,25 +21,13 @@ const [OPUS, SONNET] = MATRIX;
  * @returns {TriggerResult}
  */
 function trigger(id, { expected, predicted, allowed = expected }) {
-  const missed = expected.filter((name) => !predicted.includes(name));
-  const extra = predicted.filter((name) => !allowed.includes(name));
-  return {
-    id,
-    style: "clean",
-    area: "dms",
-    skipped: false,
-    expected,
+  const acceptable = allowed.filter((name) => !expected.includes(name));
+  const score = scoreCase(
+    caseOf(id, expected, { expect: { acceptable } }),
     predicted,
-    absent: [],
-    missed,
-    extra,
-    avoided: [],
-    recall: (expected.length - missed.length) / expected.length,
-    precision: predicted.length
-      ? (predicted.length - extra.length) / predicted.length
-      : 1,
-    pass: !missed.length,
-  };
+    new Set(expected),
+  );
+  return { ...score, pass: !score.missed.length };
 }
 
 /**

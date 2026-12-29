@@ -14,7 +14,7 @@ import {
 } from "../../plugin/scripts/lib/safe-read.mjs";
 import { isRecord, isText } from "../../plugin/scripts/lib/values.mjs";
 
-/** @typedef {import("./cases.mjs").SourcedCase} SourcedCase */
+/** @typedef {import("./dataset.mjs").EvalCase} EvalCase */
 /** @typedef {import("./corpus.mjs").Skill} Skill */
 /** @typedef {import("./corpus.mjs").RepoSkill} RepoSkill */
 
@@ -262,10 +262,9 @@ function isRepoSkill(value) {
 
 /**
  * @param {EvalValues} values
- * @param {{ defaultProject?: boolean }} [options]
  * @returns {CorpusSelection}
  */
-export function corpusOptions(values, { defaultProject = true } = {}) {
+export function corpusOptions(values) {
   const published = values.published
     ? fieldOf(readJsonFile(PUBLISHED_FILE), "packages")
     : [];
@@ -283,8 +282,7 @@ export function corpusOptions(values, { defaultProject = true } = {}) {
   const packages = [...listOption(values.packages), ...published];
   const dirs = (values.skills ?? []).map((dir) => existingDir(dir, "skills"));
   const wantsProject =
-    values.project !== undefined ||
-    (defaultProject && !dirs.length && !packages.length);
+    values.project !== undefined || (!dirs.length && !packages.length);
   const project = wantsProject ? projectDir(values) : undefined;
   return { project, dirs, packages, repoSkills };
 }
@@ -292,7 +290,7 @@ export function corpusOptions(values, { defaultProject = true } = {}) {
 /**
  * @param {EvalValues} values
  * @param {{ name: string, dir: string }[]} skills
- * @returns {{ selected: SourcedCase[], shadowed: SourcedCase[] }}
+ * @returns {{ selected: EvalCase[], shadowed: EvalCase[] }}
  */
 export function selectCases(values, skills) {
   const { cases, shadowed } = loadCases({
@@ -312,13 +310,10 @@ export function selectCases(values, skills) {
 
 /**
  * @param {EvalValues} values
- * @param {{ defaultProject?: boolean }} [options]
  * @returns {Promise<Skill[]>}
  */
-export async function loadSkills(values, options) {
-  const { skills, duplicates } = await loadCorpus(
-    corpusOptions(values, options),
-  );
+export async function loadSkills(values) {
+  const { skills, duplicates } = await loadCorpus(corpusOptions(values));
   if (!skills.length)
     fail(
       "the corpus is empty: no SKILL.md found (see --project, --skills, --packages)",

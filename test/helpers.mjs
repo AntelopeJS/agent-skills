@@ -1,4 +1,5 @@
 import {
+  chmodSync,
   mkdtempSync,
   mkdirSync,
   writeFileSync,
@@ -8,11 +9,10 @@ import {
 import { join, dirname, relative } from "node:path";
 import { tmpdir } from "node:os";
 import { execFileSync } from "node:child_process";
-import { fileURLToPath } from "node:url";
 
 /** @typedef {import("../scripts/lib/dataset.mjs").EvalCase} EvalCase */
 /** @typedef {import("../scripts/lib/dataset.mjs").EvalExpect} EvalExpect */
-/** @typedef {import("../scripts/lib/requests.mjs").RunSkill} RunSkill */
+/** @typedef {import("../scripts/lib/model.mjs").RequestSkill} RequestSkill */
 
 /**
  * What `caseOf` lets a test change: the fields of a case besides its id and
@@ -30,18 +30,22 @@ import { fileURLToPath } from "node:url";
  * @property {string} [dir]
  */
 
-const SCRIPTS_DIR = join(
-  dirname(fileURLToPath(import.meta.url)),
-  "..",
-  "plugin",
-  "scripts",
-);
+const SCRIPTS_DIR = join(import.meta.dirname, "..", "plugin", "scripts");
+/** @type {string | undefined} */
+let tempRoot;
 
 /**
+ * Creates a temporary folder under one per-process root that is removed on exit.
  * @returns {string}
  */
 export function makeTempDir() {
-  return mkdtempSync(join(tmpdir(), "ajs-plugin-test-"));
+  if (!tempRoot) {
+    tempRoot = mkdtempSync(join(tmpdir(), "ajs-plugin-test-"));
+    process.once("exit", () => {
+      if (tempRoot) rmSync(tempRoot, { recursive: true, force: true });
+    });
+  }
+  return mkdtempSync(join(tempRoot, "case-"));
 }
 
 /**
@@ -64,11 +68,42 @@ export function writeFile(path, content) {
 
 /**
  * @param {string} path
+ * @param {string[]} lines
+ * @returns {string}
+ */
+export function writeExecutable(path, lines) {
+  writeFile(path, `${lines.join("\n")}\n`);
+  chmodSync(path, 0o755);
+  return path;
+}
+
+/**
+ * @param {string} path
  * @param {unknown} value
  * @returns {void}
  */
 export function writeJson(path, value) {
   writeFile(path, `${JSON.stringify(value, null, 2)}\n`);
+}
+
+/**
+ * Writes a consumer project with one package installed in `node_modules`.
+ * @param {string} root
+ * @param {string} name
+ * @param {Record<string, unknown>} manifest
+ * @param {Record<string, string>} files
+ * @returns {string} the installed package directory
+ */
+export function writeInstalledPackage(root, name, manifest, files) {
+  writeJson(join(root, "package.json"), {
+    name: "consumer",
+    dependencies: { [name]: "^1.0.0" },
+  });
+  const dir = join(root, "node_modules", ...name.split("/"));
+  writeJson(join(dir, "package.json"), { name, version: "1.0.0", ...manifest });
+  for (const [file, content] of Object.entries(files))
+    writeFile(join(dir, file), content);
+  return dir;
 }
 
 /**
@@ -136,7 +171,7 @@ export function runScript(script, cwd, args = [], env = process.env) {
  * A corpus skill as `loadCorpus` returns it.
  * @param {string} name
  * @param {SkillOverrides} [extra]
- * @returns {RunSkill & { dir: string }}
+ * @returns {RequestSkill & { dir: string }}
  */
 export function skillOf(name, extra = {}) {
   return {
@@ -144,7 +179,6 @@ export function skillOf(name, extra = {}) {
     description: `${name} description`,
     content: `Body of ${name}.`,
     dir: "/nowhere",
-    source: "test",
     ...extra,
   };
 }

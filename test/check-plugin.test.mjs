@@ -1,4 +1,4 @@
-import { test, beforeEach, afterEach } from "node:test";
+import { test, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import { symlinkSync } from "node:fs";
 import { join } from "node:path";
@@ -78,8 +78,6 @@ beforeEach(() => {
       "Run `node <skill-dir>/../../scripts/sync-skills.mjs --list`.",
     );
 });
-
-afterEach(() => removeDir(root));
 
 void test("passes a plugin folder the marketplaces point at, with exact allowed-tools, silently", () => {
   assert.deepEqual(check(), { status: 0, output: "" });

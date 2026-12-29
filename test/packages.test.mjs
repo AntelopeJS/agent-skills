@@ -1,18 +1,12 @@
 import { test, beforeEach, afterEach } from "node:test";
 import assert from "node:assert/strict";
-import {
-  chmodSync,
-  existsSync,
-  lstatSync,
-  mkdirSync,
-  symlinkSync,
-} from "node:fs";
+import { existsSync, lstatSync, mkdirSync, symlinkSync } from "node:fs";
 import { delimiter, join } from "node:path";
 import { execFileSync } from "node:child_process";
 import { pathToFileURL } from "node:url";
 
 import { fetchPackage, fetchRepoSkills } from "../scripts/lib/packages.mjs";
-import { link, makeTempDir, removeDir, writeFile } from "./helpers.mjs";
+import { link, makeTempDir, writeExecutable, writeFile } from "./helpers.mjs";
 
 /** @type {string} */
 let root;
@@ -22,27 +16,21 @@ let path;
 beforeEach(() => {
   root = makeTempDir();
   path = process.env.PATH;
-  const npm = join(root, "bin", "npm");
-  writeFile(
-    npm,
-    [
-      "#!/bin/sh",
-      'dest="$4"',
-      'src=$(mktemp -d "$dest/src.XXXXXX")',
-      'mkdir "$src/package"',
-      'echo \'{"name":"@acme/kit","version":"1.0.0"}\' > "$src/package/package.json"',
-      'tar -czf "$dest/acme-kit-1.0.0.tgz" -C "$src" package',
-      'rm -rf "$src"',
-      'echo \'[{"name":"@acme/kit","version":"1.0.0","filename":"acme-kit-1.0.0.tgz"}]\'',
-    ].join("\n"),
-  );
-  chmodSync(npm, 0o755);
+  writeExecutable(join(root, "bin", "npm"), [
+    "#!/bin/sh",
+    'dest="$4"',
+    'src=$(mktemp -d "$dest/src.XXXXXX")',
+    'mkdir "$src/package"',
+    'echo \'{"name":"@acme/kit","version":"1.0.0"}\' > "$src/package/package.json"',
+    'tar -czf "$dest/acme-kit-1.0.0.tgz" -C "$src" package',
+    'rm -rf "$src"',
+    'echo \'[{"name":"@acme/kit","version":"1.0.0","filename":"acme-kit-1.0.0.tgz"}]\'',
+  ]);
   process.env.PATH = `${join(root, "bin")}${delimiter}${path}`;
 });
 
 afterEach(() => {
   process.env.PATH = path;
-  removeDir(root);
 });
 
 void test("two specs of the same version fetched together share one extracted copy", async () => {

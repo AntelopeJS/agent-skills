@@ -51,19 +51,17 @@ const PERCENT = 100;
 const NOT_APPLICABLE = "-";
 
 /**
+ * @template T
  * @param {number} part
  * @param {number} whole
- * @param {number} empty
- * @returns {number}
+ * @param {T} empty
+ * @returns {number | T}
  */
-function ratio(part, whole, empty) {
+export function ratio(part, whole, empty) {
   return whole === 0 ? empty : part / whole;
 }
 
 /**
- * Precision and recall of the skills an agent (or the baseline) picks for each
- * case, the overall summary against thresholds, and the printed table.
- *
  * Scores one case. Expected skills missing from the corpus are reported as
  * `absent` and left out of recall; when none is left the case is `skipped`.
  * @param {EvalCase} evalCase
@@ -108,7 +106,7 @@ export function scoreCase(evalCase, predicted, corpusNames) {
  * @param {number[]} values
  * @returns {number}
  */
-function mean(values) {
+export function mean(values) {
   return ratio(
     values.reduce((sum, value) => sum + value, 0),
     values.length,
@@ -161,7 +159,7 @@ export function summarize(scores, { minRecall = 0, minPrecision = 0 } = {}) {
  * @param {number} value
  * @returns {string}
  */
-function percent(value) {
+export function percent(value) {
   return `${Math.round(value * PERCENT)}%`;
 }
 

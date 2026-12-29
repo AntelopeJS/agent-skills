@@ -1,9 +1,11 @@
 import { answerRequest } from "./model.mjs";
+import { percent } from "./scoring.mjs";
 import { listedVariables } from "./sketch-variables.mjs";
 
 /** @typedef {import("./dataset.mjs").EvalCase} EvalCase */
 /** @typedef {import("./model.mjs").ModelBackend} ModelBackend */
 /** @typedef {import("./model.mjs").RequestSkill} RequestSkill */
+/** @typedef {import("./run-score.mjs").RunVerifier} RunVerifier */
 
 /**
  * What the content checks of a case found in an answer.
@@ -11,18 +13,6 @@ import { listedVariables } from "./sketch-variables.mjs";
  * @property {string[]} missingMentions Names the answer had to mention and did not.
  * @property {string[]} forbiddenMentions Names the answer had to avoid and used.
  * @property {boolean} behaviourOk Whether the answer showed the expected behaviour.
- */
-
-/**
- * What `verify` says of an answer: how many API names it checked and which are unknown.
- * @typedef {object} AnswerReport
- * @property {number} checked
- * @property {{ name: string }[]} findings
- */
-
-/**
- * Checks an answer's API names against the installed packages.
- * @typedef {(answer: string) => Promise<AnswerReport>} AnswerVerifier
  */
 
 /**
@@ -63,7 +53,6 @@ import { listedVariables } from "./sketch-variables.mjs";
  * @property {boolean} passed
  */
 
-const PERCENT = 100;
 const FENCE_RE = /^\s*(```|~~~)/m;
 const OPTION_LINE_RE =
   /^\s*(?:\d+[.)]|[A-Da-d][.)]|[-*+]|\*\*(?:\d+|[A-Da-d])[.)]?\*\*[.)]?|\|[^|\n]+\|)\s*\S/;
@@ -87,18 +76,6 @@ const HTML_TAG_RE = /<([a-z][a-z\d]*)(?=[\s/>])/g;
 const RAW_CONTROLS = new Set(["button", "input", "select", "textarea"]);
 const MIN_ATOMS = 3;
 const MAX_OWN_ELEMENTS = 6;
-
-/**
- * Answer-quality eval: the model answers each case with the case's expected
- * skills loaded, and `verify` counts the API names it invented.
- *
- * @param {string} answer
- * @param {string} name
- * @returns {boolean}
- */
-function mentions(answer, name) {
-  return answer.includes(name);
-}
 
 /**
  * @param {string} answer
@@ -155,7 +132,7 @@ export function unlistedVariables(answer) {
  * @param {string} answer
  * @returns {string[]}
  */
-export function writtenNodeTypes(answer) {
+function writtenNodeTypes(answer) {
   return (answer.match(CODE_BLOCK_RE) ?? []).flatMap((block) =>
     [...block.matchAll(NODE_TYPE_RE)].map(([, type]) => type),
   );
@@ -167,7 +144,7 @@ export function writtenNodeTypes(answer) {
  * @param {string} answer
  * @returns {{ atoms: Set<string>, ownElements: string[] }}
  */
-export function templateMarkup(answer) {
+function templateMarkup(answer) {
   const templates = (answer.match(CODE_BLOCK_RE) ?? []).flatMap(
     (block) => block.match(TEMPLATE_RE) ?? [],
   );
@@ -240,8 +217,8 @@ export const BEHAVIOUR_FAILURES = {
 export function checkAnswer(evalCase, answer) {
   const { mustMention = [], mustNotMention = [], behaviour } = evalCase.expect;
   return {
-    missingMentions: mustMention.filter((name) => !mentions(answer, name)),
-    forbiddenMentions: mustNotMention.filter((name) => mentions(answer, name)),
+    missingMentions: mustMention.filter((name) => !answer.includes(name)),
+    forbiddenMentions: mustNotMention.filter((name) => answer.includes(name)),
     behaviourOk: behaviour ? BEHAVIOUR_CHECKS[behaviour](answer) : true,
   };
 }
@@ -250,7 +227,7 @@ export function checkAnswer(evalCase, answer) {
  * Answers one case with the skills it expects loaded and checks the answer;
  * `verify(answer)` returns a verify report.
  * @param {EvalCase} evalCase
- * @param {{ skills: RequestSkill[], backend: ModelBackend, verify: AnswerVerifier }} run
+ * @param {{ skills: RequestSkill[], backend: ModelBackend, verify: RunVerifier }} run
  * @returns {Promise<AnswerResult>}
  */
 export async function answerCase(evalCase, { skills, backend, verify }) {
@@ -314,9 +291,7 @@ function resultRow(result) {
     result.forbiddenMentions.length
       ? `forbidden: ${result.forbiddenMentions.join(", ")}`
       : "",
-    !result.behaviourOk && result.behaviour
-      ? BEHAVIOUR_FAILURES[result.behaviour]
-      : "",
+    !result.behaviourOk ? BEHAVIOUR_FAILURES[result.behaviour] : "",
   ].filter(Boolean);
   return `${result.id}  ${result.invented}/${result.checked} invented  ${notes.join("; ")}`.trimEnd();
 }
@@ -327,9 +302,8 @@ function resultRow(result) {
  * @returns {string}
  */
 export function formatAnswers(results, summary) {
-  const rate = Math.round(summary.inventedRate * PERCENT);
   const totals = [
-    `invented API names: ${summary.invented}/${summary.checked} (${rate}%) over ${summary.answered} answers, ${summary.skipped} skipped`,
+    `invented API names: ${summary.invented}/${summary.checked} (${percent(summary.inventedRate)}) over ${summary.answered} answers, ${summary.skipped} skipped`,
     `missing expected names: ${summary.missingMentions} answers; forbidden names: ${summary.forbiddenMentions}; failed behaviours: ${summary.behaviourFailures}`,
   ];
   return [...results.map(resultRow), "", ...totals].join("\n");

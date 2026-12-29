@@ -1,34 +1,23 @@
-import {
-  existsSync,
-  readFileSync,
-  readdirSync,
-  realpathSync,
-  statSync,
-} from "node:fs";
-import { basename, dirname, join, resolve } from "node:path";
+import { existsSync, readFileSync, readdirSync, realpathSync } from "node:fs";
+import { basename, join, resolve } from "node:path";
 import { execFileSync } from "node:child_process";
-import { fileURLToPath } from "node:url";
 
 import { parseFrontmatter } from "./frontmatter.mjs";
 import { fetchPackage, fetchRepoSkills } from "./packages.mjs";
 import { parseJson } from "../../plugin/scripts/lib/json.mjs";
-import { fieldOf, insidePackage } from "../../plugin/scripts/lib/safe-read.mjs";
+import {
+  fieldOf,
+  insidePackage,
+  isDirectorySafe,
+} from "../../plugin/scripts/lib/safe-read.mjs";
 import { isRecord, isText } from "../../plugin/scripts/lib/values.mjs";
 
 /**
  * @typedef {object} Skill
  * @property {string} name
  * @property {string} description
- * @property {string} path
  * @property {string} dir
- * @property {unknown} source
  * @property {string} content
- */
-
-/**
- * @typedef {object} SkillSource
- * @property {string} dir
- * @property {unknown} source
  */
 
 /**
@@ -51,33 +40,17 @@ import { isRecord, isText } from "../../plugin/scripts/lib/values.mjs";
 /**
  * @typedef {object} SyncedSkill
  * @property {string} target
- * @property {string} package
  */
 
 const SKILL_FILE = "SKILL.md";
 const SYNC_SCRIPT = join(
-  dirname(fileURLToPath(import.meta.url)),
+  import.meta.dirname,
   "..",
   "..",
   "plugin",
   "scripts",
   "sync-skills.mjs",
 );
-
-/**
- * The skill corpus an eval runs against: every SKILL.md of a project (found
- * the way the sync finds them), of explicit directories, or of npm packages.
- *
- * @param {string} path
- * @returns {boolean}
- */
-function isDirectory(path) {
-  try {
-    return statSync(path).isDirectory();
-  } catch {
-    return false;
-  }
-}
 
 /**
  * @param {string} dir
@@ -87,7 +60,7 @@ function childDirs(dir) {
   return readdirSync(dir)
     .filter((entry) => !entry.startsWith(".") && entry !== "node_modules")
     .map((entry) => join(dir, entry))
-    .filter(isDirectory);
+    .filter(isDirectorySafe);
 }
 
 /**
@@ -97,7 +70,7 @@ function childDirs(dir) {
  * @returns {string[]}
  */
 function skillDirsUnder(dir, depth = Infinity, parents = []) {
-  if (!isDirectory(dir)) return [];
+  if (!isDirectorySafe(dir)) return [];
   if (existsSync(join(dir, SKILL_FILE))) return [dir];
   const real = realpathSync(dir);
   if (depth === 0 || parents.includes(real)) return [];
@@ -108,15 +81,15 @@ function skillDirsUnder(dir, depth = Infinity, parents = []) {
 
 /**
  * @param {string} skillDir
- * @param {unknown} source
  * @returns {Skill}
  */
-function readSkill(skillDir, source) {
-  const path = join(skillDir, SKILL_FILE);
-  const { data, body } = parseFrontmatter(readFileSync(path, "utf8"));
+function readSkill(skillDir) {
+  const { data, body } = parseFrontmatter(
+    readFileSync(join(skillDir, SKILL_FILE), "utf8"),
+  );
   const name = isText(data.name) && data.name ? data.name : basename(skillDir);
   const description = isText(data.description) ? data.description : "";
-  return { name, description, path, dir: skillDir, source, content: body };
+  return { name, description, dir: skillDir, content: body };
 }
 
 /**
@@ -124,12 +97,12 @@ function readSkill(skillDir, source) {
  * @returns {value is SyncedSkill}
  */
 function isSyncedSkill(value) {
-  return isRecord(value) && isText(value.target) && isText(value.package);
+  return isRecord(value) && isText(value.target);
 }
 
 /**
  * @param {string} project
- * @returns {SkillSource[]}
+ * @returns {string[]}
  */
 function projectSkillDirs(project) {
   const output = execFileSync(
@@ -144,36 +117,33 @@ function projectSkillDirs(project) {
   const skills = fieldOf(parseJson(output), "skills");
   return (Array.isArray(skills) ? skills : [])
     .filter(isSyncedSkill)
-    .map((skill) => ({
-      dir: resolve(project, skill.target),
-      source: skill.package,
-    }));
+    .map((skill) => resolve(project, skill.target));
 }
 
 /**
  * @param {string} dir
- * @returns {SkillSource[]}
+ * @returns {string[]}
  */
 function packageSkillDirs(dir) {
   const pkg = parseJson(readFileSync(join(dir, "package.json"), "utf8"));
   const skills = fieldOf(fieldOf(pkg, "antelopeJs"), "skills");
   const declared = Array.isArray(skills) ? skills : [];
-  const source = fieldOf(pkg, "name");
+  const name = fieldOf(pkg, "name");
   return declared
     .filter(isText)
     .flatMap((rel) => skillDirsUnder(resolve(dir, rel), 1))
     .map((skillDir) => {
       if (!insidePackage(dir, join(skillDir, SKILL_FILE)))
         throw new Error(
-          `${String(source)}: ${skillDir} leads outside the package.`,
+          `${String(name)}: ${skillDir} leads outside the package.`,
         );
-      return { dir: skillDir, source };
+      return skillDir;
     });
 }
 
 /**
  * @param {CorpusOptions} options
- * @returns {Promise<SkillSource[]>}
+ * @returns {Promise<string[]>}
  */
 async function sourcesOf({
   project,
@@ -191,21 +161,16 @@ async function sourcesOf({
     ),
   ]);
   return [
-    ...dirs.flatMap((dir) =>
-      skillDirsUnder(resolve(dir)).map((skillDir) => ({
-        dir: skillDir,
-        source: resolve(dir),
-      })),
-    ),
+    ...dirs.flatMap((dir) => skillDirsUnder(resolve(dir))),
     ...(project ? projectSkillDirs(resolve(project)) : []),
     ...fetched.flatMap(packageSkillDirs),
     ...repoSkills.map(({ repo, skill }) => {
       const dir = join(repoDirs[repos.indexOf(repo)], skill);
       if (!existsSync(join(dir, SKILL_FILE)))
         throw new Error(`${repo} has no .agents/skills/${skill}/${SKILL_FILE}`);
-      if (readSkill(dir, repo).name !== skill)
+      if (readSkill(dir).name !== skill)
         throw new Error(`${repo} names .agents/skills/${skill} otherwise`);
-      return { dir, source: repo };
+      return dir;
     }),
   ];
 }
@@ -223,8 +188,8 @@ export async function loadCorpus(options) {
   const skills = new Map();
   /** @type {Skill[]} */
   const duplicates = [];
-  for (const { dir, source } of await sourcesOf(options)) {
-    const skill = readSkill(dir, source);
+  for (const dir of await sourcesOf(options)) {
+    const skill = readSkill(dir);
     if (skills.has(skill.name)) duplicates.push(skill);
     else skills.set(skill.name, skill);
   }

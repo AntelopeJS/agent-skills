@@ -1,9 +1,9 @@
-import { test, beforeEach, afterEach } from "node:test";
+import { test, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import { join } from "node:path";
 import { execFileSync, spawnSync } from "node:child_process";
 
-import { makeTempDir, removeDir, writeFile, writeJson } from "./helpers.mjs";
+import { makeTempDir, writeFile, writeJson } from "./helpers.mjs";
 
 const SCRIPT = join(
   import.meta.dirname,
@@ -80,8 +80,6 @@ beforeEach(() => {
   commit("release");
   git("branch", "release");
 });
-
-afterEach(() => removeDir(root));
 
 void test("passes when nothing the plugin ships changed", () => {
   edit("README.md");

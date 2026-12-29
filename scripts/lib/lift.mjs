@@ -1,3 +1,6 @@
+import { table } from "./report.mjs";
+import { percent } from "./scoring.mjs";
+
 /** @typedef {import("./dataset.mjs").EvalCase} EvalCase */
 /** @typedef {import("./matrix.mjs").MatrixEntry} MatrixEntry */
 /** @typedef {import("./run-score.mjs").ScoredRun} ScoredRun */
@@ -37,7 +40,6 @@
  * @property {boolean} noLift
  */
 
-const PERCENT = 100;
 const EPSILON = 1e-9;
 
 /**
@@ -81,7 +83,7 @@ function tally(withResults, withoutResults, byCase) {
 }
 
 /**
- * The baseline lift of decision 5: per skill and model, the share of its
+ * The baseline lift: per skill and model, the share of its
  * answers cases that pass with the skills loaded against with none loaded.
  * A model of one run only and a case missing an answer in either run are left
  * out, and a skill left with no case on a model has no entry for it. A skill
@@ -125,13 +127,8 @@ export function computeLift(withSkills, withoutSkills) {
  * @param {number} value
  * @returns {string}
  */
-const pct = (value) => `${Math.round(value * PERCENT)}%`;
-/**
- * @param {number} value
- * @returns {string}
- */
 const signed = (value) =>
-  `${value > 0 ? "+" : ""}${Math.round(value * PERCENT)}`;
+  `${value > 0 ? "+" : ""}${percent(value).slice(0, -1)}`;
 
 /**
  * One Markdown table: skill, per-model cases / with / without / lift, mean
@@ -149,22 +146,17 @@ export function formatLift(rows, modelIds) {
     ...ids.map((id) => `${id} (cases: with / without / lift)`),
     "Mean lift",
   ];
-  /** @param {string[]} cells */
-  const line = (cells) => `| ${cells.join(" | ")} |`;
-  return [
-    line(header),
-    line(header.map(() => "---")),
-    ...rows.map((row) =>
-      line([
-        row.skill,
-        ...ids.map((id) => {
-          const item = row.models.find((entry) => entry.model === id);
-          return item
-            ? `${item.cases}: ${pct(item.withScore)} / ${pct(item.withoutScore)} / ${signed(item.lift)}`
-            : "not run";
-        }),
-        `${signed(row.meanLift)}${row.noLift ? " (no lift)" : ""}`,
-      ]),
-    ),
-  ].join("\n");
+  return table(
+    header,
+    rows.map((row) => [
+      row.skill,
+      ...ids.map((id) => {
+        const item = row.models.find((entry) => entry.model === id);
+        return item
+          ? `${item.cases}: ${percent(item.withScore)} / ${percent(item.withoutScore)} / ${signed(item.lift)}`
+          : "not run";
+      }),
+      `${signed(row.meanLift)}${row.noLift ? " (no lift)" : ""}`,
+    ]),
+  );
 }

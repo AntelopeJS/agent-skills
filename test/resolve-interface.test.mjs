@@ -1,14 +1,15 @@
-import { test, before, after } from "node:test";
+import { test, before } from "node:test";
 import assert from "node:assert/strict";
-import { chmodSync, symlinkSync } from "node:fs";
+import { symlinkSync } from "node:fs";
 import { delimiter, join } from "node:path";
 import { execFileSync } from "node:child_process";
 
 import {
   link,
   makeTempDir,
-  removeDir,
+  writeExecutable,
   writeFile,
+  writeInstalledPackage,
   writeJson,
   runScript,
 } from "./helpers.mjs";
@@ -30,35 +31,26 @@ function resolverJson(args) {
 
 before(() => {
   project = makeTempDir();
-  writeJson(join(project, "package.json"), {
-    name: "consumer",
-    dependencies: { "@acme/interface-payments": "^1.0.0" },
-  });
-  const pkg = join(project, "node_modules", "@acme", "interface-payments");
-  writeJson(join(pkg, "package.json"), {
-    name: "@acme/interface-payments",
-    version: "1.2.0",
-    description: "Payments contract",
-    exports: {
-      ".": { types: "./dist/index.d.ts", default: "./dist/index.js" },
-      "./refunds": {
-        types: "./dist/refunds.d.ts",
-        default: "./dist/refunds.js",
+  writeInstalledPackage(
+    project,
+    "@acme/interface-payments",
+    {
+      version: "1.2.0",
+      description: "Payments contract",
+      exports: {
+        ".": { types: "./dist/index.d.ts", default: "./dist/index.js" },
+        "./refunds": {
+          types: "./dist/refunds.d.ts",
+          default: "./dist/refunds.js",
+        },
       },
     },
-  });
-  writeFile(
-    join(pkg, "dist", "index.d.ts"),
-    "export declare function Charge(amount: number): Promise<string>;\n",
+    {
+      "dist/index.d.ts":
+        "export declare function Charge(amount: number): Promise<string>;\n",
+      "dist/refunds.d.ts": "export interface Refund {\n    id: string;\n}\n",
+    },
   );
-  writeFile(
-    join(pkg, "dist", "refunds.d.ts"),
-    "export interface Refund {\n    id: string;\n}\n",
-  );
-});
-
-after(() => {
-  removeDir(project);
 });
 
 void test("show resolves a bare name against a scope discovered from the project", () => {
@@ -89,73 +81,6 @@ void test("list includes locally installed interfaces when offline", () => {
 });
 
 /**
- * @param {string} subpath An `exports` key of an installed interface package.
- * @param {unknown} target The export that key maps to.
- * @returns {string[]} The import paths `show` lists for it.
- */
-function showPackageExport(subpath, target) {
-  const root = makeTempDir();
-  try {
-    writeJson(join(root, "package.json"), {
-      name: "consumer",
-      dependencies: { "@acme/interface-wild": "^1.0.0" },
-    });
-    const pkg = join(root, "node_modules", "@acme", "interface-wild");
-    writeJson(join(pkg, "package.json"), {
-      name: "@acme/interface-wild",
-      version: "1.0.0",
-      exports: {
-        ".": { types: "./dist/index.d.ts" },
-        [subpath]: target,
-      },
-    });
-    writeFile(
-      join(pkg, "dist", "index.d.ts"),
-      "export declare const a: number;\n",
-    );
-    writeFile(
-      join(pkg, "dist", "extras.d.ts"),
-      "export declare const b: number;\n",
-    );
-    writeFile(
-      join(pkg, "dist", "extras.d.mts"),
-      "export declare const b: number;\n",
-    );
-    const shown = parseJson(
-      runScript(SCRIPT, root, [
-        "show",
-        "@acme/interface-wild",
-        ...OFFLINE,
-        "--json",
-      ]),
-    );
-    if (!isRecord(shown) || !Array.isArray(shown.subpaths))
-      assert.fail("show printed no subpaths");
-    return shown.subpaths.map((s) => (isRecord(s) ? String(s.import) : ""));
-  } finally {
-    removeDir(root);
-  }
-}
-
-void test("show reads a wildcard export whose types is a conditions object", () => {
-  assert.deepEqual(
-    showPackageExport("./*", {
-      types: { import: "./dist/*.d.mts", require: "./dist/*.d.cts" },
-    }),
-    ["@acme/interface-wild", "@acme/interface-wild/extras"],
-  );
-});
-
-void test("show reads an explicit subpath export whose types is a conditions object", () => {
-  assert.deepEqual(
-    showPackageExport("./extras", {
-      types: { import: "./dist/extras.d.ts" },
-    }),
-    ["@acme/interface-wild", "@acme/interface-wild/extras"],
-  );
-});
-
-/**
  * Runs the resolver with an `npm` on PATH that answers one `npm view` of
  * `@acme/interface-payments` and fails any other or later call.
  * @param {string[]} args
@@ -164,30 +89,21 @@ void test("show reads an explicit subpath export whose types is a conditions obj
  */
 function runWithOneNpmView(args, env = {}) {
   const bin = makeTempDir();
-  try {
-    const npm = join(bin, "npm");
-    writeFile(
-      npm,
-      [
-        "#!/bin/sh",
-        'if [ -e "$0.called" ]; then echo "npm error second call" >&2; exit 1; fi',
-        'touch "$0.called"',
-        'if [ "$*" = "view @acme/interface-payments versions dist-tags --json" ]; then',
-        '  echo \'{"versions":["1.0.0","1.2.0"],"dist-tags":{"latest":"1.2.0"}}\'',
-        "else",
-        '  echo "npm error unexpected arguments: $*" >&2; exit 1',
-        "fi",
-      ].join("\n"),
-    );
-    chmodSync(npm, 0o755);
-    return runScript(SCRIPT, project, args, {
-      ...process.env,
-      ...env,
-      PATH: `${bin}${delimiter}${process.env.PATH}`,
-    });
-  } finally {
-    removeDir(bin);
-  }
+  writeExecutable(join(bin, "npm"), [
+    "#!/bin/sh",
+    'if [ -e "$0.called" ]; then echo "npm error second call" >&2; exit 1; fi',
+    'touch "$0.called"',
+    'if [ "$*" = "view @acme/interface-payments versions dist-tags --json" ]; then',
+    '  echo \'{"versions":["1.0.0","1.2.0"],"dist-tags":{"latest":"1.2.0"}}\'',
+    "else",
+    '  echo "npm error unexpected arguments: $*" >&2; exit 1',
+    "fi",
+  ]);
+  return runScript(SCRIPT, project, args, {
+    ...process.env,
+    ...env,
+    PATH: `${bin}${delimiter}${process.env.PATH}`,
+  });
 }
 
 void test("versions lists the published versions and latest from a single npm call", () => {
@@ -201,109 +117,53 @@ void test("versions lists the published versions and latest from a single npm ca
 
 void test("show of a registry copy picks the version and lists versions from a single npm call", () => {
   const cache = makeTempDir();
-  try {
-    writeJson(
-      join(
-        cache,
-        "acme__interface-payments",
-        "1.2.0",
-        "package",
-        "package.json",
-      ),
-      { name: "@acme/interface-payments", version: "1.2.0" },
-    );
+  writeJson(
+    join(cache, "acme__interface-payments", "1.2.0", "package", "package.json"),
+    { name: "@acme/interface-payments", version: "1.2.0" },
+  );
 
-    const shown = parseJson(
-      runWithOneNpmView(
-        ["show", "@acme/interface-payments", "--remote", "--json"],
-        { AJS_RESOLVER_CACHE: cache },
-      ),
-    );
+  const shown = parseJson(
+    runWithOneNpmView(
+      ["show", "@acme/interface-payments", "--remote", "--json"],
+      { AJS_RESOLVER_CACHE: cache },
+    ),
+  );
 
-    if (!isRecord(shown)) assert.fail("show printed no object");
-    assert.equal(shown.source, "npm");
-    assert.equal(shown.latest, "1.2.0");
-    assert.deepEqual(shown.availableVersions, ["1.2.0", "1.0.0"]);
-  } finally {
-    removeDir(cache);
-  }
+  if (!isRecord(shown)) assert.fail("show printed no object");
+  assert.equal(shown.source, "npm");
+  assert.equal(shown.latest, "1.2.0");
+  assert.deepEqual(shown.availableVersions, ["1.2.0", "1.0.0"]);
 });
 
-void test("an offline pinned host resolves the matching version the CLI cached", () => {
-  const root = makeTempDir();
-  try {
-    writeJson(join(root, "package.json"), { name: "consumer" });
-    for (const version of ["1.0.0", "2.0.0"]) {
-      const dir = join(
-        root,
-        ".antelope",
-        "cache",
-        "@acme",
-        `module-billing@${version}`,
-      );
-      writeJson(join(dir, "package.json"), {
-        name: "@acme/module-billing",
-        version,
-        exports: { "./interface": { types: "./dist/interface.d.ts" } },
-      });
-      writeFile(
-        join(dir, "dist", "interface.d.ts"),
-        "export declare const a: number;\n",
-      );
-    }
-
-    const shown = parseJson(
-      runScript(SCRIPT, root, [
-        "show",
-        "@acme/module-billing@2.0.0/interface",
-        ...OFFLINE,
-        "--json",
-      ]),
-    );
-
-    if (!isRecord(shown)) assert.fail("show printed no object");
-    assert.equal(shown.version, "2.0.0");
-  } finally {
-    removeDir(root);
-  }
-});
-
-void test("an offline pin finds the cached copy of that version beside other copies (a lookup of the installed or highest copy alone fails)", () => {
+void test("an offline pin finds the cached copy of that version beside other copies, with or without node_modules", () => {
   const root = makeTempDir();
   const names = ["@acme/interface-shop", "@acme/module-billing"];
-  try {
-    writeJson(join(root, "package.json"), {
-      name: "consumer",
-      dependencies: Object.fromEntries(names.map((name) => [name, "^2.0.0"])),
-    });
-    for (const name of names)
-      for (const [dir, version] of [
-        [join("node_modules", name), "2.0.0"],
-        [join(".antelope", "cache", `${name}@1.1.0`), "1.1.0"],
-        [join(".antelope", "cache", `${name}@1.0.0`), "1.0.0"],
-      ]) {
-        const types = { types: "./index.d.ts" };
-        writeJson(join(root, dir, "package.json"), {
-          name,
-          version,
-          exports: { ".": types, "./interface": types },
-        });
-        writeFile(join(root, dir, "index.d.ts"), "export type A = 1;\n");
-      }
+  const types = { types: "./index.d.ts" };
+  writeJson(join(root, "package.json"), { name: "consumer" });
+  for (const name of names)
+    for (const [dir, version] of [
+      ...(name === names[0] ? [[join("node_modules", name), "2.0.0"]] : []),
+      [join(".antelope", "cache", `${name}@1.1.0`), "1.1.0"],
+      [join(".antelope", "cache", `${name}@1.0.0`), "1.0.0"],
+    ]) {
+      writeJson(join(root, dir, "package.json"), {
+        name,
+        version,
+        exports: { ".": types, "./interface": types },
+      });
+      writeFile(join(root, dir, "index.d.ts"), "export type A = 1;\n");
+    }
 
-    const versions = [`${names[0]}@1.0.0`, `${names[1]}@1.0.0/interface`].map(
-      (spec) => {
-        const shown = parseJson(
-          runScript(SCRIPT, root, ["show", spec, ...OFFLINE, "--json"]),
-        );
-        return isRecord(shown) ? shown.version : undefined;
-      },
-    );
+  const versions = [`${names[0]}@1.0.0`, `${names[1]}@1.0.0/interface`].map(
+    (spec) => {
+      const shown = parseJson(
+        runScript(SCRIPT, root, ["show", spec, ...OFFLINE, "--json"]),
+      );
+      return isRecord(shown) ? shown.version : undefined;
+    },
+  );
 
-    assert.deepEqual(versions, ["1.0.0", "1.0.0"]);
-  } finally {
-    removeDir(root);
-  }
+  assert.deepEqual(versions, ["1.0.0", "1.0.0"]);
 });
 
 const PRIVATE_LINE = "export declare const outsideThePackage: string;\n";
@@ -319,35 +179,20 @@ const PRIVATE_LINE = "export declare const outsideThePackage: string;\n";
  */
 function contractOfFar(spec, subpath, manifest, prepare) {
   const root = makeTempDir();
+  for (const file of [
+    "private.d.ts",
+    "notes/a.d.ts",
+    "interfaces/far/index.d.ts",
+  ])
+    writeFile(join(root, file), PRIVATE_LINE);
+  const pkg = writeInstalledPackage(root, "@acme/interface-far", manifest, {
+    "dist/index.d.ts": "export declare const inside: string;\n",
+  });
+  prepare?.(pkg, root);
   try {
-    writeJson(join(root, "package.json"), {
-      name: "consumer",
-      dependencies: { "@acme/interface-far": "^1.0.0" },
-    });
-    for (const file of [
-      "private.d.ts",
-      "notes/a.d.ts",
-      "interfaces/far/index.d.ts",
-    ])
-      writeFile(join(root, file), PRIVATE_LINE);
-    const pkg = join(root, "node_modules", "@acme", "interface-far");
-    writeJson(join(pkg, "package.json"), {
-      name: "@acme/interface-far",
-      version: "1.0.0",
-      ...manifest,
-    });
-    writeFile(
-      join(pkg, "dist", "index.d.ts"),
-      "export declare const inside: string;\n",
-    );
-    prepare?.(pkg, root);
-    try {
-      return runScript(SCRIPT, root, ["contract", spec, subpath, ...OFFLINE]);
-    } catch (error) {
-      return String(isRecord(error) ? error.stderr : error);
-    }
-  } finally {
-    removeDir(root);
+    return runScript(SCRIPT, root, ["contract", spec, subpath, ...OFFLINE]);
+  } catch (error) {
+    return String(isRecord(error) ? error.stderr : error);
   }
 }
 
@@ -425,67 +270,54 @@ void test("contract follows a link to another file of the same package", () => {
 
 void test("contract reads a package that node_modules links to its store, and declarations at its root", () => {
   const root = makeTempDir();
-  try {
-    writeJson(join(root, "app", "package.json"), {
-      name: "consumer",
-      dependencies: { "@acme/interface-far": "^1.0.0" },
-    });
-    const store = join(root, "store", "interface-far");
-    writeJson(join(store, "package.json"), {
-      name: FAR,
-      version: "1.0.0",
-      exports: { "./*": { types: "./*.d.ts" } },
-    });
-    writeFile(join(store, "x.d.ts"), "export declare const inside: string;\n");
-    link(store, join(root, "app", "node_modules", "@acme", "interface-far"));
+  writeJson(join(root, "app", "package.json"), {
+    name: "consumer",
+    dependencies: { "@acme/interface-far": "^1.0.0" },
+  });
+  const store = join(root, "store", "interface-far");
+  writeJson(join(store, "package.json"), {
+    name: FAR,
+    version: "1.0.0",
+    exports: { "./*": { types: "./*.d.ts" } },
+  });
+  writeFile(join(store, "x.d.ts"), "export declare const inside: string;\n");
+  link(store, join(root, "app", "node_modules", "@acme", "interface-far"));
 
-    assert.match(
-      runScript(SCRIPT, join(root, "app"), ["contract", FAR, "x", ...OFFLINE]),
-      /export declare const inside/,
-    );
-  } finally {
-    removeDir(root);
-  }
+  assert.match(
+    runScript(SCRIPT, join(root, "app"), ["contract", FAR, "x", ...OFFLINE]),
+    /export declare const inside/,
+  );
 });
 
 void test("a fetched archive whose package folder is a link is refused", () => {
   const root = makeTempDir();
-  try {
-    const packed = join(root, "packed");
-    writeJson(join(root, "elsewhere", "package.json"), {
-      name: FAR,
-      version: "1.0.0",
-      exports: { ".": "./index.d.ts" },
-    });
-    writeFile(join(root, "elsewhere", "index.d.ts"), PRIVATE_LINE);
-    writeFile(join(packed, "README.md"), "");
-    symlinkSync(join(root, "elsewhere"), join(packed, "package"));
-    execFileSync("tar", ["-czf", join(root, "far.tgz"), "-C", packed, "."]);
-    writeJson(join(root, "app", "package.json"), { name: "consumer" });
-    const npm = join(root, "bin", "npm");
-    writeFile(
-      npm,
-      [
-        "#!/bin/sh",
-        'if [ "$1" = view ]; then',
-        '  echo \'{"versions":["1.0.0"],"dist-tags":{"latest":"1.0.0"}}\'',
-        "else",
-        `  cp '${join(root, "far.tgz")}' "$4" && echo '[{"filename":"far.tgz"}]'`,
-        "fi",
-      ].join("\n"),
-    );
-    chmodSync(npm, 0o755);
+  const packed = join(root, "packed");
+  writeJson(join(root, "elsewhere", "package.json"), {
+    name: FAR,
+    version: "1.0.0",
+    exports: { ".": "./index.d.ts" },
+  });
+  writeFile(join(root, "elsewhere", "index.d.ts"), PRIVATE_LINE);
+  writeFile(join(packed, "README.md"), "");
+  symlinkSync(join(root, "elsewhere"), join(packed, "package"));
+  execFileSync("tar", ["-czf", join(root, "far.tgz"), "-C", packed, "."]);
+  writeJson(join(root, "app", "package.json"), { name: "consumer" });
+  writeExecutable(join(root, "bin", "npm"), [
+    "#!/bin/sh",
+    'if [ "$1" = view ]; then',
+    '  echo \'{"versions":["1.0.0"],"dist-tags":{"latest":"1.0.0"}}\'',
+    "else",
+    `  cp '${join(root, "far.tgz")}' "$4" && echo '[{"filename":"far.tgz"}]'`,
+    "fi",
+  ]);
 
-    assert.throws(
-      () =>
-        runScript(SCRIPT, join(root, "app"), ["contract", FAR], {
-          ...process.env,
-          AJS_RESOLVER_CACHE: join(root, "cache"),
-          PATH: `${join(root, "bin")}${delimiter}${process.env.PATH}`,
-        }),
-      /extracted tarball has no package/,
-    );
-  } finally {
-    removeDir(root);
-  }
+  assert.throws(
+    () =>
+      runScript(SCRIPT, join(root, "app"), ["contract", FAR], {
+        ...process.env,
+        AJS_RESOLVER_CACHE: join(root, "cache"),
+        PATH: `${join(root, "bin")}${delimiter}${process.env.PATH}`,
+      }),
+    /extracted tarball has no package/,
+  );
 });

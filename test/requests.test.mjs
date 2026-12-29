@@ -1,4 +1,4 @@
-import { test, beforeEach, afterEach } from "node:test";
+import { test, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import { join } from "node:path";
 
@@ -28,10 +28,6 @@ let dir;
 
 beforeEach(() => {
   dir = join(makeTempDir(), "run");
-});
-
-afterEach(() => {
-  removeDir(join(dir, ".."));
 });
 
 const SKILLS = [skillOf("dms-pages"), skillOf("dms-mailing")];

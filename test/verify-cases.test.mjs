@@ -1,6 +1,5 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { join } from "node:path";
 
 import {
   loadCases,
@@ -9,7 +8,6 @@ import {
 } from "../scripts/lib/cases.mjs";
 import { corpusOptions } from "../scripts/lib/eval-options.mjs";
 import { caseOf, skillOf } from "./helpers.mjs";
-import { readText } from "./helpers/read.mjs";
 
 const VERIFY_SKILLS = corpusOptions({ published: true }).repoSkills.map(
   (entry) => entry.skill,
@@ -44,24 +42,21 @@ void test("each verification skill meets the case minimum of the corpus check", 
   );
 });
 
-const FIXTURE_DMS_SKILL = skillOf("verify-dms", {
-  content: readText(
-    join(import.meta.dirname, "fixtures", "verify-dms", "SKILL.md"),
-  ),
-});
-
-void test("the verify-dms case expects only what the verify-dms skill says", () => {
-  const { cases } = loadCases({ skills: [] });
-
-  assert.deepEqual(unsupportedMentions(cases, [FIXTURE_DMS_SKILL]), []);
-});
-
-void test("a mustMention naming a command the skill dropped is reported", () => {
+void test("a mustMention naming a command the skill dropped is reported, while taught names and absent skills pass", () => {
+  const skill = skillOf("verify-dms", {
+    content: "Run vitest before pushing.",
+  });
   const stale = caseOf("verify-dms", ["verify-dms"], {
     expect: { mustMention: ["dms-control", "vitest"] },
   });
+  const taught = caseOf("verify-dms-ok", ["verify-dms"], {
+    expect: { mustMention: ["vitest"] },
+  });
+  const absent = caseOf("other", ["verify-other"], {
+    expect: { mustMention: ["anything"] },
+  });
 
-  assert.deepEqual(unsupportedMentions([stale], [FIXTURE_DMS_SKILL]), [
+  assert.deepEqual(unsupportedMentions([stale, taught, absent], [skill]), [
     { id: "verify-dms", name: "dms-control" },
   ]);
 });

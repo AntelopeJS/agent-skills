@@ -1,12 +1,12 @@
-import { test, beforeEach, afterEach } from "node:test";
+import { test, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import { join } from "node:path";
 
 import { parseFrontmatter } from "../scripts/lib/frontmatter.mjs";
 import { loadCorpus } from "../scripts/lib/corpus.mjs";
+import { corpusOptions } from "../scripts/lib/eval-options.mjs";
 import {
   makeTempDir,
-  removeDir,
   writeFile,
   writeJson,
   writeSkillPackage,
@@ -21,17 +21,12 @@ beforeEach(() => {
   root = makeTempDir();
 });
 
-afterEach(() => {
-  removeDir(root);
-});
-
 /**
  * @param {string} dir
  * @param {string} frontmatter
- * @param {string} [body]
  */
-function writeSkill(dir, frontmatter, body = "Body.\n") {
-  writeFile(join(dir, "SKILL.md"), `---\n${frontmatter}\n---\n${body}`);
+function writeSkill(dir, frontmatter) {
+  writeFile(join(dir, "SKILL.md"), `---\n${frontmatter}\n---\nBody.\n`);
 }
 
 void test("frontmatter keeps plain, quoted and folded values", () => {
@@ -129,9 +124,6 @@ void test("discovers package-shipped skills of a project like the sync does", as
     "dms-mailing",
     "dms-pages",
   ]);
-  const dms = corpus.skills.find((s) => s.name === "dms");
-  assert.ok(dms);
-  assert.equal(dms.source, "@antelopejs/dms");
 });
 
 void test("a directory that is not an AntelopeJS project contributes nothing", async () => {
@@ -156,8 +148,8 @@ void test("reads the skills a fetched package declares", async () => {
 
   assert.deepEqual(requested, ["@antelopejs/dms-media@latest"]);
   assert.deepEqual(
-    corpus.skills.map((s) => [s.name, s.source]),
-    [["dms-media", "@antelopejs/dms-media"]],
+    corpus.skills.map((s) => s.name),
+    ["dms-media"],
   );
 });
 
@@ -242,8 +234,8 @@ void test("reads only the listed skills of a repository's .agents/skills", async
 
   assert.deepEqual(requested, ["https://github.com/AntelopeJS/redis.git"]);
   assert.deepEqual(
-    corpus.skills.map((s) => [s.name, s.source]),
-    [["verify-changes", "AntelopeJS/redis"]],
+    corpus.skills.map((s) => s.name),
+    ["verify-changes"],
   );
 });
 
@@ -348,4 +340,29 @@ void test("finds a skill at any depth, and a link back up does not loop", async 
     ["low"],
   );
   assert.deepEqual(corpus.duplicates, []);
+});
+
+void test("corpus skills carry name, description, dir and content", async () => {
+  const skillDir = join(root, "skills", "dms-pages");
+  writeSkill(skillDir, "name: dms-pages\ndescription: Builds pages.");
+
+  const { skills } = await loadCorpus({ dirs: [join(root, "skills")] });
+
+  assert.equal(skills.length, 1);
+  assert.equal(skills[0].name, "dms-pages");
+  assert.equal(skills[0].description, "Builds pages.");
+  assert.equal(skills[0].dir, skillDir);
+  assert.equal(skills[0].content, "Body.\n");
+});
+
+void test("corpusOptions defaults to cwd project only when no skills, packages or published option is given", () => {
+  assert.equal(corpusOptions({}).project, process.cwd());
+  assert.equal(corpusOptions({ skills: [root] }).project, undefined);
+  assert.deepEqual(corpusOptions({ skills: [root] }).dirs, [root]);
+  assert.equal(corpusOptions({ packages: "@acme/kit" }).project, undefined);
+  assert.deepEqual(corpusOptions({ packages: "@acme/kit" }).packages, [
+    "@acme/kit",
+  ]);
+  assert.equal(corpusOptions({ published: true }).project, undefined);
+  assert.ok(corpusOptions({ published: true }).packages.length > 0);
 });

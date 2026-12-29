@@ -1,12 +1,16 @@
-import { test, before, after } from "node:test";
+import { test, before } from "node:test";
 import assert from "node:assert/strict";
 import { join } from "node:path";
-import { chmodSync } from "node:fs";
 import { spawn, spawnSync } from "node:child_process";
 import { text } from "node:stream/consumers";
 
 import manifest from "../package.json" with { type: "json" };
-import { makeTempDir, removeDir, writeFile, writeJson } from "./helpers.mjs";
+import {
+  makeTempDir,
+  writeExecutable,
+  writeFile,
+  writeJson,
+} from "./helpers.mjs";
 import { listDir, readText } from "./helpers/read.mjs";
 import { parseJson } from "../plugin/scripts/lib/json.mjs";
 import { fieldOf } from "../plugin/scripts/lib/safe-read.mjs";
@@ -19,12 +23,12 @@ let root;
 
 /**
  * @param {string[]} args
- * @param {{ input?: string, env?: Record<string, string> }} [options]
+ * @param {{ input?: string, env?: Record<string, string>, cwd?: string }} [options]
  */
-function run(args, { input, env = {} } = {}) {
+function run(args, { input, env = {}, cwd = root } = {}) {
   const { ANTHROPIC_API_KEY, ANTHROPIC_AUTH_TOKEN, ...clean } = process.env;
   return spawnSync(process.execPath, [BIN, ...args], {
-    cwd: root,
+    cwd,
     input,
     encoding: "utf8",
     env: { ...clean, ...env },
@@ -88,16 +92,12 @@ before(() => {
   );
 });
 
-after(() => {
-  removeDir(root);
-});
-
 void test("the bin lists the verify and evals commands", () => {
   const result = run([]);
 
   assert.equal(result.status, 0);
-  assert.match(result.stdout, /verify/);
-  assert.match(result.stdout, /evals/);
+  assert.match(result.stdout, /^ {2}verify\s+/m);
+  assert.match(result.stdout, /^ {2}evals\s+/m);
 });
 
 void test("--help and --version answer and exit 0, and an unknown command exits 1", () => {
@@ -254,24 +254,19 @@ void test("prepare writes requests, exec fills them, score reports and exits 1 o
     "--models",
     "claude-opus-5-5-low",
   ]);
-  const stub = join(root, "claude-stub.sh");
-  writeFile(
-    stub,
-    [
-      "#!/bin/sh",
-      'if echo "$@" | grep -q json-schema; then',
-      '  echo \'{"result":"{\\"skills\\":[\\"dms-pages\\"]}","modelUsage":{"claude-opus-5-5":{}}}\'',
-      "else",
-      '  cat "$0.answers"',
-      "fi",
-    ].join("\n"),
-  );
+  const stub = writeExecutable(join(root, "claude-stub.sh"), [
+    "#!/bin/sh",
+    'if echo "$@" | grep -q json-schema; then',
+    '  echo \'{"result":"{\\"skills\\":[\\"dms-pages\\"]}","modelUsage":{"claude-opus-5-5":{}}}\'',
+    "else",
+    '  cat "$0.answers"',
+    "fi",
+  ]);
   writeJson(`${stub}.answers`, {
     result:
       'Use `KpiCard`:\n```ts\nimport { KpiCard, KpiRow } from "@antelopejs/interface-dms";\n```',
     modelUsage: { "claude-opus-5-5": {} },
   });
-  chmodSync(stub, 0o755);
 
   const exec = run([
     "evals",
@@ -399,18 +394,15 @@ void test("check --skills fails a skill whose rubric suite is broken and names i
     cases: [],
   });
 
-  const result = spawnSync(
-    process.execPath,
-    [BIN, "evals", "check", "--skills", "skills"],
-    { cwd: project, encoding: "utf8" },
-  );
+  const result = run(["evals", "check", "--skills", "skills"], {
+    cwd: project,
+  });
 
   assert.equal(result.status, 1);
   assert.match(
     result.stderr,
     /^dms-demo\/rubric: needs at least 3 behaviour cases$/m,
   );
-  removeDir(project);
 });
 
 void test("score --only limits the report to the named cases", () => {

@@ -1,4 +1,5 @@
 import { BEHAVIOUR_FAILURES } from "./answers.mjs";
+import { mean, percent } from "./scoring.mjs";
 
 /** @typedef {import("./executors.mjs").StoredExecutorRecord} StoredExecutorRecord */
 /** @typedef {import("./matrix.mjs").MatrixEntry} MatrixEntry */
@@ -16,7 +17,6 @@ import { BEHAVIOUR_FAILURES } from "./answers.mjs";
  * @property {string[]} [attention]
  */
 
-const PERCENT = 100;
 const MAX_QUOTED_ANSWERS = 10;
 const MAX_QUOTED_LINES = 14;
 const FENCE = "~~~~";
@@ -25,15 +25,14 @@ const FENCE = "~~~~";
  * @param {number | undefined} value
  * @returns {string}
  */
-const pct = (value) =>
-  value === undefined ? "-" : `${Math.round(value * PERCENT)}%`;
+const pct = (value) => (value === undefined ? "-" : percent(value));
 
 /**
  * @param {string[]} header
  * @param {string[][]} rows
  * @returns {string}
  */
-function table(header, rows) {
+export function table(header, rows) {
   /** @param {string[]} cells */
   const line = (cells) => `| ${cells.join(" | ")} |`;
   return [line(header), line(header.map(() => "---")), ...rows.map(line)].join(
@@ -42,36 +41,23 @@ function table(header, rows) {
 }
 
 /**
- * @param {number[]} values
- * @returns {number | undefined}
- */
-function mean(values) {
-  return values.length
-    ? values.reduce((sum, value) => sum + value, 0) / values.length
-    : undefined;
-}
-
-/**
  * @param {ModelResult} result
  * @returns {string[]}
  */
 function modelRow(result) {
-  const scored = result.trigger.filter((item) => !item.skipped);
+  const scored = result.trigger;
   const picked = scored.filter((item) => !item.error);
   const answered = result.answers;
-  const invented = answered
-    .flatMap((item) => item.runs)
-    .reduce((sum, run) => sum + (run.invented ?? 0), 0);
-  const checked = answered
-    .flatMap((item) => item.runs)
-    .reduce((sum, run) => sum + (run.checked ?? 0), 0);
-  const unverified = answered
-    .flatMap((item) => item.runs)
-    .reduce((sum, run) => sum + (run.unverified?.length ?? 0), 0);
+  const runs = answered.flatMap((item) => item.runs);
+  /** @param {(run: AnswerRun) => number | undefined} get */
+  const sum = (get) => runs.reduce((total, run) => total + (get(run) ?? 0), 0);
+  const invented = sum((run) => run.invented);
+  const checked = sum((run) => run.checked);
+  const unverified = sum((run) => run.unverified?.length);
   return [
     result.model.id,
-    pct(mean(picked.map((item) => item.recall))),
-    pct(mean(picked.map((item) => item.precision))),
+    pct(picked.length ? mean(picked.map((item) => item.recall)) : undefined),
+    pct(picked.length ? mean(picked.map((item) => item.precision)) : undefined),
     `${scored.filter((item) => item.pass).length}/${scored.length}`,
     `${answered.filter((item) => item.pass).length}/${answered.length}`,
     `${invented}/${checked}`,
@@ -132,10 +118,10 @@ function skillRows(bar, touched = []) {
 function failingTriggers(scored) {
   return scored.models.flatMap(({ model, trigger }) =>
     trigger
-      .filter((item) => !item.skipped && !item.pass)
+      .filter((item) => !item.pass)
       .map(
         (item) =>
-          `- \`${model.id}\` ${item.id}: expected ${item.expected.join(", ")}; picked ${item.predicted.join(", ") || "(none)"}${item.avoided?.length ? `; picked ${item.avoided.join(", ")}, which the case avoids` : ""}${item.error ? ` (${item.error})` : ""}`,
+          `- \`${model.id}\` ${item.id}: expected ${item.expected.join(", ")}; picked ${item.predicted.join(", ") || "(none)"}${item.avoided.length ? `; picked ${item.avoided.join(", ")}, which the case avoids` : ""}${item.error ? ` (${item.error})` : ""}`,
       ),
   );
 }
@@ -155,9 +141,7 @@ function quoteAnswer(model, item, run) {
     run.forbiddenMentions?.length
       ? `forbidden: ${run.forbiddenMentions.join(", ")}`
       : "",
-    run.behaviourOk === false && run.behaviour
-      ? BEHAVIOUR_FAILURES[run.behaviour]
-      : "",
+    run.behaviourOk === false ? BEHAVIOUR_FAILURES[run.behaviour] : "",
     run.missing ? "no answer file" : "",
   ].filter(Boolean);
   const lines = (run.answer ?? "").trim().split("\n");
