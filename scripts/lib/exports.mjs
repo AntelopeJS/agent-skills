@@ -4,7 +4,7 @@ import { execFileSync } from "node:child_process";
 import { isBuiltin } from "node:module";
 import { fileURLToPath } from "node:url";
 
-import { blankComments } from "./identifiers.mjs";
+import { blankComments, parseNamed } from "./identifiers.mjs";
 import { parseJson } from "../../plugin/scripts/lib/json.mjs";
 import {
   declarationAt,
@@ -89,12 +89,6 @@ export const STATUS = {
 };
 
 /**
- * Resolves what a module specifier really exports, from the `.d.ts` files of
- * the installed package: `exports` map (conditions and `*` patterns), or the
- * legacy `types` field, following `export *` chains across files and packages.
- * Interface packages that are not installed are fetched through the contract
- * resolver (plugin/scripts/resolve-interface.mjs), which reads them from npm.
- *
  * @param {string} specifier
  * @returns {{ name: string, subpath: string }}
  */
@@ -111,7 +105,7 @@ export function splitSpecifier(specifier) {
  * @param {string} dir
  * @returns {string[]}
  */
-function ancestors(dir) {
+export function ancestors(dir) {
   const parent = dirname(dir);
   return parent === dir ? [dir] : [dir, ...ancestors(parent)];
 }
@@ -213,16 +207,7 @@ function furtherDeclarators(text, start) {
  */
 function exportedNames(text) {
   const named = [...text.matchAll(NAMED_EXPORT_RE)].flatMap((match) =>
-    match[1]
-      .split(",")
-      .map((token) => token.trim().replace(/^type\s+/, ""))
-      .filter(Boolean)
-      .map((token) =>
-        token
-          .split(/\s+as\s+/)
-          .pop()
-          .trim(),
-      ),
+    parseNamed(match[1], /\s+as\s+/).map((entry) => entry.local),
   );
   return [
     ...[...text.matchAll(DECLARATION_RE)].map((match) => match[1]),

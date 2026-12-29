@@ -29,7 +29,7 @@ plugin) while the version in ${MANIFEST} is not greater than the one at <ref>.
  * @returns {string}
  */
 function git(root, args) {
-  return execFileSync("git", args, {
+  return execFileSync("git", ["-c", "core.quotepath=off", ...args], {
     cwd: root,
     encoding: "utf8",
     stdio: ["ignore", "pipe", "pipe"],
@@ -82,8 +82,6 @@ function branchPoint(root, released) {
  */
 function changedShippedPaths(root, base) {
   const changed = git(root, [
-    "-c",
-    "core.quotepath=off",
     "diff",
     "--name-only",
     "--no-renames",
@@ -92,8 +90,6 @@ function changedShippedPaths(root, base) {
     PLUGIN_DIR,
   ]);
   const untracked = git(root, [
-    "-c",
-    "core.quotepath=off",
     "ls-files",
     "--others",
     "--exclude-standard",

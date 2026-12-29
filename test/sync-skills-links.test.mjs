@@ -21,7 +21,8 @@ import {
   writeJson,
   writeSkillPackage,
 } from "./helpers.mjs";
-import { listDir, readJson, readText } from "./helpers/read.mjs";
+import { listDir, readText } from "./helpers/read.mjs";
+import { readJsonFile } from "../plugin/scripts/lib/json.mjs";
 import {
   enterProjectDirectory,
   replaceFile,
@@ -128,7 +129,7 @@ for (const { name, parent } of TARGETS) {
     assert.equal(lines.length, 1);
     assert.match(lines[0], /ignored 3 entries/);
     assert.ok(lstatSync(join(outside, "kept")).isSymbolicLink());
-    assert.deepEqual(readJson(manifest), { entries: ["mod-a-alpha"] });
+    assert.deepEqual(readJsonFile(manifest), { entries: ["mod-a-alpha"] });
   });
 }
 
@@ -171,7 +172,7 @@ void test("a skills directory linked to another folder of the project syncs, and
   assert.deepEqual(quietSync("codex"), []);
 
   assert.ok(existsSync(join(shared, "mod-a-alpha", "SKILL.md")));
-  assert.deepEqual(readJson(join(shared, ".ajs-managed.json")), {
+  assert.deepEqual(readJsonFile(join(shared, ".ajs-managed.json")), {
     entries: ["mod-a-alpha"],
   });
 });
@@ -262,7 +263,7 @@ void test("a sync that stopped before it wrote its manifest is finished by the n
 
   syncQuietly();
 
-  assert.deepEqual(readJson(manifest), { entries: ["mod-a-alpha"] });
+  assert.deepEqual(readJsonFile(manifest), { entries: ["mod-a-alpha"] });
 });
 
 /** Makes every link a sync is about to make, as another sync would between its check and its write. */
@@ -276,7 +277,7 @@ void test("a sync whose link another one makes first succeeds and manages it (a 
   assert.equal(result.stderr, "");
   assert.equal(result.status, 0);
   assert.deepEqual(
-    readJson(join(project, ".claude", "skills", ".ajs-managed.json")),
+    readJsonFile(join(project, ".claude", "skills", ".ajs-managed.json")),
     { entries: ["mod-a-alpha"] },
   );
 });

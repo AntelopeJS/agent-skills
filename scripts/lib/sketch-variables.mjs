@@ -7,47 +7,6 @@ export const SKETCH_VARIABLES_FILE = new URL(
 );
 const START = "<!-- sketch-variables:start -->";
 const END = "<!-- sketch-variables:end -->";
-const ITEM_RE = /^- ((?:`--[\w-]+`(?:, )?)+): /;
-const NAME_RE = /--[\w-]+/g;
-
-/**
- * @typedef {object} PublicVariable
- * @property {string} name
- * @property {string | undefined} description
- */
-
-/**
- * One item per public variable, consecutive variables that share a
- * description in one item, each naming the `--sketch-*` aliases that stand
- * for it.
- * @param {readonly PublicVariable[]} variables
- * @param {ReadonlyMap<string, string>} aliases alias name to public name
- * @returns {string}
- */
-export function variablesList(variables, aliases) {
-  /** @type {{ names: string[], use: string }[]} */
-  const items = [];
-  for (const { name, description } of variables) {
-    const older = [...aliases].flatMap(([alias, target]) =>
-      target === name ? [`\`${alias}\``] : [],
-    );
-    const use = [
-      description?.replace(/\s+/g, " ").trim(),
-      older.length ? `Older sketches: ${older.join(", ")}.` : "",
-    ]
-      .filter(Boolean)
-      .join(" ");
-    const last = items.at(-1);
-    if (last && last.use === use && !older.length) last.names.push(name);
-    else items.push({ names: [name], use });
-  }
-  return items
-    .map(
-      ({ names, use }) =>
-        `- ${names.map((name) => `\`${name}\``).join(", ")}: ${use}`,
-    )
-    .join("\n");
-}
 
 /**
  * @param {string} text
@@ -63,11 +22,12 @@ function listBounds(text) {
 
 /**
  * @param {string} text
- * @param {string} list
+ * @param {readonly { name: string }[]} variables
  * @returns {string}
  */
-export function withVariablesList(text, list) {
+export function withVariablesList(text, variables) {
   const [start, end] = listBounds(text);
+  const list = variables.map(({ name }) => name).join("\n");
   return `${text.slice(0, start)}\n\n${list}\n\n${text.slice(end)}`;
 }
 
@@ -83,6 +43,7 @@ export function listedVariables(
     text
       .slice(start, end)
       .split("\n")
-      .flatMap((line) => line.match(ITEM_RE)?.[1].match(NAME_RE) ?? []),
+      .map((line) => line.trim())
+      .filter(Boolean),
   );
 }

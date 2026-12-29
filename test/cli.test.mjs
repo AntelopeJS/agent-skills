@@ -1,10 +1,9 @@
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
-import { join, dirname } from "node:path";
+import { join } from "node:path";
 import { chmodSync } from "node:fs";
 import { spawn, spawnSync } from "node:child_process";
 import { text } from "node:stream/consumers";
-import { fileURLToPath } from "node:url";
 
 import manifest from "../package.json" with { type: "json" };
 import { makeTempDir, removeDir, writeFile, writeJson } from "./helpers.mjs";
@@ -12,12 +11,7 @@ import { listDir, readText } from "./helpers/read.mjs";
 import { parseJson } from "../plugin/scripts/lib/json.mjs";
 import { fieldOf } from "../plugin/scripts/lib/safe-read.mjs";
 
-const BIN = join(
-  dirname(fileURLToPath(import.meta.url)),
-  "..",
-  "bin",
-  "agent-skills.mjs",
-);
+const BIN = join(import.meta.dirname, "..", "bin", "agent-skills.mjs");
 const fence = "```";
 const CORPUS = ["--skills", "skills", "--cases", "cases.json"];
 /** @type {string} */

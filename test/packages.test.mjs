@@ -124,10 +124,9 @@ void test("replaces a cached package folder that is a link out of the cache (a c
 
 /**
  * @param {string} repo
- * @param {string} skill
+ * @param {string} message
  */
-function commitSkill(repo, skill) {
-  writeFile(join(repo, ".agents", "skills", skill, "SKILL.md"), `${skill}\n`);
+function commitAll(repo, message) {
   execFileSync("git", ["-C", repo, "add", "-A"]);
   execFileSync("git", [
     "-C",
@@ -138,8 +137,17 @@ function commitSkill(repo, skill) {
     "user.email=t@t",
     "commit",
     "-qm",
-    skill,
+    message,
   ]);
+}
+
+/**
+ * @param {string} repo
+ * @param {string} skill
+ */
+function commitSkill(repo, skill) {
+  writeFile(join(repo, ".agents", "skills", skill, "SKILL.md"), `${skill}\n`);
+  commitAll(repo, skill);
 }
 
 void test("fetches the repository skills of the current default-branch commit, apart from older ones", async () => {
@@ -180,18 +188,7 @@ void test("names the repository when it keeps no .agents/skills", async () => {
   const repo = join(root, "bare");
   execFileSync("git", ["init", "-q", repo]);
   writeFile(join(repo, "README.md"), "none\n");
-  execFileSync("git", ["-C", repo, "add", "-A"]);
-  execFileSync("git", [
-    "-C",
-    repo,
-    "-c",
-    "user.name=t",
-    "-c",
-    "user.email=t@t",
-    "commit",
-    "-qm",
-    "none",
-  ]);
+  commitAll(repo, "none");
   const url = pathToFileURL(repo).href;
 
   await assert.rejects(

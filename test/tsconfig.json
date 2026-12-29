@@ -1,13 +1,6 @@
 {
+  "extends": "../plugin/packages/agent-skills/tsconfig.json",
   "compilerOptions": {
-    "target": "ES2022",
-    "module": "NodeNext",
-    "moduleResolution": "NodeNext",
-    "allowJs": true,
-    "checkJs": true,
-    "noEmit": true,
-    "strict": true,
-    "types": ["node"],
     "typeRoots": ["../plugin/packages/agent-skills/node_modules/@types"]
   },
   "include": [

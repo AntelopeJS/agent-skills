@@ -32,10 +32,9 @@ const FRONTMATTER_LINES_RE = /^---\r?\n([\s\S]*?)\r?\n---/;
 const ALLOWED_TOOLS_KEY = "allowed-tools";
 const TOP_LEVEL_KEY_RE = /^([A-Za-z0-9_-]+):(?: (.*))?$/;
 const RULE_LINE_RE = /^ {2}- (?:'(Bash\([^'#]+\))'|(Bash\([^'"#]+\)))$/;
-const BASH_RULE_RE = /^Bash\((.*)\)$/;
-const ARGS = String.raw`(?: [^"'\`$;&|<>()]+)?`;
+const ARGS = String.raw`(?: [^"'\`$;&|<>()\u2028\u2029]+)?`;
 const SCRIPT_RULE_RE = new RegExp(
-  String.raw`^node "\$\{(?:CLAUDE_SKILL_DIR\}/\.\./\.\.|CLAUDE_PLUGIN_ROOT\})/scripts/([\w-]+\.mjs)"${ARGS}$`,
+  String.raw`^Bash\(node "\$\{(?:CLAUDE_SKILL_DIR\}/\.\./\.\.|CLAUDE_PLUGIN_ROOT\})/scripts/([\w-]+\.mjs)"${ARGS}\)$`,
 );
 const FRONTMATTER_HOOKS_RE = /^hooks:/m;
 const SHELL_COMMAND_RE = /!`|```!/;
@@ -172,13 +171,11 @@ function readAllowedTools(text) {
   const unreadable = [];
   let inList = false;
   for (const line of lines) {
-    if (inList || !/^\s|^$/.test(line)) {
-      const key = line.match(TOP_LEVEL_KEY_RE);
-      if (key) {
-        inList = key[1] === ALLOWED_TOOLS_KEY;
-        if (inList && (key[2] ?? "").trim() !== "") unreadable.push(line);
-        continue;
-      }
+    const key = line.match(TOP_LEVEL_KEY_RE);
+    if (key) {
+      inList = key[1] === ALLOWED_TOOLS_KEY;
+      if (inList && (key[2] ?? "").trim() !== "") unreadable.push(line);
+      continue;
     }
     if (!inList && /^\s|^$/.test(line)) continue;
     const item = inList ? line.match(RULE_LINE_RE) : null;
@@ -194,8 +191,7 @@ function readAllowedTools(text) {
  * @returns {boolean} whether the rule names one script of the plugin
  */
 function isExactRule(root, rule) {
-  const command = rule.match(BASH_RULE_RE)?.[1] ?? "";
-  const script = command.match(SCRIPT_RULE_RE)?.[1];
+  const script = rule.match(SCRIPT_RULE_RE)?.[1];
   return (
     script !== undefined &&
     existsSync(join(root, PLUGIN_DIR, "scripts", script))

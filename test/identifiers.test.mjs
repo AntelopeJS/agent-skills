@@ -2,7 +2,6 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 
 import { extractApiReferences } from "../scripts/lib/identifiers.mjs";
-import { compareText } from "../plugin/scripts/lib/values.mjs";
 
 const fence = "```";
 
@@ -82,7 +81,7 @@ void test("collects API-shaped references from inline code and code, minus local
     fence,
   ].join("\n");
 
-  assert.deepEqual(referencesOf(answer).sort(compareText), [
+  assert.deepEqual(referencesOf(answer).sort(), [
     "Controller",
     "DatabaseService",
     "KpiCard",
@@ -267,8 +266,5 @@ void test("browser globals and words in comments or strings are no references, c
     'const link = "https://x.test"; Invented();',
   ]);
 
-  assert.deepEqual(referencesOf(code).sort(compareText), [
-    "Invented",
-    "KpiCard",
-  ]);
+  assert.deepEqual(referencesOf(code).sort(), ["Invented", "KpiCard"]);
 });

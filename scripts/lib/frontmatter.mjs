@@ -1,7 +1,6 @@
 const FRONTMATTER_RE = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?/;
 const KEY_RE = /^([A-Za-z0-9_-]+):\s*(.*)$/;
 const BLOCK_SCALAR_RE = /^[>|][+-]?$/;
-const INLINE_LIST_RE = /^\[(.*)\]$/;
 const NESTED_RE = /^(?:-\s|[\w-]+:(?:\s|$))/;
 const QUOTED_RE = /^(["'])([\s\S]*)\1$/;
 
@@ -12,20 +11,6 @@ const QUOTED_RE = /^(["'])([\s\S]*)\1$/;
 function unquote(value) {
   const quoted = value.match(QUOTED_RE);
   return quoted ? quoted[2] : value;
-}
-
-/**
- * @param {string} raw
- * @returns {string | string[]}
- */
-function parseScalar(raw) {
-  const value = raw.trim();
-  const list = value.match(INLINE_LIST_RE);
-  if (!list) return unquote(value);
-  return list[1]
-    .split(",")
-    .map((item) => unquote(item.trim()))
-    .filter(Boolean);
 }
 
 /**
@@ -61,16 +46,16 @@ function flowText(rest, lines) {
 
 /**
  * Minimal YAML frontmatter reader for SKILL.md files: scalar keys, quoted
- * strings, inline lists and block scalars (`>`, `|`), each over one line or
- * more. No dependency.
+ * strings and block scalars (`>`, `|`), each over one line or more. No
+ * dependency.
  * @param {string} text
- * @returns {{ data: Record<string, string | string[]>, body: string }}
+ * @returns {{ data: Record<string, string>, body: string }}
  */
 export function parseFrontmatter(text) {
   const match = text.match(FRONTMATTER_RE);
   if (!match) return { data: {}, body: text };
   const lines = match[1].split(/\r?\n/);
-  /** @type {Record<string, string | string[]>} */
+  /** @type {Record<string, string>} */
   const data = {};
   for (let index = 0; index < lines.length; index += 1) {
     const key = lines[index].match(KEY_RE);
@@ -81,7 +66,7 @@ export function parseFrontmatter(text) {
       block.push(lines[(index += 1)]);
     data[name] = BLOCK_SCALAR_RE.test(rest.trim())
       ? blockScalar(rest.trim(), block)
-      : parseScalar(flowText(rest, block));
+      : unquote(flowText(rest, block).trim());
   }
   return { data, body: text.slice(match[0].length) };
 }
