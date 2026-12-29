@@ -29,10 +29,6 @@ Once per checkout: `pnpm install`. pnpm 10 (`packageManager` in `package.json`) 
 
 The commit hook formats and lints the staged files again.
 
-## Tools
-
-pnpm, oxlint and oxfmt (config at the repository root), `node:test` for `test/*.test.mjs`, `tsc` for the package, knip, lefthook, and `antelopejs-checks` behind `pnpm run checks`.
-
 ## Services
 
 None. No test needs a database or a network service. The model-backed evals need `claude`, `codex` or an API key and are never part of a local check.

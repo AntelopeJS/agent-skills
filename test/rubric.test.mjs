@@ -1,4 +1,4 @@
-import { test, beforeEach, afterEach } from "node:test";
+import { test, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import { join } from "node:path";
 
@@ -7,17 +7,13 @@ import {
   skillRubricErrors,
   suiteErrors,
 } from "../scripts/lib/rubric.mjs";
-import { makeTempDir, removeDir, writeFile, writeJson } from "./helpers.mjs";
+import { makeTempDir, writeFile, writeJson } from "./helpers.mjs";
 
 /** @type {string} */
 let root;
 
 beforeEach(() => {
   root = makeTempDir();
-});
-
-afterEach(() => {
-  removeDir(root);
 });
 
 const CRITERIA = ["first-rule", "second-rule", "third-rule"].map((id) => ({
@@ -194,5 +190,4 @@ void test("a suite that is no JSON is a problem of that suite (a throw names no 
   const [error] = skillRubricErrors([{ name: "dms-demo", dir }]);
 
   assert.match(error, /^dms-demo\/rubric: /);
-  removeDir(dir);
 });

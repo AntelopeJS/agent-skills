@@ -8,7 +8,6 @@ import { fieldOf } from "../../plugin/scripts/lib/safe-read.mjs";
 /** @typedef {import("./dataset.mjs").EvalCase} EvalCase */
 /** @typedef {import("./matrix.mjs").MatrixEntry} MatrixEntry */
 /** @typedef {import("./requests.mjs").Manifest} Manifest */
-/** @typedef {import("./requests.mjs").RunTask} RunTask */
 /** @typedef {import("./scoring.mjs").CaseScore} CaseScore */
 
 /**
@@ -74,19 +73,15 @@ import { fieldOf } from "../../plugin/scripts/lib/safe-read.mjs";
  * @typedef {(answer: string) => Promise<RunReport>} RunVerifier
  */
 
-const FENCE_RE = /^```(?:json)?\s*([\s\S]*?)```$/;
-
 /**
  * Reads a model's trigger reply: `{ "skills": [...] }`, bare or fenced.
  * @param {string} text
  * @returns {string[]}
  */
 export function parsePicks(text) {
-  const body = text.trim();
-  const unfenced = FENCE_RE.exec(body)?.[1] ?? body;
-  const start = unfenced.indexOf("{");
-  const end = unfenced.lastIndexOf("}");
-  const skills = fieldOf(parseJson(unfenced.slice(start, end + 1)), "skills");
+  const start = text.indexOf("{");
+  const end = text.lastIndexOf("}");
+  const skills = fieldOf(parseJson(text.slice(start, end + 1)), "skills");
   if (!Array.isArray(skills)) throw new Error("the reply has no skills array");
   return skills.map(String);
 }
@@ -158,22 +153,6 @@ async function answerRun(evalCase, text, verify) {
 }
 
 /**
- * @template T
- * @param {T[]} tasks
- * @param {(task: T) => string} key
- * @returns {Map<string, T[]>}
- */
-function groupBy(tasks, key) {
-  /** @type {Map<string, T[]>} */
-  const groups = new Map();
-  for (const task of tasks) {
-    const id = key(task);
-    groups.set(id, [...(groups.get(id) ?? []), task]);
-  }
-  return groups;
-}
-
-/**
  * @param {string} dir
  * @param {Manifest} manifest
  * @param {MatrixEntry} model
@@ -185,7 +164,7 @@ async function modelResult(dir, manifest, model, verify) {
   const tasks = listTasks(manifest).filter((task) => task.model === model.id);
   /** @param {import("./requests.mjs").Mode} mode */
   const byCase = (mode) =>
-    groupBy(
+    Map.groupBy(
       tasks.filter((task) => task.mode === mode),
       (task) => task.caseId,
     );
@@ -215,7 +194,7 @@ async function modelResult(dir, manifest, model, verify) {
  * reported as unverified and never fail a run.
  `verify(answer)` returns a
  * verify report. A task with no answer file fails its case. An answers case
- * passes only when every one of its runs passes (decision 23).
+ * passes only when every one of its runs passes.
  * @param {string} dir
  * @param {Manifest} manifest
  * @param {RunVerifier} verify

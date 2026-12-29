@@ -25,11 +25,6 @@ import {
 /** @typedef {"trigger" | "answers"} Mode */
 
 /**
- * A skill of the corpus a run was prepared against, with where it came from.
- * @typedef {RequestSkill & { source: string }} RunSkill
- */
-
-/**
  * One job of a run: a model answers a case in a mode, for the n-th time.
  * @typedef {object} RunTask
  * @property {string} model The matrix id of the model.
@@ -52,7 +47,7 @@ import {
  * @property {Mode[]} modes
  * @property {Record<Mode, number>} runs How many times each mode runs a case.
  * @property {MatrixEntry[]} models
- * @property {{ name: string, source: string }[]} corpus
+ * @property {{ name: string }[]} corpus
  * @property {EvalCase[]} cases
  */
 
@@ -61,7 +56,6 @@ import {
  * @property {Mode[]} [modes]
  * @property {Record<Mode, number>} [runs]
  * @property {boolean} [withSkills]
- * @property {string} [at]
  */
 
 export const MANIFEST_FILE = "manifest.json";
@@ -76,8 +70,8 @@ export const DEFAULT_RUNS = { trigger: 1, answers: 2 };
 /**
  * @param {Manifest} manifest
  * @param {EvalCase} evalCase
- * @param {RunSkill[]} skills
- * @returns {RunSkill[]}
+ * @param {RequestSkill[]} skills
+ * @returns {RequestSkill[]}
  */
 function skillsFor(manifest, evalCase, skills) {
   return manifest.withSkills
@@ -149,7 +143,7 @@ export const errorFile = (dir, task) => taskFile(dir, task, "error.txt");
 
 /**
  * @param {Manifest} manifest
- * @param {RunSkill[]} skills
+ * @param {RequestSkill[]} skills
  * @param {RunTask} task
  * @returns {TaskRequest}
  */
@@ -222,31 +216,26 @@ function assertReplaceable(dir) {
 /**
  * Writes `manifest.json` and one request file per task under `dir`, and
  * returns the manifest. An earlier run in `dir` is replaced; anything else
- * there makes it throw and stays as it is. `withSkills: false` is the baseline
- * of decision 5: the same answers cases with no skill loaded.
+ * there makes it throw and stays as it is. `withSkills: false` is the baseline:
+ * the same answers cases with no skill loaded.
  * @param {object} run
  * @param {string} run.dir
  * @param {EvalCase[]} run.cases
- * @param {RunSkill[]} run.skills
+ * @param {RequestSkill[]} run.skills
  * @param {MatrixEntry[]} run.models
  * @param {RunOptions} [run.options]
  * @returns {Manifest}
  */
 export function writeRun({ dir, cases, skills, models, options = {} }) {
-  const {
-    modes = MODES,
-    runs = DEFAULT_RUNS,
-    withSkills = true,
-    at = new Date().toISOString(),
-  } = options;
+  const { modes = MODES, runs = DEFAULT_RUNS, withSkills = true } = options;
   const manifest = {
     version: MANIFEST_VERSION,
-    createdAt: at,
+    createdAt: new Date().toISOString(),
     withSkills,
     modes,
     runs,
     models,
-    corpus: skills.map(({ name, source }) => ({ name, source })),
+    corpus: skills.map(({ name }) => ({ name })),
     cases,
   };
   assertReplaceable(dir);
@@ -315,7 +304,5 @@ export function readAnswer(dir, task) {
  * @returns {void}
  */
 export function writeAnswer(dir, task, text) {
-  const file = answerFile(dir, task);
-  mkdirSync(dirname(file), { recursive: true });
-  writeFileSync(file, text);
+  writeFileSync(answerFile(dir, task), text);
 }

@@ -1,26 +1,16 @@
-import { test, beforeEach, afterEach } from "node:test";
+import { test, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import { join } from "node:path";
 
 import { loadCases, minimumGaps } from "../scripts/lib/cases.mjs";
 import { validateDataset } from "../scripts/lib/dataset.mjs";
-import {
-  caseOf,
-  makeTempDir,
-  removeDir,
-  skillOf,
-  writeJson,
-} from "./helpers.mjs";
+import { caseOf, makeTempDir, skillOf, writeJson } from "./helpers.mjs";
 
 /** @type {string} */
 let root;
 
 beforeEach(() => {
   root = makeTempDir();
-});
-
-afterEach(() => {
-  removeDir(root);
 });
 
 /**
@@ -55,10 +45,10 @@ void test("a skill's own case replaces the central case with the same id, so it 
   const { cases, shadowed } = loadCases({ skills: [skill], centralFile });
 
   assert.deepEqual(
-    cases.map((item) => [item.id, item.prompt, item.source]),
+    cases.map((item) => [item.id, item.prompt]),
     [
-      ["pages-table", "package wording", "dms-pages"],
-      ["other", "prompt of other", "central"],
+      ["pages-table", "package wording"],
+      ["other", "prompt of other"],
     ],
   );
   assert.deepEqual(

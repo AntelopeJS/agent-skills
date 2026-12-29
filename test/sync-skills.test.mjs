@@ -1,4 +1,4 @@
-import { test, beforeEach, afterEach } from "node:test";
+import { test, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, lstatSync, readlinkSync, rmSync } from "node:fs";
 import { join } from "node:path";
@@ -6,7 +6,6 @@ import { execFileSync, spawnSync } from "node:child_process";
 
 import {
   makeTempDir,
-  removeDir,
   writeFile,
   writeJson,
   link,
@@ -34,10 +33,6 @@ let root;
 
 beforeEach(() => {
   root = makeTempDir();
-});
-
-afterEach(() => {
-  removeDir(root);
 });
 
 /** @type {Record<string, string[]>} */

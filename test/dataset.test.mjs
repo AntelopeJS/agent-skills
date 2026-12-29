@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { join } from "node:path";
 
 import { loadDataset, validateDataset } from "../scripts/lib/dataset.mjs";
-import { makeTempDir, removeDir, writeFile } from "./helpers.mjs";
+import { makeTempDir, writeFile, writeJson } from "./helpers.mjs";
 
 const VALID_CASE = {
   id: "orders-table",
@@ -59,15 +59,7 @@ void test("rejects a skill both expected and merely acceptable, and unknown beha
   assert.ok(errors.some((e) => e.includes("behaviour")));
 });
 
-void test("loadDataset throws with every problem listed", () => {
-  assert.throws(
-    () =>
-      loadDataset(new URL("./fixtures/invalid-cases.json", import.meta.url)),
-    /2 problems/,
-  );
-});
-
-void test("a case file that is no JSON or no dataset is named in the error", () => {
+void test("a case file that is no JSON or invalid is named with every problem in the error", () => {
   const dir = makeTempDir();
   const file = join(dir, "cases.json");
 
@@ -75,5 +67,12 @@ void test("a case file that is no JSON or no dataset is named in the error", () 
     writeFile(file, text);
     assert.throws(() => loadDataset(file), new RegExp(RegExp.escape(file)));
   }
-  removeDir(dir);
+  writeJson(file, {
+    version: 1,
+    cases: [
+      { ...VALID_CASE, id: "Bad Id" },
+      { ...VALID_CASE, id: "ok", area: "nowhere" },
+    ],
+  });
+  assert.throws(() => loadDataset(file), /2 problems/);
 });

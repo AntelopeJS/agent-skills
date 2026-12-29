@@ -22,15 +22,10 @@ import { scoreCase, summarize, formatTable } from "./lib/scoring.mjs";
 import {
   createAnthropicBackend,
   hasCredentials,
-  modelFromEnv,
   triggerRequest,
   answerRequest,
 } from "./lib/model.mjs";
-import {
-  createOpenAIBackend,
-  hasOpenAICredentials,
-  openaiModelFromEnv,
-} from "./lib/openai.mjs";
+import { createOpenAIBackend, hasOpenAICredentials } from "./lib/openai.mjs";
 import { answerCase, summarizeAnswers, formatAnswers } from "./lib/answers.mjs";
 import { parsePicks } from "./lib/run-score.mjs";
 import { verifyText } from "./lib/verify.mjs";
@@ -91,10 +86,8 @@ const CREDENTIALS = {
  * @returns {Promise<ModelBackend>}
  */
 async function loadBackend(name, model) {
-  if (name === BACKENDS.anthropic)
-    return createAnthropicBackend({ model: model ?? modelFromEnv() });
-  if (name === BACKENDS.openai)
-    return createOpenAIBackend({ model: model ?? openaiModelFromEnv() });
+  if (name === BACKENDS.anthropic) return createAnthropicBackend({ model });
+  if (name === BACKENDS.openai) return createOpenAIBackend({ model });
   if (!existsSync(name))
     fail(
       `--backend: ${name} is neither ${Object.values(BACKENDS).join(", ")} nor a module file`,

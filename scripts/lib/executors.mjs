@@ -76,7 +76,6 @@ import { isRecord, isText } from "../../plugin/scripts/lib/values.mjs";
 
 /**
  * @typedef {object} ExecResult
- * @property {number} executed
  * @property {ExecFailure[]} failed
  * @property {string[]} missing The executors whose CLI was not found; their tasks stay pending.
  */
@@ -89,7 +88,6 @@ import { isRecord, isText } from "../../plugin/scripts/lib/values.mjs";
  * @property {string | null} effort
  * @property {string[]} observedModels
  * @property {string} cli
- * @property {string[]} sanitization
  * @property {string} at
  */
 
@@ -108,34 +106,6 @@ const SCRUBBED_ENV_RE =
 const CLI_DEFAULT = "CLI default";
 /** @type {NodeJS.Signals[]} */
 const STOP_SIGNALS = ["SIGINT", "SIGTERM", "SIGHUP"];
-
-/**
- * What each local executor does so that none loads the user's own setup.
- * @type {Record<string, string[]>}
- */
-export const SANITIZATION = {
-  __proto__: null,
-  claude: [
-    "empty temporary working directory",
-    "--setting-sources '' (no user, project or local settings, CLAUDE.md or plugins)",
-    "--disable-slash-commands (no skills)",
-    "--tools '' (no tools)",
-    "--strict-mcp-config (no MCP servers)",
-    "--system-prompt-file replaces the default system prompt",
-    "--no-session-persistence",
-    "CLAUDECODE and CLAUDE_* variables removed from the environment, except the configuration directory and the login token",
-  ],
-  codex: [
-    "empty temporary working directory",
-    "HOME and CODEX_HOME are a temporary directory holding only a link to auth.json and an empty config.toml (no AGENTS.md, skills, memories or plugins)",
-    "no list of the skills built into the CLI",
-    "--ignore-user-config and --ignore-rules",
-    "--ephemeral and a read-only sandbox",
-    "no shell, image viewer, subagents or web search",
-    "only PATH, locale, temporary directory, certificate and proxy variables in the environment",
-    "the CLI's own default GPT model and effort",
-  ],
-};
 
 /**
  * @param {NodeJS.ProcessEnv} env
@@ -314,7 +284,6 @@ async function execute(context, entry, request) {
  */
 function isMissingCli(error, command) {
   return (
-    error instanceof Error &&
     fieldOf(error, "code") === "ENOENT" &&
     fieldOf(error, "syscall") === `spawn ${command}`
   );
@@ -367,7 +336,7 @@ function prepareCodexHome(root) {
  * @param {(item: T) => Promise<void>} worker
  * @returns {Promise<void>}
  */
-export async function pool(items, limit, worker) {
+async function pool(items, limit, worker) {
   const queue = [...items];
   const workers = Array.from(
     { length: Math.min(limit, queue.length) },
@@ -411,8 +380,7 @@ function codexDefaultModel(home) {
  * @returns {StoredExecutorRecord}
  */
 function readExecutorRecord(dir, entry) {
-  const file = join(dir, entry.id, EXECUTOR_FILE);
-  const data = existsSync(file) ? readJsonSafe(file) : null;
+  const data = readJsonSafe(join(dir, entry.id, EXECUTOR_FILE));
   /** @type {StoredExecutorRecord} */
   const record = {};
   const executor = fieldOf(data, "executor");
@@ -427,9 +395,6 @@ function readExecutorRecord(dir, entry) {
     record.observedModels = observedModels.filter(isText);
   const cli = fieldOf(data, "cli");
   if (isText(cli)) record.cli = cli;
-  const sanitization = fieldOf(data, "sanitization");
-  if (Array.isArray(sanitization))
-    record.sanitization = sanitization.filter(isText);
   const at = fieldOf(data, "at");
   if (isText(at)) record.at = at;
   return record;
@@ -475,7 +440,6 @@ function writeExecutorRecord(dir, entry, { bins, observed, at }) {
       ...new Set([...(previous.observedModels ?? []), ...observed]),
     ],
     cli: joined(previous.cli, cliVersion(binOf(bins, entry.executor))),
-    sanitization: SANITIZATION[entry.executor],
     at,
   };
   mkdirSync(join(dir, entry.id), { recursive: true });
@@ -581,12 +545,7 @@ export async function execRun({ dir, models, options = {} }) {
     });
   for (const name of STOP_SIGNALS) process.off(name, onStop);
   if (stopSignal) process.kill(process.pid, stopSignal);
-  const skipped = pending.filter((task) => readAnswer(dir, task) === undefined);
-  return {
-    executed: pending.length - skipped.length,
-    failed,
-    missing: [...missing],
-  };
+  return { failed, missing: [...missing] };
 }
 
 /**

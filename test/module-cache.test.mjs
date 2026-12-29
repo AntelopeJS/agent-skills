@@ -1,8 +1,8 @@
-import { test, beforeEach, afterEach } from "node:test";
+import { test, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import { join } from "node:path";
 
-import { makeTempDir, removeDir, writeJson } from "./helpers.mjs";
+import { makeTempDir, writeJson } from "./helpers.mjs";
 import {
   cachedModuleDirs,
   cachedModules,
@@ -13,10 +13,6 @@ let root;
 
 beforeEach(() => {
   root = makeTempDir();
-});
-
-afterEach(() => {
-  removeDir(root);
 });
 
 /**

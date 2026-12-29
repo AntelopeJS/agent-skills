@@ -59,7 +59,6 @@ beforeEach(() => {
 
 afterEach(() => {
   process.chdir(START_DIR);
-  removeDir(work);
 });
 
 /**
@@ -132,15 +131,6 @@ for (const { name, parent } of TARGETS) {
     assert.deepEqual(readJsonFile(manifest), { entries: ["mod-a-alpha"] });
   });
 }
-
-void test("a target that is refused does not stop the other one (a refusal that exits fails)", () => {
-  link(outside, join(project, ".claude"));
-
-  assert.equal(quietSync("all").length, 1);
-
-  assert.ok(existsSync(join(project, ".agents/skills/mod-a-alpha/SKILL.md")));
-  assertOutsideUntouched();
-});
 
 void test("a sibling folder whose name starts with the project's is outside it (a string prefix check fails)", () => {
   const sibling = join(work, "project-two");

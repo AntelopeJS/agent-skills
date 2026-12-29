@@ -1,10 +1,14 @@
-import { test, before, after } from "node:test";
+import { test, before } from "node:test";
 import assert from "node:assert/strict";
-import { chmodSync } from "node:fs";
 import { join } from "node:path";
 
 import { verifyText } from "../scripts/lib/verify.mjs";
-import { makeTempDir, removeDir, writeFile, writeJson } from "./helpers.mjs";
+import {
+  makeTempDir,
+  writeExecutable,
+  writeFile,
+  writeJson,
+} from "./helpers.mjs";
 
 const fence = "```";
 /** @type {string} */
@@ -82,11 +86,6 @@ before(() => {
     join(contract, "dist", "index.d.ts"),
     "export declare function SendTemplate(): Promise<void>;\n",
   );
-});
-
-after(() => {
-  removeDir(project);
-  removeDir(interfacesDir);
 });
 
 /**
@@ -242,38 +241,34 @@ void test("reads a package whose exports is null from its types field", async ()
 
 void test("reads a package ajs cached in a name@version folder", async () => {
   const cached = makeTempDir();
-  try {
-    writeJson(join(cached, "package.json"), { name: "app" });
-    const dir = join(
-      cached,
-      ".antelope",
-      "cache",
-      "@antelopejs",
-      "dms-cached@1.0.0",
-    );
-    writeJson(join(dir, "package.json"), {
-      name: "@antelopejs/dms-cached",
-      version: "1.0.0",
-      exports: { ".": { types: "./index.d.ts" } },
-    });
-    writeFile(
-      join(dir, "index.d.ts"),
-      "export declare function RegisterPage(): void;\n",
-    );
+  writeJson(join(cached, "package.json"), { name: "app" });
+  const dir = join(
+    cached,
+    ".antelope",
+    "cache",
+    "@antelopejs",
+    "dms-cached@1.0.0",
+  );
+  writeJson(join(dir, "package.json"), {
+    name: "@antelopejs/dms-cached",
+    version: "1.0.0",
+    exports: { ".": { types: "./index.d.ts" } },
+  });
+  writeFile(
+    join(dir, "index.d.ts"),
+    "export declare function RegisterPage(): void;\n",
+  );
 
-    const report = await verifyText(
-      `${fence}ts\nimport { RegisterPage, Invented } from "@antelopejs/dms-cached";\n${fence}`,
-      {
-        project: cached,
-        offline: true,
-        env: { ...process.env, AJS_INTERFACES_DIR: interfacesDir },
-      },
-    );
+  const report = await verifyText(
+    `${fence}ts\nimport { RegisterPage, Invented } from "@antelopejs/dms-cached";\n${fence}`,
+    {
+      project: cached,
+      offline: true,
+      env: { ...process.env, AJS_INTERFACES_DIR: interfacesDir },
+    },
+  );
 
-    assert.deepEqual(unknownNames(report), ["Invented"]);
-  } finally {
-    removeDir(cached);
-  }
+  assert.deepEqual(unknownNames(report), ["Invented"]);
 });
 
 void test("leaves a missing package of a scope other than AntelopeJS's unchecked (a check of every imported scope fails)", async () => {
@@ -367,25 +362,21 @@ void test("reads the declarations after a string that holds a comment marker (a 
 
 void test("leaves a relative import unchecked in a project with an exports map (a lookup of a package named .. fails)", async () => {
   const mapped = makeTempDir();
-  try {
-    writeJson(join(mapped, "package.json"), {
-      name: "app",
-      exports: { ".": "./index.js" },
-    });
+  writeJson(join(mapped, "package.json"), {
+    name: "app",
+    exports: { ".": "./index.js" },
+  });
 
-    const report = await verifyText(
-      `${fence}\nimport { A } from "../lib/a";\nimport { B } from "..";\n${fence}`,
-      { project: mapped, offline: true },
-    );
+  const report = await verifyText(
+    `${fence}\nimport { A } from "../lib/a";\nimport { B } from "..";\n${fence}`,
+    { project: mapped, offline: true },
+  );
 
-    assert.deepEqual(report.findings, []);
-    assert.deepEqual(
-      report.unchecked.map((entry) => entry.specifier),
-      ["../lib/a", ".."],
-    );
-  } finally {
-    removeDir(mapped);
-  }
+  assert.deepEqual(report.findings, []);
+  assert.deepEqual(
+    report.unchecked.map((entry) => entry.specifier),
+    ["../lib/a", ".."],
+  );
 });
 
 void test("calls an interface package missing only when npm says so, not when npm cannot be asked", async () => {
@@ -393,11 +384,11 @@ void test("calls an interface package missing only when npm says so, not when np
   const text = `${fence}\nimport { GetClient } from "@antelopejs/interface-redis";\n${fence}`;
   /** @param {string} code */
   const withNpm = (code) => {
-    writeFile(
-      join(bin, "npm"),
-      `#!/bin/sh\necho "npm error code ${code}" >&2\nexit 1\n`,
-    );
-    chmodSync(join(bin, "npm"), 0o755);
+    writeExecutable(join(bin, "npm"), [
+      "#!/bin/sh",
+      `echo "npm error code ${code}" >&2`,
+      "exit 1",
+    ]);
     return verifyText(text, {
       project,
       env: {
@@ -408,22 +399,16 @@ void test("calls an interface package missing only when npm says so, not when np
       },
     });
   };
-  try {
-    const unpublished = await withNpm("E404");
-    const unreachable = [await withNpm("ECONNREFUSED"), await verify(text)];
+  const unpublished = await withNpm("E404");
+  const unreachable = [await withNpm("ECONNREFUSED"), await verify(text)];
 
-    assert.deepEqual(unknownNames(unpublished), [
-      "@antelopejs/interface-redis",
-    ]);
-    for (const report of unreachable) {
-      assert.deepEqual(report.findings, []);
-      assert.deepEqual(
-        report.unchecked.map((entry) => entry.specifier),
-        ["@antelopejs/interface-redis"],
-      );
-    }
-  } finally {
-    removeDir(bin);
+  assert.deepEqual(unknownNames(unpublished), ["@antelopejs/interface-redis"]);
+  for (const report of unreachable) {
+    assert.deepEqual(report.findings, []);
+    assert.deepEqual(
+      report.unchecked.map((entry) => entry.specifier),
+      ["@antelopejs/interface-redis"],
+    );
   }
 });
 

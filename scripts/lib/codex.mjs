@@ -45,7 +45,7 @@ export function codexEnv(env, codexHome) {
  * @param {ModelRequest} request
  * @returns {string}
  */
-export function codexPrompt(request) {
+function codexPrompt(request) {
   return [
     `<instructions>\n${request.system.trim()}\n</instructions>`,
     `<request>\n${request.user}\n</request>`,

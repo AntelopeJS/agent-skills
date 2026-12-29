@@ -13,15 +13,13 @@ import { DEFAULT_MODEL } from "./model.mjs";
  * @property {Effort | null} effort
  */
 
-export const EXECUTORS = ["claude", "codex"];
-
 /** @type {Effort[]} */
 const EFFORTS = ["low", "medium", "high", "xhigh", "max"];
 const CUSTOM_RE = /^(claude|codex):([a-z0-9][a-z0-9.-]*)(?::([a-z]+))?$/;
 const RELAXED_RE = /sonnet/;
 
 /**
- * The model matrix of decision 10. `model: null` lets the Codex CLI pick its
+ * The model matrix. `model: null` lets the Codex CLI pick its
  * own default GPT model; `effort: null` keeps the CLI's default effort.
  * @type {MatrixEntry[]}
  */

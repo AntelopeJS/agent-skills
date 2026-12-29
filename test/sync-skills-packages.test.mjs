@@ -1,4 +1,4 @@
-import { test, beforeEach, afterEach } from "node:test";
+import { test, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import { cpSync } from "node:fs";
 import { join, sep } from "node:path";
@@ -6,7 +6,6 @@ import { execFileSync } from "node:child_process";
 
 import {
   makeTempDir,
-  removeDir,
   writeJson,
   writeSkillPackage,
   writeAntelopeConfig,
@@ -17,10 +16,6 @@ let root;
 
 beforeEach(() => {
   root = makeTempDir();
-});
-
-afterEach(() => {
-  removeDir(root);
 });
 
 /**

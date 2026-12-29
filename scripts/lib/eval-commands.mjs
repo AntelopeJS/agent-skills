@@ -1,6 +1,5 @@
 import { readdirSync } from "node:fs";
-import { basename, dirname, join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { basename, join, resolve } from "node:path";
 
 import { loadCases, minimumGaps, unsupportedMentions } from "./cases.mjs";
 import { CENTRAL_FILES, loadDataset } from "./dataset.mjs";
@@ -37,7 +36,7 @@ import {
 /** @typedef {import("./run-score.mjs").RunVerifier} RunVerifier */
 
 const PLUGIN_SKILLS_DIR = join(
-  dirname(fileURLToPath(import.meta.url)),
+  import.meta.dirname,
   "..",
   "..",
   "plugin",
@@ -286,7 +285,7 @@ export async function check(values) {
     ),
   );
   if (hasCorpusOption(values)) {
-    const skills = await loadSkills(values, { defaultProject: false });
+    const skills = await loadSkills(values);
     problems.push(...skillRubricErrors(skills));
     try {
       const { cases } = loadCases({

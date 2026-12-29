@@ -28,10 +28,7 @@ function run(model, passes, { withSkills = true } = {}) {
       modes: ["trigger", "answers"],
       runs: { trigger: 1, answers: 2 },
       models: [model],
-      corpus: [
-        { name: "dms-pages", source: "test" },
-        { name: "dms-mailing", source: "test" },
-      ],
+      corpus: [{ name: "dms-pages" }, { name: "dms-mailing" }],
       cases: [caseOf("pages", ["dms-pages"]), caseOf("mail", ["dms-mailing"])],
     },
     models: [
@@ -93,7 +90,6 @@ void test("the Eval report states the verdict, the executors and quotes each fai
           effort: OPUS.effort,
           observedModels: ["claude-opus-5-5"],
           cli: "2.1.312",
-          sanitization: [],
           at: "2026-10-28T00:00:00.000Z",
         },
       ],

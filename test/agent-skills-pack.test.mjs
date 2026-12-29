@@ -1,4 +1,4 @@
-import { test, after } from "node:test";
+import { test } from "node:test";
 import assert from "node:assert/strict";
 import { cpSync, existsSync } from "node:fs";
 import { basename, join } from "node:path";
@@ -8,7 +8,6 @@ import { pathToFileURL } from "node:url";
 import {
   link,
   makeTempDir,
-  removeDir,
   writeAntelopeConfig,
   writeSkillPackage,
 } from "./helpers.mjs";
@@ -25,8 +24,6 @@ cpSync(PLUGIN_DIR, checkout, {
   recursive: true,
   filter: (path) => basename(path) !== "node_modules",
 });
-
-after(() => removeDir(work));
 
 /**
  * @param {unknown} value
@@ -136,7 +133,6 @@ void test("agent-skills sync links the skill into both targets and prints nothin
       ),
       target,
     );
-  removeDir(project);
 });
 
 void test("agent-skills sync outside an AntelopeJS project warns, exits 0 and writes no skills directory (a bin that scaffolds .claude or exits non-zero fails)", () => {
@@ -148,13 +144,12 @@ void test("agent-skills sync outside an AntelopeJS project warns, exits 0 and wr
   assert.match(result.stderr, /^warning: /);
   assert.equal(existsSync(join(dir, ".claude")), false);
   assert.equal(existsSync(join(dir, ".agents")), false);
-  removeDir(dir);
 });
 
 void test("agent-skills sync leaves a skills directory linked out of the project alone, warns once and syncs the other target (a packed copy without the check fails)", () => {
   const project = makeSkillProject();
   const outside = makeTempDir();
-  link(outside, join(project, ".agents", "skills"));
+  link(outside, join(project, ".claude"));
 
   const result = runBin(["sync"], project);
 
@@ -162,10 +157,8 @@ void test("agent-skills sync leaves a skills directory linked out of the project
   assert.match(result.stderr, /^warning: [^\n]*inside the project[^\n]*\n$/);
   assert.deepEqual(listDir(outside), []);
   assert.ok(
-    existsSync(join(project, ".claude", "skills", "shipper-shipped-skill")),
+    existsSync(join(project, ".agents", "skills", "shipper-shipped-skill")),
   );
-  removeDir(project);
-  removeDir(outside);
 });
 
 void test("agent-skills sync warns and still exits 0 when the sync fails (a bin that propagates the child's failure fails an install)", () => {
@@ -177,7 +170,6 @@ void test("agent-skills sync warns and still exits 0 when the sync fails (a bin 
 
   assert.equal(result.status, 0);
   assert.match(result.stderr, /warning: .*fix the error above/);
-  removeDir(project);
 });
 
 void test("agent-skills rejects an unknown command, no command and extra arguments with exit 2 (a bin that syncs anyway fails)", () => {
@@ -186,5 +178,4 @@ void test("agent-skills rejects an unknown command, no command and extra argumen
   for (const args of [["bogus"], [], ["sync", "--dry-run"]])
     assert.equal(runBin(args, project).status, 2, args.join(" "));
   assert.equal(existsSync(join(project, ".claude")), false);
-  removeDir(project);
 });

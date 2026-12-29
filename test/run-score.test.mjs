@@ -1,11 +1,11 @@
-import { test, beforeEach, afterEach } from "node:test";
+import { test, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import { join } from "node:path";
 
 import { MATRIX } from "../scripts/lib/matrix.mjs";
 import { listTasks, writeAnswer, writeRun } from "../scripts/lib/requests.mjs";
 import { parsePicks, scoreRun } from "../scripts/lib/run-score.mjs";
-import { caseOf, makeTempDir, removeDir, skillOf } from "./helpers.mjs";
+import { caseOf, makeTempDir, skillOf } from "./helpers.mjs";
 
 /** @typedef {import("../scripts/lib/dataset.mjs").EvalCase} EvalCase */
 
@@ -17,11 +17,11 @@ beforeEach(() => {
   dir = join(makeTempDir(), "run");
 });
 
-afterEach(() => {
-  removeDir(join(dir, ".."));
-});
-
 const verifyNone = async () => ({ checked: 2, findings: [] });
+
+/** @param {string} name */
+const pagesExpecting = (name) =>
+  caseOf("pages", ["dms-pages"], { expect: { mustMention: [name] } });
 
 /**
  * @param {EvalCase[]} cases
@@ -42,8 +42,14 @@ void test("trigger replies are read bare, fenced or wrapped in prose, and a repl
     "a",
     "b",
   ]);
+  assert.deepEqual(parsePicks('  ```\n{"skills":["a"]}\n```  '), ["a"]);
+  assert.deepEqual(
+    parsePicks('Answer:\n```json\n{"skills":["a","b"]}\n```\nDone.'),
+    ["a", "b"],
+  );
   assert.deepEqual(parsePicks('Sure: {"skills":["a"]} done'), ["a"]);
   assert.throws(() => parsePicks('{"picks":[]}'), /no skills array/);
+  assert.throws(() => parsePicks("no braces"));
 });
 
 void test("an unreadable trigger reply fails its case with the reason instead of throwing", async () => {
@@ -58,9 +64,7 @@ void test("an unreadable trigger reply fails its case with the reason instead of
 });
 
 void test("an AntelopeJS package that could not be looked up counts as unverified, not as checked in silence", async () => {
-  const manifest = prepared([
-    caseOf("pages", ["dms-pages"], { expect: { mustMention: ["ok"] } }),
-  ]);
+  const manifest = prepared([pagesExpecting("ok")]);
   for (const task of listTasks(manifest)) writeAnswer(dir, task, "ok");
 
   const [result] = (
@@ -81,9 +85,7 @@ void test("an AntelopeJS package that could not be looked up counts as unverifie
 });
 
 void test("an answers case passes only when both runs pass", async () => {
-  const manifest = prepared([
-    caseOf("pages", ["dms-pages"], { expect: { mustMention: ["Table"] } }),
-  ]);
+  const manifest = prepared([pagesExpecting("Table")]);
   for (const task of listTasks(manifest)) {
     const text =
       task.mode === "trigger"
@@ -106,9 +108,7 @@ void test("an answers case passes only when both runs pass", async () => {
 });
 
 void test("invented names found by verify fail the run that holds them", async () => {
-  const manifest = prepared([
-    caseOf("pages", ["dms-pages"], { expect: { mustMention: ["X"] } }),
-  ]);
+  const manifest = prepared([pagesExpecting("X")]);
   for (const task of listTasks(manifest))
     writeAnswer(dir, task, '{"skills":[]} Use X');
   const verify = async () => ({ checked: 3, findings: [{ name: "X" }] });
@@ -120,9 +120,7 @@ void test("invented names found by verify fail the run that holds them", async (
 });
 
 void test("a missing answer file is marked missing", async () => {
-  const manifest = prepared([
-    caseOf("pages", ["dms-pages"], { expect: { mustMention: ["X"] } }),
-  ]);
+  const manifest = prepared([pagesExpecting("X")]);
 
   const [result] = (await scoreRun(dir, manifest, verifyNone)).models;
 
@@ -164,9 +162,7 @@ void test("an extra pick that the case does not avoid costs precision, not the c
 });
 
 void test("an API-shaped name used without an import is unverified and does not fail the run", async () => {
-  const manifest = prepared([
-    caseOf("pages", ["dms-pages"], { expect: { mustMention: ["Table"] } }),
-  ]);
+  const manifest = prepared([pagesExpecting("Table")]);
   for (const task of listTasks(manifest))
     writeAnswer(dir, task, '{"skills":[]} Table');
   const verify = async () => ({

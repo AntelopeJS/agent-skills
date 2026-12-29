@@ -6,16 +6,10 @@ import { loadDataset, CENTRAL_FILES } from "./dataset.mjs";
 /** @typedef {import("./dataset.mjs").EvalCase} EvalCase */
 
 /**
- * A case with the place it came from: `central`, or the name of the skill
- * whose `cases.json` holds it.
- * @typedef {EvalCase & { source: string }} SourcedCase
- */
-
-/**
  * The cases of a run, and the central ones a skill's own case replaced.
  * @typedef {object} LoadedCases
- * @property {SourcedCase[]} cases
- * @property {SourcedCase[]} shadowed
+ * @property {EvalCase[]} cases
+ * @property {EvalCase[]} shadowed
  */
 
 /**
@@ -25,28 +19,18 @@ import { loadDataset, CENTRAL_FILES } from "./dataset.mjs";
  * @property {string[]} missing
  */
 
-export const SKILL_CASES_FILE = "cases.json";
-export const CENTRAL_SOURCE = "central";
-
-/**
- * @param {EvalCase[]} cases
- * @param {string} source
- * @returns {SourcedCase[]}
- */
-function withSource(cases, source) {
-  return cases.map((item) => ({ ...item, source }));
-}
+const SKILL_CASES_FILE = "cases.json";
 
 /**
  * The cases of several files. Throws on an id two of them hold: a run keeps one
  * answer per id, so the second case would never run.
  * @param {{ owner: string, file: string }[]} files
- * @returns {{ owner: string, cases: EvalCase[] }[]}
+ * @returns {EvalCase[]}
  */
 function distinctCases(files) {
   /** @type {Map<string, string>} */
   const owners = new Map();
-  return files.map(({ owner, file }) => {
+  return files.flatMap(({ owner, file }) => {
     const { cases } = loadDataset(file);
     for (const { id } of cases) {
       const first = owners.get(id);
@@ -56,7 +40,7 @@ function distinctCases(files) {
         );
       owners.set(id, owner);
     }
-    return { owner, cases };
+    return cases;
   });
 }
 
@@ -71,14 +55,11 @@ function distinctCases(files) {
  * @returns {LoadedCases}
  */
 export function loadCases({ skills, centralFile }) {
-  const central = withSource(
-    distinctCases(
-      (centralFile ? [centralFile] : CENTRAL_FILES).map((file) => ({
-        owner: basename(file),
-        file,
-      })),
-    ).flatMap(({ cases }) => cases),
-    CENTRAL_SOURCE,
+  const central = distinctCases(
+    (centralFile ? [centralFile] : CENTRAL_FILES).map((file) => ({
+      owner: basename(file),
+      file,
+    })),
   );
   const own = distinctCases(
     skills
@@ -87,7 +68,7 @@ export function loadCases({ skills, centralFile }) {
         file: join(dir, SKILL_CASES_FILE),
       }))
       .filter(({ file }) => existsSync(file)),
-  ).flatMap(({ owner, cases }) => withSource(cases, owner));
+  );
   const ownIds = new Set(own.map((item) => item.id));
   const cases = [...own, ...central.filter((item) => !ownIds.has(item.id))];
   return { cases, shadowed: central.filter((item) => ownIds.has(item.id)) };
@@ -125,7 +106,7 @@ function gapsOf(skill, cases) {
 }
 
 /**
- * The case minimum of decision 17: per skill, one clean and one casual
+ * The case minimum: per skill, one clean and one casual
  * should-trigger case, one should-not-trigger case aimed at its nearest
  * neighbour and one answers case. Returns the skills below it.
  * @param {EvalCase[]} cases

@@ -1,11 +1,10 @@
-import { test, beforeEach, afterEach } from "node:test";
+import { test, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import { join } from "node:path";
 
 import { collectSkillPackages } from "../plugin/packages/agent-skills/index.mjs";
 import {
   makeTempDir,
-  removeDir,
   writeFile,
   writeJson,
   link,
@@ -17,10 +16,6 @@ let root;
 
 beforeEach(() => {
   root = makeTempDir();
-});
-
-afterEach(() => {
-  removeDir(root);
 });
 
 /** @param {string[]} parts */

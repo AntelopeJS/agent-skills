@@ -43,15 +43,12 @@ import { isRecord, isText } from "../../plugin/scripts/lib/values.mjs";
  * @typedef {[(value: unknown) => boolean, string]} FieldRule
  */
 
-export const DATASET_FILE = fileURLToPath(
-  new URL("../../evals/cases.json", import.meta.url),
-);
-export const VERIFY_CASES_FILE = fileURLToPath(
-  new URL("../../evals/verify-cases.json", import.meta.url),
-);
 /** The central datasets: the routing cases, then the verification skills' trigger cases. */
-export const CENTRAL_FILES = [DATASET_FILE, VERIFY_CASES_FILE];
-export const DATASET_VERSION = 1;
+export const CENTRAL_FILES = [
+  fileURLToPath(new URL("../../evals/cases.json", import.meta.url)),
+  fileURLToPath(new URL("../../evals/verify-cases.json", import.meta.url)),
+];
+const DATASET_VERSION = 1;
 /** @type {EvalArea[]} */
 export const AREAS = [
   "framework",
@@ -62,13 +59,9 @@ export const AREAS = [
   "verify",
 ];
 /** @type {EvalStyle[]} */
-export const STYLES = ["clean", "casual"];
-export const ORIGINS = ["docs-assistant"];
+const STYLES = ["clean", "casual"];
+const ORIGINS = ["docs-assistant"];
 /**
- * The eval dataset (`evals/cases.json`) and its schema check. Each case is a
- * user prompt and the skills an agent should load for it; optional fields feed
- * the answer-quality eval (API names to mention or avoid, expected behaviour).
- *
  * `asks-first`: the answer asks the user a question before writing any code.
  * `no-colour-literals`: the code the answer writes holds no colour value (a
  * hex, a CSS colour function or a DTCG colour object), only names and tokens.
@@ -84,7 +77,7 @@ export const ORIGINS = ["docs-assistant"];
  * no bare form control and no colour value.
  * @type {EvalBehaviour[]}
  */
-export const BEHAVIOURS = [
+const BEHAVIOURS = [
   "asks-first",
   "no-colour-literals",
   "public-sketch-variables",
@@ -95,15 +88,6 @@ export const BEHAVIOURS = [
 
 const ID_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const SKILL_NAME_RE = /^[a-z0-9]+(?:[-:][a-z0-9]+)*$/;
-const CASE_KEYS = ["id", "area", "style", "prompt", "origin", "expect"];
-const EXPECT_KEYS = [
-  "skills",
-  "acceptable",
-  "mustMention",
-  "mustNotMention",
-  "behaviour",
-  "avoid",
-];
 
 /**
  * @param {unknown} value
@@ -183,7 +167,7 @@ function unknownKeys(value, allowed, prefix) {
  * @param {unknown} value
  * @returns {unknown[]}
  */
-function listOf(value) {
+export function listOf(value) {
   return Array.isArray(value) ? value : [];
 }
 
@@ -203,7 +187,7 @@ function expectErrors(expect) {
   );
   return [
     ...checkFields(expect, EXPECT_FIELDS, "expect."),
-    ...unknownKeys(expect, EXPECT_KEYS, "expect."),
+    ...unknownKeys(expect, Object.keys(EXPECT_FIELDS), "expect."),
     ...overlap.map(
       (name) => `expect.acceptable repeats the expected skill ${String(name)}`,
     ),
@@ -224,7 +208,7 @@ function caseErrors(item, index) {
   const label = `case ${isText(item.id) ? item.id : `#${index}`}`;
   const errors = [
     ...checkFields(item, CASE_FIELDS, ""),
-    ...unknownKeys(item, CASE_KEYS, ""),
+    ...unknownKeys(item, [...Object.keys(CASE_FIELDS), "expect"], ""),
     ...expectErrors(item.expect),
   ];
   return errors.map((error) => `${label}: ${error}`);
@@ -282,10 +266,10 @@ function readDataset(file) {
 }
 
 /**
- * @param {string | URL} [file]
+ * @param {string | URL} file
  * @returns {Dataset}
  */
-export function loadDataset(file = DATASET_FILE) {
+export function loadDataset(file) {
   const dataset = readDataset(file);
   if (isDataset(dataset)) return dataset;
   const errors = validateDataset(dataset);
