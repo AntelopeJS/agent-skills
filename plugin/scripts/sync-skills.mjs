@@ -1,12 +1,6 @@
 #!/usr/bin/env node
-import {
-  existsSync,
-  symlinkSync,
-  unlinkSync,
-  readlinkSync,
-  realpathSync,
-} from "node:fs";
-import { join, relative, resolve } from "node:path";
+import { existsSync, realpathSync } from "node:fs";
+import { join, relative } from "node:path";
 
 import {
   enterProjectDirectory,
@@ -24,6 +18,11 @@ import {
 } from "./lib/safe-read.mjs";
 import { compareText, isText, textIfTruthy } from "./lib/values.mjs";
 import { moduleCacheDir } from "./lib/module-cache.mjs";
+import {
+  ensureLink,
+  removeLinkIfPresent,
+  symlinkPointsTo,
+} from "./lib/entry-links.mjs";
 import {
   COPIES_DIR,
   pruneSkillCopies,
@@ -371,45 +370,6 @@ function writeGitignore(entries) {
   ];
   const gap = own && !own.endsWith("\n") ? "\n" : "";
   replaceFile(GITIGNORE_FILE, `${own}${gap}${lines.join("\n")}\n`);
-}
-
-/**
- * @param {string} name
- * @param {string} dir The real path of the directory holding `name`.
- * @param {string} target
- * @returns {boolean}
- */
-function symlinkPointsTo(name, dir, target) {
-  if (!lstatSafe(name)?.isSymbolicLink()) return false;
-  try {
-    return resolve(dir, readlinkSync(name)) === resolve(target);
-  } catch {
-    return false;
-  }
-}
-
-/**
- * @param {string} name
- */
-function removeLinkIfPresent(name) {
-  try {
-    unlinkSync(name);
-  } catch (error) {
-    if (fieldOf(error, "code") !== "ENOENT") throw error;
-  }
-}
-
-/**
- * @param {string} name
- * @param {string} dir The real path of the directory holding `name`.
- * @param {string} target
- */
-function ensureLink(name, dir, target) {
-  try {
-    symlinkSync(relative(dir, target), name);
-  } catch (error) {
-    if (!symlinkPointsTo(name, dir, target)) throw error;
-  }
 }
 
 /**
