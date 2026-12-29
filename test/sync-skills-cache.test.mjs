@@ -1,6 +1,13 @@
 import { test, beforeEach } from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, lstatSync, realpathSync, rmSync } from "node:fs";
+import {
+  existsSync,
+  lstatSync,
+  readlinkSync,
+  realpathSync,
+  renameSync,
+  rmSync,
+} from "node:fs";
 import { join } from "node:path";
 
 import {
@@ -25,7 +32,7 @@ let entries;
 
 beforeEach(() => {
   work = realpathSync(makeTempDir());
-  project = join(work, "project");
+  project = join(work, "my project");
   cached = join(project, ".antelope", "cache", "mod@1.0.0");
   entries = join(project, ".claude", "skills");
   writeAntelopeConfig(project);
@@ -34,10 +41,29 @@ beforeEach(() => {
 
 /**
  * @param {string[]} [args]
+ * @param {NodeJS.ProcessEnv} [env]
  * @returns {string} what the sync printed on stdout
  */
-function sync(args = []) {
-  return runScript("sync-skills.mjs", project, args);
+function sync(args = [], env = process.env) {
+  return runScript("sync-skills.mjs", project, args, env);
+}
+
+/**
+ * @param {string[]} points
+ * @returns {NodeJS.ProcessEnv}
+ */
+function mountedAt(points) {
+  const mountinfo = ["/", ...points]
+    .map(
+      (point) =>
+        `36 35 8:1 / ${point.replaceAll(" ", String.raw`\040`)} rw - ext4 /dev/sda1 rw\n`,
+    )
+    .join("");
+  const preload = `import fs from "node:fs"; import { syncBuiltinESMExports } from "node:module"; const read = fs.readFileSync; fs.readFileSync = (path, ...rest) => path === "/proc/self/mountinfo" ? ${JSON.stringify(mountinfo)} : read(path, ...rest); syncBuiltinESMExports();`;
+  return {
+    ...process.env,
+    NODE_OPTIONS: `--import=data:text/javascript,${encodeURIComponent(preload)}`,
+  };
 }
 
 /**
@@ -96,6 +122,47 @@ void test("a sync repairs an edited copy and keeps its entry (a sync that only c
 
   assert.equal(readText(skill), original);
   assert.equal(existsSync(join(entries, "mod-a/extra.md")), false);
+});
+
+void test("the skills of a node_modules that is a volume read without it, follow their package and go with it (a link into the volume fails)", () => {
+  const volume = join(project, "node_modules");
+  const kit = join(volume, "@acme", "kit");
+  const env = mountedAt([project, volume]);
+  writeSkillPackage(kit, "@acme/kit", ["kit-a"]);
+  writeFile(join(kit, "shared.md"), "shared\n");
+  link(join(kit, "shared.md"), join(kit, "skills/kit-a/shared.md"));
+  sync([], env);
+
+  renameSync(volume, join(work, "volume"));
+  for (const target of [".claude", ".agents"]) {
+    const skill = join(project, target, "skills", "kit-a");
+    assert.match(readText(join(skill, "SKILL.md")), /name: kit-a/);
+    assert.equal(readText(join(skill, "shared.md")), "shared\n");
+  }
+  renameSync(join(work, "volume"), volume);
+
+  writeFile(join(kit, "skills/kit-a/SKILL.md"), "second\n");
+  sync([], env);
+  assert.equal(readText(join(entries, "kit-a/SKILL.md")), "second\n");
+
+  rmSync(kit, { recursive: true });
+  sync([], env);
+  assert.equal(
+    lstatSync(join(entries, "kit-a"), { throwIfNoEntry: false }),
+    undefined,
+  );
+  assert.equal(copies().length, 1);
+});
+
+void test("a node_modules on the mount of its project keeps its links, which follow the package without a sync (a copy of every skill, or of any skill on a mount, fails)", () => {
+  writeSkillPackage(join(project, "node_modules", "kit"), "kit", ["kit-a"]);
+
+  sync([], mountedAt([project, `${join(project, "node_modules")}-other`]));
+
+  assert.equal(
+    readlinkSync(join(entries, "kit-a")),
+    join("..", "..", "node_modules", "kit", "skills", "kit-a"),
+  );
 });
 
 void test("--list copies nothing", () => {

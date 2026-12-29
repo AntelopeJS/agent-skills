@@ -10,13 +10,57 @@ import {
 } from "node:fs";
 import { dirname, join } from "node:path";
 
-import { insidePackage, isDirectorySafe, readdirSafe } from "./safe-read.mjs";
+import { moduleCacheDir } from "./module-cache.mjs";
+import {
+  insidePackage,
+  isDirectorySafe,
+  readTextSafe,
+  readdirSafe,
+} from "./safe-read.mjs";
 import { compareText } from "./values.mjs";
 
 /** The folder of a skills directory that holds the copies. */
 export const COPIES_DIR = ".ajs-copies";
 const COPY_NAME_RE = /^[0-9a-f]{16}$/;
 const COPY_NAME_LENGTH = 16;
+const MOUNTS_FILE = "/proc/self/mountinfo";
+const MOUNT_POINT_FIELD = 4;
+const OCTAL = 8;
+
+/**
+ * @returns {string[]}
+ */
+function mountPoints() {
+  return readTextSafe(MOUNTS_FILE)
+    .split("\n")
+    .filter(Boolean)
+    .map((line) =>
+      line
+        .split(" ")
+        [MOUNT_POINT_FIELD].replace(/\\[0-7]{3}/g, (escape) =>
+          String.fromCharCode(Number.parseInt(escape.slice(1), OCTAL)),
+        ),
+    );
+}
+
+/**
+ * Whether a link from `dir` to `skillDir` can break outside this container: the
+ * skill is in the module cache of `project`, or below a mount that `dir` is not
+ * below, such as a `node_modules` that is a Docker volume.
+ * @param {string} project
+ * @param {string} dir The real path of the skills directory.
+ * @param {string} skillDir
+ * @returns {boolean}
+ */
+export function needsCopy(project, dir, skillDir) {
+  return (
+    insidePackage(moduleCacheDir(project), skillDir) ||
+    mountPoints().some(
+      (mount) =>
+        skillDir.startsWith(`${mount}/`) && !dir.startsWith(`${mount}/`),
+    )
+  );
+}
 
 /**
  * @typedef {object} CopiedFile
