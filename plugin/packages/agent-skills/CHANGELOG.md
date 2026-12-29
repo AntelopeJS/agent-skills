@@ -1,6 +1,18 @@
 # Changelog
 
 
+## v0.13.3
+
+[compare changes](https://github.com/AntelopeJS/agent-skills/compare/agent-skills-v0.13.2...agent-skills-v0.13.3)
+
+### 💅 Refactors
+
+- **scripts:** Remove redundant helpers, checks, and test duplication ([#226](https://github.com/AntelopeJS/agent-skills/pull/226))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
 ## v0.13.2
 
 [compare changes](https://github.com/AntelopeJS/agent-skills/compare/agent-skills-v0.13.1...agent-skills-v0.13.2)
