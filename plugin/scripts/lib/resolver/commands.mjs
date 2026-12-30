@@ -1,8 +1,5 @@
 import { readFileSync } from "node:fs";
-import { join } from "node:path";
-import { readJsonFile } from "../json.mjs";
-import { insidePackage } from "../safe-read.mjs";
-import { isRecord, isText, textIfTruthy } from "../values.mjs";
+import { isRecord, isText, splitSpec } from "../values.mjs";
 import {
   candidateFullNames,
   candidateScopes,
@@ -25,8 +22,6 @@ import {
   fail,
   nameOf,
   shortName,
-  splitSpec,
-  versionOf,
   warn,
 } from "./support.mjs";
 import { dmsGroups, exportedSymbols } from "./surface.mjs";
@@ -61,7 +56,7 @@ function dmsHostsForListing() {
     for (const name of DMS_EXTRA_HOSTS) {
       if (hosts.has(name)) continue;
       try {
-        hosts.set(name, resolvePackageEntry(name, undefined, findLocalPackage));
+        hosts.set(name, resolvePackageEntry(name, undefined));
       } catch (e) {
         warn(`could not list host package ${name} (${npmErrText(e)}).`);
       }
@@ -81,7 +76,7 @@ function localRows() {
     byKey.set(name, {
       name: shortName(name),
       package: name,
-      version: versionOf(pkg),
+      version: pkg.version,
       description: pkg.description ?? "",
       source: "local",
     });
@@ -133,11 +128,7 @@ function addNpmListing(byKey) {
   try {
     addNpmRows(byKey, PKG_PREFIX);
   } catch (e) {
-    if (!byKey.size) warn(`npm search failed (${npmErrText(e)}).`);
-    else
-      warn(
-        `npm search failed (${npmErrText(e)}); interface-package list may be incomplete.`,
-      );
+    warn(`npm search failed (${npmErrText(e)}).`);
   }
   for (const scope of candidateScopes().slice(1)) {
     try {
@@ -157,7 +148,7 @@ function hostRows() {
       dms.push({
         name: `${host}/${g.sub}`,
         package: host,
-        version: versionOf(entry.pkg),
+        version: entry.pkg.version,
         description: `host interface (${g.name})`,
         source: "dms",
       });
@@ -174,7 +165,7 @@ function hostRows() {
 function printRows(rows, dms) {
   for (const r of rows) {
     console.log(
-      `${r.name.padEnd(26)} ${(r.version ? `v${textIfTruthy(r.version)}` : "").padEnd(9)} ${String(r.description)}`,
+      `${r.name.padEnd(26)} ${(r.version ? `v${String(r.version)}` : "").padEnd(9)} ${String(r.description)}`,
     );
   }
   if (dms.length) {
@@ -206,7 +197,7 @@ export function cmdList(json) {
 function bestEffortVersions(target) {
   try {
     return listVersions(
-      target.versionsPkg,
+      nameOf(target.entry.pkg),
       target.entry.remote ? null : target.entry,
     );
   } catch {
@@ -233,7 +224,7 @@ export function cmdShow(input, json) {
   const data = {
     name: target.displayName,
     package: nameOf(target.entry.pkg),
-    version: versionOf(target.entry.pkg),
+    version: target.entry.pkg.version,
     description: target.entry.pkg.description ?? "",
     source: target.entry.remote ? "npm" : "local",
     location: target.entry.dir,
@@ -281,10 +272,6 @@ export function cmdContract(input, subpath) {
     const avail = target.parts.map((s) => s.subpath).join(", ");
     fail(`No subpath '${want}' for ${target.displayName}. Available: ${avail}`);
   }
-  if (!match.dts)
-    fail(
-      `No .d.ts found for subpath '${want}' (is the package built/published?)`,
-    );
   process.stdout.write(`// ${match.import}\n// ${match.dts}\n\n`);
   process.stdout.write(readFileSync(match.dts, "utf8"));
 }
@@ -297,20 +284,19 @@ export function cmdVersions(input) {
   const dms = parseDmsSpec(input);
   /** @type {string} */
   let fullName;
-  /** @type {PackageEntry | null} */
+  /** @type {PackageEntry | null | undefined} */
   let localEntry;
   if (dms) {
-    fullName = splitSpec(dms.pkgSpec).rawName;
+    fullName = splitSpec(dms.pkgSpec).name;
     localEntry = findLocalPackage(fullName);
   } else {
-    const { rawName } = splitSpec(input);
+    const { name: rawName } = splitSpec(input);
     localEntry = findLocalInterface(rawName);
-    fullName = localEntry
-      ? nameOf(localEntry.pkg)
-      : candidateFullNames(rawName)[0];
-    if (!localEntry) {
+    if (localEntry) {
+      fullName = nameOf(localEntry.pkg);
+    } else {
       const t = resolveTarget(input);
-      fullName = t.versionsPkg;
+      fullName = nameOf(t.entry.pkg);
       localEntry = t.entry.remote ? null : t.entry;
     }
   }
@@ -321,8 +307,7 @@ export function cmdVersions(input) {
   } catch (e) {
     fail(`could not list versions for ${fullName}: ${npmErrText(e)}`);
   }
-  if (localEntry)
-    console.log(`installed: v${String(versionOf(localEntry.pkg))}`);
+  if (localEntry) console.log(`installed: v${String(localEntry.pkg.version)}`);
   if (info.latest) console.log(`latest:    v${info.latest}`);
   console.log(
     info.versions.length
@@ -332,19 +317,17 @@ export function cmdVersions(input) {
 }
 
 /**
- * The registry manifest of an interface, from the `main` branch, else `master`;
- * null when neither holds one. Throws when the registry gives no such answer.
+ * The registry manifest of an interface, from the `main` branch; null when it
+ * holds none. Throws when the registry gives no such answer.
  * @param {string} name
  * @returns {Promise<unknown>}
  */
 async function fetchRegistryManifest(name) {
-  for (const branch of ["main", "master"]) {
-    const url = `https://raw.githubusercontent.com/AntelopeJS/interfaces/${branch}/interfaces/${name}/manifest.json`;
-    const res = await fetch(url, { signal: AbortSignal.timeout(15_000) });
-    if (res.ok) return await res.json();
-    if (res.status !== 404)
-      throw new Error(`the registry answered ${res.status}`);
-  }
+  const url = `https://raw.githubusercontent.com/AntelopeJS/interfaces/main/interfaces/${name}/manifest.json`;
+  const res = await fetch(url, { signal: AbortSignal.timeout(15_000) });
+  if (res.ok) return await res.json();
+  if (res.status !== 404)
+    throw new Error(`the registry answered ${res.status}`);
   return null;
 }
 
@@ -353,41 +336,27 @@ async function fetchRegistryManifest(name) {
  * @returns {Promise<void>}
  */
 export async function cmdImplementations(input) {
-  if (parseDmsSpec(input)) {
+  let hostOwner = parseDmsSpec(input) ? "a host package" : null;
+  const { name: rawName } = splitSpec(input);
+  const local = hostOwner ? null : findLocalInterface(rawName);
+  if (!hostOwner && !local) {
+    const hit = [...discoverDmsHosts().values()].find((entry) =>
+      dmsGroups(entry).some((g) => g.name === rawName),
+    );
+    if (hit) hostOwner = nameOf(hit.pkg);
+  }
+  if (hostOwner) {
     console.log(
-      `'${input}' is a host-package interface (a subpath of a host package). Implementations are\n` +
+      `'${input}' is a host-package interface (a subpath of ${hostOwner}). Implementations are\n` +
         `not tracked in the AntelopeJS interfaces registry — a host interface is provided by its\n` +
         `host module directly (antelopeJs.implements in that module's package.json).`,
     );
     return;
   }
-  const { rawName } = splitSpec(input);
-  const local = findLocalInterface(rawName);
-  if (!local) {
-    for (const [, entry] of discoverDmsHosts()) {
-      if (dmsGroups(entry).some((g) => g.name === rawName)) {
-        console.log(
-          `'${input}' is a host-package interface (a subpath of ${nameOf(entry.pkg)}). Implementations are\n` +
-            `not tracked in the AntelopeJS interfaces registry — a host interface is provided by its\n` +
-            `host module directly (antelopeJs.implements in that module's package.json).`,
-        );
-        return;
-      }
-    }
-  }
   const name = shortName(
     local ? nameOf(local.pkg) : candidateFullNames(rawName)[0],
   );
 
-  if (local) {
-    const manifest = join(local.dir, "manifest.json");
-    if (insidePackage(local.dir, manifest)) {
-      const m = readJsonFile(manifest);
-      return console.log(
-        JSON.stringify((isRecord(m) ? m.modules : undefined) ?? m, null, 2),
-      );
-    }
-  }
   /** @type {unknown} */
   let m;
   try {

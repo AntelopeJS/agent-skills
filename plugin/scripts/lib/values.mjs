@@ -17,13 +17,34 @@ export function isRecord(value) {
 }
 
 /**
- * Prints a JSON value the way a template literal would, nothing for a falsy one.
- * @param {unknown} value
+ * Splits a `name@version` spec, keeping a leading scope `@` in the name.
+ * @param {string} input
+ * @returns {{ name: string, version: string | undefined }}
+ */
+export function splitSpec(input) {
+  const at = input.lastIndexOf("@");
+  return at > 0
+    ? { name: input.slice(0, at), version: input.slice(at + 1) }
+    : { name: input, version: undefined };
+}
+
+/**
+ * Pads columns of a text table to the widest cell in each column.
+ * @param {string[][]} rows
  * @returns {string}
  */
-export function textIfTruthy(value) {
-  const text = String(value);
-  return value ? text : "";
+export function renderTable(rows) {
+  const widths = rows[0].map((_, column) =>
+    Math.max(...rows.map((row) => row[column].length)),
+  );
+  return rows
+    .map((row) =>
+      row
+        .map((cell, column) => cell.padEnd(widths[column]))
+        .join("  ")
+        .trimEnd(),
+    )
+    .join("\n");
 }
 
 /**

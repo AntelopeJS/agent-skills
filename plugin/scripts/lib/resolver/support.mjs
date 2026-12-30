@@ -1,4 +1,3 @@
-import { statSync } from "node:fs";
 import { join } from "node:path";
 import { homedir } from "node:os";
 import { readJsonFile } from "../json.mjs";
@@ -42,20 +41,6 @@ export const DMS_DIRS = (process.env.AJS_DMS_DIR || "")
   .concat(process.cwd());
 
 /**
- * statSync follows symlinks and throws on a dangling one — guard every probe so
- * a single broken entry (common in pnpm node_modules) can't crash discovery.
- * @param {string} path
- * @returns {boolean}
- */
-export function isDirectorySafe(path) {
-  try {
-    return statSync(path).isDirectory();
-  } catch {
-    return false;
-  }
-}
-
-/**
  * @param {string} path
  * @returns {PackageManifest} The parsed `package.json`, empty when its root is not an object.
  */
@@ -82,20 +67,6 @@ export function warn(msg) {
 }
 
 /**
- * Split a `name@version` spec. The leading `@` of a scope is at index 0, so a
- * version suffix is only present when `@` appears later (e.g. `core@0.0.4`,
- * `@antelopejs/interface-core@0.0.4`).
- * @param {string} input
- * @returns {{ rawName: string, version: string | undefined }}
- */
-export function splitSpec(input) {
-  const at = input.lastIndexOf("@");
-  if (at > 0)
-    return { rawName: input.slice(0, at), version: input.slice(at + 1) };
-  return { rawName: input, version: undefined };
-}
-
-/**
  * @param {string} fullName
  * @returns {string}
  */
@@ -117,14 +88,6 @@ export function shortModuleName(pkgName) {
  */
 export function nameOf(pkg) {
   return isText(pkg.name) ? pkg.name : "";
-}
-
-/**
- * @param {PackageManifest} pkg
- * @returns {unknown} The manifest's `version`, whatever JSON value it holds.
- */
-export function versionOf(pkg) {
-  return pkg.version;
 }
 
 /**

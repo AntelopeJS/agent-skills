@@ -249,23 +249,6 @@ function candidatesOf({ modules, project, installed = [] }, manifestOf) {
 }
 
 /**
- * Collects the packages that ship agent skills, in priority order, one per
- * package name: the first candidate to carry a name keeps it.
- *
- * The candidates, in order: the modules themselves, then the `installed`
- * directories whose manifest sets `antelopeJs.implements`; the dependencies and
- * optional dependencies of every module; the dependencies, optional
- * dependencies and dev dependencies of `project`; the `installed` package
- * directories. A candidate with a readable manifest and a name reserves that
- * name even when it declares no skills, so the copy a runtime runs always hides
- * an installed copy of the same package. A candidate without a usable name
- * falls back to the module `id`, or to the dependency's own name, and is
- * skipped when it has neither.
- *
- * Only packages with at least one skill directory are returned. A skill
- * directory outside its package, links followed, is dropped and reported
- * through `onWarning`.
- * Nothing here throws on a missing or malformed manifest.
  * @param {import("./index.js").CollectSkillPackagesInput} input
  * @returns {import("./index.js").SkillPackage[]}
  */

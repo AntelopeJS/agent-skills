@@ -1,17 +1,15 @@
-import { readdirSync, existsSync } from "node:fs";
+import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import { cachedModuleDirs, cachedModules } from "../module-cache.mjs";
-import { readJsonSafe } from "../safe-read.mjs";
-import { isRecord, isText } from "../values.mjs";
+import { isDirectorySafe, readJsonSafe, readdirSafe } from "../safe-read.mjs";
+import { isRecord } from "../values.mjs";
 import {
   DMS_DIRS,
   INTERFACE_PKG_RE,
   PUBLIC_SCOPE,
   SHORT_PREFIX,
   entriesOf,
-  isDirectorySafe,
   nameOf,
-  readManifest,
 } from "./support.mjs";
 
 /**
@@ -23,21 +21,12 @@ import {
  * @returns {string[]}
  */
 function projectDependencyNames() {
-  const pkg = readJsonSafe(join(process.cwd(), "package.json"));
-  if (!isRecord(pkg)) return [];
+  const pkg = packageEntryAt(process.cwd())?.pkg;
+  if (!pkg) return [];
   return Object.keys({
     ...(isRecord(pkg.dependencies) ? pkg.dependencies : null),
     ...(isRecord(pkg.optionalDependencies) ? pkg.optionalDependencies : null),
   });
-}
-
-/**
- * @param {string} raw
- * @returns {string | null}
- */
-function normalizeScope(raw) {
-  const s = raw.trim().replace(/^@/, "");
-  return s ? `@${s}` : null;
 }
 
 /** @type {string[] | null} */
@@ -53,15 +42,16 @@ let scopeCache = null;
 export function candidateScopes() {
   if (scopeCache) return scopeCache;
   const scopes = [PUBLIC_SCOPE];
-  /** @param {string | null} scope */
+  /** @param {string} scope */
   const add = (scope) => {
-    if (scope && !scopes.includes(scope)) scopes.push(scope);
+    if (!scopes.includes(scope)) scopes.push(scope);
   };
   for (const dep of projectDependencyNames()) {
     if (INTERFACE_PKG_RE.test(dep)) add(dep.slice(0, dep.indexOf("/")));
   }
-  for (const s of (process.env.AJS_INTERFACE_SCOPES || "").split(",")) {
-    if (s.trim()) add(normalizeScope(s));
+  for (const raw of (process.env.AJS_INTERFACE_SCOPES || "").split(",")) {
+    const scope = raw.trim().replace(/^@/, "");
+    if (scope) add(`@${scope}`);
   }
   scopeCache = scopes;
   return scopes;
@@ -81,15 +71,6 @@ function discoveryRoots() {
   return roots.filter(isDirectorySafe);
 }
 
-/**
- * @param {string} dir
- * @returns {boolean}
- */
-function isInterfacePackage(dir) {
-  const pkg = readJsonSafe(join(dir, "package.json"));
-  return isRecord(pkg) && isText(pkg.name) && INTERFACE_PKG_RE.test(pkg.name);
-}
-
 /** @type {Map<string, PackageEntry> | null} */
 let interfaceCache = null;
 /**
@@ -106,10 +87,11 @@ export function discoverInterfaces() {
     ...cachedModules(process.cwd()).map((m) => m.dir),
   ];
   for (const dir of dirs) {
-    if (!isDirectorySafe(dir) || !isInterfacePackage(dir)) continue;
-    const pkg = readManifest(join(dir, "package.json"));
-    const name = nameOf(pkg);
-    if (!found.has(name)) found.set(name, { dir, pkg });
+    if (!isDirectorySafe(dir)) continue;
+    const entry = packageEntryAt(dir);
+    if (!entry) continue;
+    const name = nameOf(entry.pkg);
+    if (INTERFACE_PKG_RE.test(name) && !found.has(name)) found.set(name, entry);
   }
   interfaceCache = found;
   return found;
@@ -234,10 +216,8 @@ export function discoverDmsHosts() {
   for (const dep of projectDependencyNames())
     consider(installedPackageEntry(dep));
 
-  for (const { dir } of cachedModules(process.cwd())) {
-    const pkg = readJsonSafe(join(dir, "package.json"));
-    if (isRecord(pkg)) consider({ dir, pkg });
-  }
+  for (const { dir } of cachedModules(process.cwd()))
+    consider(packageEntryAt(dir));
 
   const skip = new Set(["node_modules", "dist", ".git"]);
   /**
@@ -247,21 +227,12 @@ export function discoverDmsHosts() {
    */
   const walk = (dir, depth) => {
     if (depth < 0 || !isDirectorySafe(dir)) return;
-    const pkgPath = join(dir, "package.json");
-    if (existsSync(pkgPath)) {
-      const pkg = readJsonSafe(pkgPath);
-      if (isRecord(pkg)) {
-        consider({ dir, pkg });
-        if (isDmsHost(pkg)) return;
-      }
+    const entry = packageEntryAt(dir);
+    if (entry) {
+      consider(entry);
+      if (isDmsHost(entry.pkg)) return;
     }
-    let entries;
-    try {
-      entries = readdirSync(dir);
-    } catch {
-      return;
-    }
-    for (const e of entries) {
+    for (const e of readdirSafe(dir)) {
       if (skip.has(e) || e.startsWith(".")) continue;
       walk(join(dir, e), depth - 1);
     }
@@ -274,12 +245,10 @@ export function discoverDmsHosts() {
 /**
  * @param {string} pkgName
  * @param {string} [wanted] The version to prefer among cached copies.
- * @returns {PackageEntry | null}
+ * @returns {PackageEntry | null | undefined}
  */
 export function findLocalPackage(pkgName, wanted) {
   return (
-    installedPackageEntry(pkgName, wanted) ??
-    discoverDmsHosts().get(pkgName) ??
-    null
+    installedPackageEntry(pkgName, wanted) ?? discoverDmsHosts().get(pkgName)
   );
 }

@@ -342,6 +342,25 @@ void test("finds a skill at any depth, and a link back up does not loop", async 
   assert.deepEqual(corpus.duplicates, []);
 });
 
+void test("ignores hidden directories and node_modules when walking a skill directory tree", async () => {
+  writeSkill(
+    join(root, "visible", "good"),
+    "name: good\ndescription: Visible.",
+  );
+  writeSkill(join(root, ".hidden", "skip"), "name: skip\ndescription: Hidden.");
+  writeSkill(
+    join(root, "node_modules", "pkg", "dep"),
+    "name: dep\ndescription: Dependency.",
+  );
+
+  const corpus = await loadCorpus({ dirs: [root] });
+
+  assert.deepEqual(
+    corpus.skills.map((s) => s.name),
+    ["good"],
+  );
+});
+
 void test("corpus skills carry name, description, dir and content", async () => {
   const skillDir = join(root, "skills", "dms-pages");
   writeSkill(skillDir, "name: dms-pages\ndescription: Builds pages.");

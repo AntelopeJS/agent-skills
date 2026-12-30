@@ -10,12 +10,12 @@ import { execFileSync } from "node:child_process";
 import { parseJson } from "../json.mjs";
 import { insidePackage } from "../safe-read.mjs";
 import { isRecord, isText } from "../values.mjs";
+import { findLocalPackage } from "./discovery.mjs";
 import {
   CACHE_ROOT,
   FORCE_REMOTE,
   OFFLINE,
   readManifest,
-  versionOf,
   warn,
 } from "./support.mjs";
 
@@ -46,19 +46,11 @@ export function npm(args) {
  * @returns {string | undefined}
  */
 export function npmErrText(e) {
-  const detail = isRecord(e) ? e.stderr || e.message : undefined;
-  const lines = (
-    isText(detail) ? detail : Buffer.isBuffer(detail) ? detail.toString() : ""
-  )
-    .trim()
-    .split("\n");
-  const informative = lines.find(
-    (l) => l.startsWith("npm error") && !l.includes("A complete log"),
-  );
+  const detail = isRecord(e) ? e.stderr || e.message : "";
+  const lines = (isText(detail) ? detail : "").trim().split("\n");
+  const real = lines.filter((l) => !l.includes("A complete log"));
   return (
-    informative ||
-    lines.filter((l) => !l.includes("A complete log")).pop() ||
-    lines.pop()
+    real.find((l) => l.startsWith("npm error")) || real.at(-1) || lines.at(-1)
   );
 }
 
@@ -164,24 +156,23 @@ export function fetchToCache(fullName, version) {
  * local copy when present and no version pinned / --remote off, else npm. Throws.
  * @param {string} fullName
  * @param {string | undefined} wanted
- * @param {(name: string, wanted?: string) => PackageEntry | null} localLookup
  * @returns {PackageEntry}
  */
-export function resolvePackageEntry(fullName, wanted, localLookup) {
+export function resolvePackageEntry(fullName, wanted) {
   if (!FORCE_REMOTE && !wanted) {
-    const hit = localLookup(fullName);
+    const hit = findLocalPackage(fullName);
     if (hit) return hit;
   }
   if (OFFLINE) {
-    const hit = localLookup(fullName, wanted);
+    const hit = findLocalPackage(fullName, wanted);
     if (hit) {
       if (
         wanted &&
         wanted !== "latest" &&
-        versionOf(hit.pkg) !== wanted.replace(/^v/, "")
+        hit.pkg.version !== wanted.replace(/^v/, "")
       ) {
         throw new Error(
-          `${fullName}@${wanted} is not available locally (offline); local copy is v${String(versionOf(hit.pkg))}`,
+          `${fullName}@${wanted} is not available locally (offline); local copy is v${String(hit.pkg.version)}`,
         );
       }
       return hit;
@@ -194,7 +185,7 @@ export function resolvePackageEntry(fullName, wanted, localLookup) {
     return { dir, pkg: readManifest(join(dir, "package.json")), remote: true };
   } catch (e) {
     if (!wanted) {
-      const hit = localLookup(fullName);
+      const hit = findLocalPackage(fullName);
       if (hit) {
         warn(
           `could not fetch ${fullName} from npm (${npmErrText(e)}); using local copy.`,
@@ -210,7 +201,7 @@ export function resolvePackageEntry(fullName, wanted, localLookup) {
  * Published versions (newest-first) + dist-tag latest. Falls back to a local
  * clone's git tags when offline or the registry is unreachable.
  * @param {string} fullName
- * @param {PackageEntry | null} localEntry
+ * @param {PackageEntry | null | undefined} localEntry
  * @returns {{ versions: string[], latest: string | null }}
  */
 export function listVersions(fullName, localEntry) {

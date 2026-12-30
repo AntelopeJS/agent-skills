@@ -2,7 +2,7 @@ import { test, before } from "node:test";
 import assert from "node:assert/strict";
 import { symlinkSync } from "node:fs";
 import { delimiter, join } from "node:path";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 
 import {
   link,
@@ -320,4 +320,107 @@ void test("a fetched archive whose package folder is a link is refused", () => {
       }),
     /extracted tarball has no package/,
   );
+});
+
+void test("implementations for a locally installed interface reads the registry manifest from main", () => {
+  const root = makeTempDir();
+  writeInstalledPackage(
+    root,
+    "@antelopejs/interface-auth",
+    { types: "./index.d.ts" },
+    { "index.d.ts": "export declare const a: number;\n" },
+  );
+  const preload =
+    "globalThis.fetch = async (url) => url.includes('/main/interfaces/auth/manifest.json') ? new Response(JSON.stringify({ modules: { '@antelopejs/auth': '^1.0.0' } })) : new Response('', { status: 404 });";
+  const result = spawnSync(
+    process.execPath,
+    [
+      "--import",
+      `data:text/javascript,${encodeURIComponent(preload)}`,
+      join(import.meta.dirname, "..", "plugin", "scripts", SCRIPT),
+      "implementations",
+      "auth",
+    ],
+    { cwd: root, encoding: "utf8" },
+  );
+
+  assert.equal(result.status, 0);
+  assert.deepEqual(JSON.parse(result.stdout), { "@antelopejs/auth": "^1.0.0" });
+});
+
+void test("list warns on npm search failure and still prints local interfaces", () => {
+  const root = makeTempDir();
+  writeInstalledPackage(
+    root,
+    FAR,
+    { types: "./index.d.ts" },
+    { "index.d.ts": "export declare const a: number;\n" },
+  );
+  writeExecutable(join(root, "bin", "npm"), [
+    "#!/bin/sh",
+    'echo "npm error network down" >&2',
+    "exit 1",
+  ]);
+  const result = spawnSync(
+    process.execPath,
+    [join(import.meta.dirname, "..", "plugin", "scripts", SCRIPT), "list"],
+    {
+      cwd: root,
+      encoding: "utf8",
+      env: {
+        ...process.env,
+        PATH: `${join(root, "bin")}${delimiter}${process.env.PATH}`,
+      },
+    },
+  );
+
+  assert.equal(result.status, 0);
+  assert.match(result.stdout, /far/);
+  assert.match(result.stderr, /npm search failed \(npm error network down\)/);
+});
+
+void test("show lists the root export before alphabetical subpaths for packages and host groups", () => {
+  const root = makeTempDir();
+  const line = "export declare const a: number;\n";
+  writeInstalledPackage(
+    root,
+    FAR,
+    {
+      exports: {
+        "./zeta": { types: "./dist/zeta.d.ts" },
+        ".": { types: "./dist/index.d.ts" },
+        "./alpha": { types: "./dist/alpha.d.ts" },
+        "./interfaces/*": { types: "./dist/interfaces/*/index.d.ts" },
+      },
+    },
+    {
+      "dist/index.d.ts": line,
+      "dist/alpha.d.ts": line,
+      "dist/zeta.d.ts": line,
+      "dist/interfaces/far/index.d.ts": line,
+      "dist/interfaces/far/zeta.d.ts": line,
+      "dist/interfaces/far/alpha.d.ts": line,
+    },
+  );
+  for (const [spec, expected] of /** @type {const} */ ([
+    [FAR, [FAR, `${FAR}/alpha`, `${FAR}/interfaces/far`, `${FAR}/zeta`]],
+    [
+      `${FAR}/interfaces/far`,
+      [
+        `${FAR}/interfaces/far`,
+        `${FAR}/interfaces/far/alpha`,
+        `${FAR}/interfaces/far/zeta`,
+      ],
+    ],
+  ])) {
+    const shown = parseJson(
+      runScript(SCRIPT, root, ["show", spec, ...OFFLINE, "--json"]),
+    );
+    if (!isRecord(shown) || !Array.isArray(shown.subpaths))
+      assert.fail("show printed no subpaths");
+    assert.deepEqual(
+      shown.subpaths.map((part) => (isRecord(part) ? part.import : undefined)),
+      expected,
+    );
+  }
 });

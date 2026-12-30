@@ -446,3 +446,23 @@ void test("show --remote of a host interface by its short name reads the publish
 
   assert.match(shown, /@acme\/mqtt v9\.0\.0, npm/);
 });
+
+void test("show lists files matched by root and nested wildcard export targets", () => {
+  const parts = show(
+    {
+      exports: {
+        "./*": { types: "./*.d.ts" },
+        "./sub/*": { types: "./dist/*.d.ts" },
+      },
+    },
+    {
+      "root-entry.d.ts": LINE,
+      "dist/nested-entry.d.ts": LINE,
+    },
+  );
+
+  assert.deepEqual(
+    parts.map((part) => part.path),
+    [`${NAME}/root-entry`, `${NAME}/sub/nested-entry`],
+  );
+});

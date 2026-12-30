@@ -1,7 +1,7 @@
 import { readlinkSync, symlinkSync, unlinkSync } from "node:fs";
 import { relative, resolve } from "node:path";
 
-import { fieldOf, lstatSafe } from "./safe-read.mjs";
+import { fieldOf } from "./safe-read.mjs";
 
 /**
  * @param {string} name
@@ -10,7 +10,6 @@ import { fieldOf, lstatSafe } from "./safe-read.mjs";
  * @returns {boolean}
  */
 export function symlinkPointsTo(name, dir, target) {
-  if (!lstatSafe(name)?.isSymbolicLink()) return false;
   try {
     return resolve(dir, readlinkSync(name)) === resolve(target);
   } catch {

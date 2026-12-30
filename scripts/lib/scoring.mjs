@@ -1,3 +1,5 @@
+import { renderTable } from "../../plugin/scripts/lib/values.mjs";
+
 /** @typedef {import("./dataset.mjs").EvalCase} EvalCase */
 /** @typedef {import("./dataset.mjs").EvalStyle} EvalStyle */
 /** @typedef {import("./dataset.mjs").EvalArea} EvalArea */
@@ -193,24 +195,6 @@ function caseRow(score) {
 }
 
 /**
- * @param {string[][]} rows
- * @returns {string}
- */
-function render(rows) {
-  const widths = rows[0].map((_, column) =>
-    Math.max(...rows.map((row) => row[column].length)),
-  );
-  return rows
-    .map((row) =>
-      row
-        .map((cell, column) => cell.padEnd(widths[column]))
-        .join("  ")
-        .trimEnd(),
-    )
-    .join("\n");
-}
-
-/**
  * @param {CaseScore[]} scores
  * @param {ScoreSummary} summary
  * @returns {string}
@@ -231,5 +215,5 @@ export function formatTable(scores, summary) {
     "",
     "",
   ];
-  return `${render([header, ...scores.map(caseRow)])}\n\n${render([["STYLE", "RECALL", "PRECISION", "", ""], ...styleRows, overall])}`;
+  return `${renderTable([header, ...scores.map(caseRow)])}\n\n${renderTable([["STYLE", "RECALL", "PRECISION", "", ""], ...styleRows, overall])}`;
 }

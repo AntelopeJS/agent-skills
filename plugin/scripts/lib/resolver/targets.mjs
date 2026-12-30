@@ -1,10 +1,10 @@
 import { join } from "node:path";
+import { splitSpec } from "../values.mjs";
 import {
   candidateFullNames,
   discoverDmsHosts,
   discoverInterfaces,
   findLocalInterface,
-  findLocalPackage,
 } from "./discovery.mjs";
 import {
   fetchToCache,
@@ -21,8 +21,6 @@ import {
   readManifest,
   shortModuleName,
   shortName,
-  splitSpec,
-  versionOf,
 } from "./support.mjs";
 import { dmsGroupParts, dmsGroups, packagePart, subpaths } from "./surface.mjs";
 
@@ -38,7 +36,6 @@ import { dmsGroupParts, dmsGroups, packagePart, subpaths } from "./surface.mjs";
  * @typedef {object} Target A resolved target.
  * @property {PackageEntry} entry
  * @property {string} displayName
- * @property {string} versionsPkg
  * @property {InterfacePart[]} parts The uniform `[{subpath, import, dts}]` list both show and contract consume.
  * @property {string} defaultSubpath
  * @property {(subpath: string) => InterfacePart | undefined} findPart The part `contract` prints for a subpath.
@@ -52,7 +49,6 @@ function pkgTarget(entry) {
   return {
     entry,
     displayName: shortName(nameOf(entry.pkg)),
-    versionsPkg: nameOf(entry.pkg),
     parts: subpaths(entry),
     defaultSubpath: ".",
     findPart: (sub) => packagePart(entry, sub),
@@ -61,25 +57,20 @@ function pkgTarget(entry) {
 
 /**
  * @param {PackageEntry} entry
- * @param {{ name: string, sub: string }} group
+ * @param {string} groupSub
  * @param {string} [focusSub]
  * @returns {Target}
  */
-function dmsTarget(entry, group, focusSub) {
-  const parts = dmsGroupParts(entry, group.sub);
-  const rel =
-    focusSub && focusSub !== group.sub
-      ? focusSub.slice(group.sub.length + 1)
-      : ".";
+function dmsTarget(entry, groupSub, focusSub) {
+  const parts = dmsGroupParts(entry, groupSub);
   return {
     entry,
-    displayName: `${nameOf(entry.pkg)}/${group.sub}`,
-    versionsPkg: nameOf(entry.pkg),
+    displayName: `${nameOf(entry.pkg)}/${groupSub}`,
     parts,
-    defaultSubpath: rel,
+    defaultSubpath: focusSub?.slice(groupSub.length + 1) || ".",
     findPart: (sub) =>
       parts.find((s) => s.subpath === sub) ??
-      packagePart(entry, `${group.sub}/${sub}`),
+      packagePart(entry, `${groupSub}/${sub}`),
   };
 }
 
@@ -119,12 +110,12 @@ export function parseDmsSpec(input) {
           `that depends on the host, or name it via AJS_DMS_PACKAGES (comma-separated).`,
       );
     }
-    const { rawName: group, version } = splitSpec(aliased[2]);
+    const { name: group, version } = splitSpec(aliased[2]);
     spec = `${host}${version ? `@${version}` : ""}/interfaces/${group}`;
   }
   const at = spec.indexOf("/interfaces/");
   if (at > 0) {
-    const { rawName: sub, version } = splitSpec(spec.slice(at + 1));
+    const { name: sub, version } = splitSpec(spec.slice(at + 1));
     return {
       pkgSpec: `${spec.slice(0, at)}${version ? `@${version}` : ""}`,
       interfaceSub: sub,
@@ -141,18 +132,6 @@ export function parseDmsSpec(input) {
 }
 
 /**
- * @param {PackageEntry} entry
- * @param {string} interfaceSub
- * @returns {{ name: string, sub: string }}
- */
-function groupForSub(entry, interfaceSub) {
-  if (interfaceSub === "interface")
-    return { name: shortModuleName(nameOf(entry.pkg)), sub: "interface" };
-  const name = interfaceSub.split("/")[1];
-  return { name, sub: `interfaces/${name}` };
-}
-
-/**
  * A host interface by bare group name, resolved against discovered host
  * packages (plus any named via AJS_DMS_PACKAGES). No host name is guessed. A host
  * that cannot be resolved, or has no such group, is skipped for the next one.
@@ -164,12 +143,22 @@ function resolveDmsBare(name, version) {
   const hosts = [...discoverDmsHosts().keys(), ...DMS_EXTRA_HOSTS];
   for (const host of hosts) {
     try {
-      const entry = resolvePackageEntry(host, version, findLocalPackage);
+      const entry = resolvePackageEntry(host, version);
       const g = dmsGroups(entry).find((g) => g.name === name);
-      if (g) return dmsTarget(entry, g);
+      if (g) return dmsTarget(entry, g.sub);
     } catch {}
   }
   return null;
+}
+
+/**
+ * @param {string} interfaceSub
+ * @returns {string}
+ */
+function groupSubOf(interfaceSub) {
+  return interfaceSub === "interface"
+    ? "interface"
+    : `interfaces/${interfaceSub.split("/")[1]}`;
 }
 
 /**
@@ -179,29 +168,25 @@ function resolveDmsBare(name, version) {
 export function resolveTarget(input) {
   const dms = parseDmsSpec(input);
   if (dms) {
-    const { rawName: pkg, version } = splitSpec(dms.pkgSpec);
+    const { name: pkg, version } = splitSpec(dms.pkgSpec);
     /** @type {PackageEntry} */
     let entry;
     try {
-      entry = resolvePackageEntry(pkg, version, findLocalPackage);
+      entry = resolvePackageEntry(pkg, version);
     } catch (e) {
       fail(`could not resolve host package '${pkg}': ${npmErrText(e)}`);
     }
-    return dmsTarget(
-      entry,
-      groupForSub(entry, dms.interfaceSub),
-      dms.interfaceSub,
-    );
+    return dmsTarget(entry, groupSubOf(dms.interfaceSub), dms.interfaceSub);
   }
 
-  const { rawName, version } = splitSpec(input);
+  const { name: rawName, version } = splitSpec(input);
 
   if (!FORCE_REMOTE && !version) {
     const local = findLocalInterface(rawName);
     if (local) return pkgTarget(local);
     for (const [, entry] of discoverDmsHosts()) {
       const g = dmsGroups(entry).find((g) => g.name === rawName);
-      if (g) return dmsTarget(entry, g);
+      if (g) return dmsTarget(entry, g.sub);
     }
   }
 
@@ -212,7 +197,7 @@ export function resolveTarget(input) {
         version && version !== "latest" ? version.replace(/^v/, "") : null;
       if (!pinned || local.pkg.version === pinned) return pkgTarget(local);
       fail(
-        `'${input}' is not available locally (offline); local copy is v${String(versionOf(local.pkg))}.`,
+        `'${input}' is not available locally (offline); local copy is v${String(local.pkg.version)}.`,
       );
     }
     const dmsHit = resolveDmsBare(rawName, version);

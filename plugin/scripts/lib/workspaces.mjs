@@ -78,7 +78,7 @@ function packageJsonWorkspaceGlobs(root) {
  * @param {string} dir
  * @returns {string[]}
  */
-function childDirs(dir) {
+export function childDirs(dir) {
   return readdirSafe(dir)
     .filter((entry) => !entry.startsWith(".") && entry !== "node_modules")
     .map((entry) => join(dir, entry))
