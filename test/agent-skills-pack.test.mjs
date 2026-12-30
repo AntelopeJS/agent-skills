@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { cpSync, existsSync } from "node:fs";
+import { cpSync, existsSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { execFileSync, spawnSync } from "node:child_process";
 import { pathToFileURL } from "node:url";
@@ -101,6 +101,24 @@ void test("the published package's pluginSkillsDir holds every skill of the plug
 void test("packing leaves no copied skills or sync scripts in the source checkout", () => {
   assert.equal(existsSync(join(checkoutPackage, "skills")), false);
   assert.equal(existsSync(join(checkoutPackage, "sync")), false);
+});
+
+void test("packing fails when a packed script imports one that packedFrom leaves out (a pack that skips it publishes a sync that cannot start)", () => {
+  const plugin = join(makeTempDir(), "plugin");
+  cpSync(checkout, plugin, { recursive: true });
+  writeFileSync(
+    join(plugin, "scripts", "sync-skills.mjs"),
+    'export * from "./resolve-interface.mjs";\n',
+  );
+
+  const { status, stderr } = spawnSync(
+    process.execPath,
+    [join(plugin, "packages", "agent-skills", "scripts", "pack.mjs")],
+    { encoding: "utf8" },
+  );
+
+  assert.notEqual(status, 0);
+  assert.match(stderr, /resolve-interface\.mjs, which packedFrom/);
 });
 
 void test("git ignores what a pack that stopped halfway leaves behind (an unignored copy gets committed)", () => {
