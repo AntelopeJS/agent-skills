@@ -59,5 +59,18 @@
   },
   "engines": {
     "node": ">=24"
-  }
+  },
+  "packedFrom": [
+    "../../skills",
+    "../../scripts/sync-skills.mjs",
+    "../../scripts/lib/entry-links.mjs",
+    "../../scripts/lib/module-cache.mjs",
+    "../../scripts/lib/project-directory.mjs",
+    "../../scripts/lib/safe-read.mjs",
+    "../../scripts/lib/skill-copies.mjs",
+    "../../scripts/lib/skill-packages.mjs",
+    "../../scripts/lib/sync-options.mjs",
+    "../../scripts/lib/values.mjs",
+    "../../scripts/lib/workspaces.mjs"
+  ]
 }
