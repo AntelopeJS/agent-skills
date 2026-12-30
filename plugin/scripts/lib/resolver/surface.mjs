@@ -1,4 +1,4 @@
-import { readFileSync, readdirSync, existsSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import {
   entryDts,
@@ -6,15 +6,9 @@ import {
   patternMatches,
   typesTarget,
 } from "../package-exports.mjs";
-import { insidePackage } from "../safe-read.mjs";
+import { insidePackage, isDirectorySafe } from "../safe-read.mjs";
 import { isRecord } from "../values.mjs";
-import {
-  baseUrlOf,
-  entriesOf,
-  isDirectorySafe,
-  nameOf,
-  shortModuleName,
-} from "./support.mjs";
+import { baseUrlOf, entriesOf, nameOf, shortModuleName } from "./support.mjs";
 
 /**
  * @typedef {import("./support.mjs").PackageEntry} PackageEntry
@@ -78,13 +72,7 @@ export function subpaths(entry) {
   const names = subpathKeys(entry).map((key) => key.replace(/^\.\//, ""));
   return [...new Set(names)]
     .flatMap((name) => packagePart(entry, name) ?? [])
-    .sort((a, b) =>
-      a.subpath === "."
-        ? -1
-        : b.subpath === "."
-          ? 1
-          : a.subpath.localeCompare(b.subpath),
-    );
+    .sort((a, b) => a.subpath.localeCompare(b.subpath));
 }
 
 /**
@@ -105,7 +93,6 @@ export function dmsGroups(entry) {
   );
   const keys = [...targets.keys()].filter((key) => targets.get(key) !== null);
   for (const key of keys) {
-    if (key === "." || key === "./package.json") continue;
     const sub = key.replace(/^\.\//, "");
     if (sub === "interface") {
       groups.set(shortModuleName(nameOf(entry.pkg)), "interface");
@@ -182,13 +169,7 @@ export function dmsGroupParts(entry, groupSub) {
     if (part && !parts.some((known) => known.subpath === subpath))
       parts.push({ ...part, subpath });
   }
-  return parts.sort((a, b) =>
-    a.subpath === "."
-      ? -1
-      : b.subpath === "."
-        ? 1
-        : a.subpath.localeCompare(b.subpath),
-  );
+  return parts.sort((a, b) => a.subpath.localeCompare(b.subpath));
 }
 
 const DECL_RE =
@@ -221,7 +202,6 @@ function reexportNames(list) {
  * @returns {{ kind: string, name: string }[]}
  */
 export function exportedSymbols(dtsPath) {
-  if (!dtsPath || !existsSync(dtsPath)) return [];
   const text = readFileSync(dtsPath, "utf8");
   const found = [
     ...[DECL_RE, DEFAULT_RE].flatMap((re) =>

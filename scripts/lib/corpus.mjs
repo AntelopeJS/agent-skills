@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, readdirSync, realpathSync } from "node:fs";
+import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
 import { execFileSync } from "node:child_process";
 
@@ -11,6 +11,7 @@ import {
   isDirectorySafe,
 } from "../../plugin/scripts/lib/safe-read.mjs";
 import { isRecord, isText } from "../../plugin/scripts/lib/values.mjs";
+import { childDirs } from "../../plugin/scripts/lib/workspaces.mjs";
 
 /**
  * @typedef {object} Skill
@@ -51,17 +52,6 @@ const SYNC_SCRIPT = join(
   "scripts",
   "sync-skills.mjs",
 );
-
-/**
- * @param {string} dir
- * @returns {string[]}
- */
-function childDirs(dir) {
-  return readdirSync(dir)
-    .filter((entry) => !entry.startsWith(".") && entry !== "node_modules")
-    .map((entry) => join(dir, entry))
-    .filter(isDirectorySafe);
-}
 
 /**
  * @param {string} dir

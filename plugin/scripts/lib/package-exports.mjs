@@ -33,7 +33,6 @@ export function typesTarget(target) {
 export function exportsMap(exports) {
   if (
     isRecord(exports) &&
-    !Array.isArray(exports) &&
     Object.keys(exports).every((key) => key.startsWith("."))
   )
     return exports;
@@ -143,14 +142,6 @@ function filesUnder(dir, depth = PATTERN_SCAN_DEPTH) {
 }
 
 /**
- * @param {string} path
- * @returns {string}
- */
-function withDotSlash(path) {
-  return path.startsWith("./") ? path : `./${path}`;
-}
-
-/**
  * What `*` stands for in each file of the package that a pattern target reaches.
  * @param {string} dir
  * @param {string | null} target
@@ -158,12 +149,12 @@ function withDotSlash(path) {
  */
 export function patternMatches(dir, target) {
   if (!target?.includes("*")) return [];
-  const [prefix, suffix] = withDotSlash(target).split("*");
+  const [prefix, suffix] = target.split("*");
   const start = join(dir, prefix);
   const root = prefix.endsWith("/") ? start : dirname(start);
   if (!insidePackage(dir, root)) return [];
   return filesUnder(root)
-    .map((file) => withDotSlash(relative(dir, file).split(sep).join("/")))
+    .map((file) => `./${relative(dir, file).split(sep).join("/")}`)
     .filter(
       (file) =>
         file.length > prefix.length + suffix.length &&

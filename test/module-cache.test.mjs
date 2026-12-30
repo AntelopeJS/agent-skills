@@ -38,6 +38,13 @@ void test("finds an unversioned folder and does not match a longer name", () => 
   const plain = cacheDir("local-mod");
   cacheDir("local-mod-extra@2.0.0");
   assert.deepEqual(cachedModuleDirs(root, "local-mod"), [plain]);
+  assert.deepEqual(
+    cachedModules(root).map(({ name, version }) => ({ name, version })),
+    [
+      { name: "local-mod", version: null },
+      { name: "local-mod-extra", version: "2.0.0" },
+    ],
+  );
 });
 
 void test("lists the versions of a module from the highest down, a prerelease below its release (folder order, or a plain numeric text order, fails)", () => {

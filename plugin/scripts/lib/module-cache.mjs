@@ -1,7 +1,7 @@
-import { join } from "node:path";
+import { join, relative, sep } from "node:path";
 
 import { isDirectorySafe, readdirSafe } from "./safe-read.mjs";
-import { compareText } from "./values.mjs";
+import { compareText, splitSpec } from "./values.mjs";
 
 /**
  * @typedef {object} CachedModule
@@ -11,14 +11,25 @@ import { compareText } from "./values.mjs";
  */
 
 /**
- * @param {string} entry A folder name: `pkg` or `pkg@version`.
- * @returns {{ base: string, version: string | null }}
+ * Direct children of a package root: <root>/<pkg> and <root>/@scope/<pkg>.
+ * @param {string} base
+ * @returns {string[]}
  */
-function splitEntry(entry) {
-  const at = entry.lastIndexOf("@");
-  return at > 0
-    ? { base: entry.slice(0, at), version: entry.slice(at + 1) }
-    : { base: entry, version: null };
+export function packagesIn(base) {
+  /** @type {string[]} */
+  const dirs = [];
+  for (const entry of readdirSafe(base)) {
+    if (entry.startsWith(".")) continue;
+    const path = join(base, entry);
+    if (!entry.startsWith("@")) dirs.push(path);
+    else
+      dirs.push(
+        ...readdirSafe(path)
+          .filter((e) => !e.startsWith("."))
+          .map((e) => join(path, e)),
+      );
+  }
+  return dirs;
 }
 
 /**
@@ -65,29 +76,19 @@ export function moduleCacheDir(root) {
  */
 export function cachedModules(root) {
   const cache = moduleCacheDir(root);
-  /** @type {CachedModule[]} */
-  const modules = [];
-  for (const entry of readdirSafe(cache)) {
-    if (entry.startsWith(".")) continue;
-    const path = join(cache, entry);
-    if (!isDirectorySafe(path)) continue;
-    if (!entry.startsWith("@")) {
-      const { base, version } = splitEntry(entry);
-      modules.push({ name: base, version, dir: path });
-      continue;
-    }
-    for (const child of readdirSafe(path)) {
-      if (child.startsWith(".")) continue;
-      const dir = join(path, child);
-      if (!isDirectorySafe(dir)) continue;
-      const { base, version } = splitEntry(child);
-      modules.push({ name: `${entry}/${base}`, version, dir });
-    }
-  }
-  return modules.sort(
-    (a, b) =>
-      compareText(a.name, b.name) || byVersionDescending(a.version, b.version),
-  );
+  return packagesIn(cache)
+    .filter(isDirectorySafe)
+    .map((dir) => {
+      const { name, version } = splitSpec(
+        relative(cache, dir).split(sep).join("/"),
+      );
+      return { name, version: version ?? null, dir };
+    })
+    .sort(
+      (a, b) =>
+        compareText(a.name, b.name) ||
+        byVersionDescending(a.version, b.version),
+    );
 }
 
 /**

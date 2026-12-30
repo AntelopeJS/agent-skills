@@ -10,13 +10,12 @@ import {
 import {
   fieldOf,
   insidePackage,
-  isDirectorySafe,
   lstatSafe,
   readJsonSafe,
   readTextSafe,
   readdirSafe,
 } from "./lib/safe-read.mjs";
-import { compareText, isText, textIfTruthy } from "./lib/values.mjs";
+import { compareText, isText, renderTable } from "./lib/values.mjs";
 import {
   ensureLink,
   removeLinkIfPresent,
@@ -71,7 +70,7 @@ import { USAGE_EXIT_CODE, readOptions } from "./lib/sync-options.mjs";
  */
 
 /**
- * @typedef {SkillInfo & { name: string, status: Record<string, string | undefined> }} ListedSkill
+ * @typedef {SkillInfo & { name: string, status: Record<string, string> }} ListedSkill
  */
 
 /**
@@ -288,8 +287,7 @@ function collectPackageSkills(source, { skills, clashes }, warnings) {
   for (const dir of skillDirs) {
     for (const sub of readdirSafe(dir)) {
       const skillDir = join(dir, sub);
-      if (!isDirectorySafe(skillDir) || !existsSync(join(skillDir, "SKILL.md")))
-        continue;
+      if (!existsSync(join(skillDir, "SKILL.md"))) continue;
       if (
         !insidePackage(pkgDir, skillDir) ||
         !insidePackage(pkgDir, join(skillDir, "SKILL.md"))
@@ -557,7 +555,9 @@ function sync(targets) {
   );
   /** @param {string} name */
   const statusOf = (name) =>
-    Object.fromEntries(results.map((r) => [r.target, r.statuses.get(name)]));
+    Object.fromEntries(
+      results.map((r) => [r.target, r.statuses.get(name) ?? ""]),
+    );
   const skills = [...desired].map(([name, info]) => ({
     name,
     ...info,
@@ -571,28 +571,15 @@ function sync(targets) {
 }
 
 /**
- * @param {string | undefined} status
- * @returns {string | undefined}
- */
-function listStatus(status) {
-  return DRY_RUN && status === STATUS.added ? "not synced yet" : status;
-}
-
-/**
  * @param {ListedSkill} skill
- * @param {SyncResult["targets"]} targets
- * @returns {(string | undefined)[]}
+ * @returns {string[]}
  */
-function listRow(skill, targets) {
+function listRow(skill) {
   const pkg = skill.version
-    ? `${skill.package}@${textIfTruthy(skill.version)}`
+    ? `${skill.package}@${skill.version}`
     : skill.package;
-  const statuses = targets.map((t) =>
-    listStatus(
-      Object.hasOwn(skill.status, t.target)
-        ? skill.status[t.target]
-        : undefined,
-    ),
+  const statuses = Object.values(skill.status).map((status) =>
+    DRY_RUN && status === STATUS.added ? "not synced yet" : status,
   );
   return [
     skill.name,
@@ -602,22 +589,6 @@ function listRow(skill, targets) {
     ...statuses,
     relative(cwd, skill.target),
   ];
-}
-
-/**
- * @param {string[][]} rows
- */
-function printTable(rows) {
-  const widths = rows[0].map((_, i) =>
-    Math.max(...rows.map((row) => row[i].length)),
-  );
-  for (const row of rows)
-    log(
-      row
-        .map((cell, i) => cell.padEnd(widths[i]))
-        .join("  ")
-        .trimEnd(),
-    );
 }
 
 /**
@@ -638,10 +609,7 @@ function printList(result) {
     ...result.targets.map((t) => t.target.toUpperCase()),
     "SOURCE",
   ];
-  printTable([
-    header,
-    ...result.skills.map((skill) => listRow(skill, result.targets)),
-  ]);
+  log(renderTable([header, ...result.skills.map(listRow)]));
   for (const { dir, removed } of result.targets) {
     for (const name of removed)
       log(
@@ -692,9 +660,6 @@ if (!isAntelopeProject(cwd)) {
 
 const result = sync(targets);
 for (const w of result.warnings) warn(w);
-const printers = [
-  [JSON_OUT, printJson],
-  [LIST, printList],
-  [true, printChanges],
-];
-printers.find(([applies]) => applies)[1](result);
+if (JSON_OUT) printJson(result);
+else if (LIST) printList(result);
+else printChanges(result);

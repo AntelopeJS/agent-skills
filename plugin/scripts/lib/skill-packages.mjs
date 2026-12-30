@@ -2,8 +2,7 @@ import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 
 import { collectSkillPackages } from "../../packages/agent-skills/index.mjs";
-import { cachedModules } from "./module-cache.mjs";
-import { readdirSafe } from "./safe-read.mjs";
+import { cachedModules, packagesIn } from "./module-cache.mjs";
 import { declaresWorkspaces, workspacePackageDirs } from "./workspaces.mjs";
 
 /**
@@ -43,28 +42,6 @@ function ancestorDirs(cwd) {
     if (isBoundary(dir)) return dirs;
     if (dirname(dir) === dir) return [cwd];
   }
-}
-
-/**
- * Direct children of a package root: <root>/<pkg> and <root>/@scope/<pkg>.
- * @param {string} base
- * @returns {string[]}
- */
-function packagesIn(base) {
-  /** @type {string[]} */
-  const dirs = [];
-  for (const entry of readdirSafe(base)) {
-    if (entry.startsWith(".")) continue;
-    const path = join(base, entry);
-    if (!entry.startsWith("@")) dirs.push(path);
-    else
-      dirs.push(
-        ...readdirSafe(path)
-          .filter((e) => !e.startsWith("."))
-          .map((e) => join(path, e)),
-      );
-  }
-  return dirs;
 }
 
 /**
