@@ -60,7 +60,7 @@
  * The part of a Messages API reply the backend reads.
  * @typedef {object} AnthropicReply
  * @property {string | null} [stop_reason]
- * @property {{ category?: string | null } | null} [stop_details]
+ * @property {{ type?: string, category?: string | null } | null} [stop_details]
  * @property {{ type: string, text?: string }[]} content
  */
 
